@@ -15,7 +15,7 @@ function CheckingAndPackingApp() {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AArupadai Exports | Checking & Packing" },
+      { title: "Aarupadai Exports | Checking & Packing" },
       {
         name: "description",
         content: "Checking sheets and daily packing records for Aarupadai Exports.",
