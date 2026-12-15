@@ -1,15 +1,26 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { LandingPage } from "@/features/auth/LandingPage";
+
+function CheckingAndPackingApp() {
+  return (
+    <main className="h-screen min-h-screen w-full overflow-hidden">
+      <iframe
+        title="Aarupadai Exports Checking Sheets and Packing"
+        src="/aarupadai/index.html"
+        className="block h-screen min-h-screen w-full border-0"
+      />
+    </main>
+  );
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Aarupadai Export | Welcome" },
+      { title: "AArupadai Exports | Checking & Packing" },
       {
         name: "description",
-        content: "Zero-typing AI invoice verification and textile job-work ERP for Aarupadai Export.",
+        content: "Checking sheets and daily packing records for Aarupadai Exports.",
       },
     ],
   }),
-  component: LandingPage,
+  component: CheckingAndPackingApp,
 });
