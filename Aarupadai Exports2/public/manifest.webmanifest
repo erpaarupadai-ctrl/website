@@ -1,0 +1,33 @@
+{
+  "name": "Aarupadai Export",
+  "short_name": "Aarupadai",
+  "description": "AI-powered textile ERP, job-work tracker, and zero-typing invoice verification gatekeeper.",
+  "start_url": "/receive",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B0B0D",
+  "theme_color": "#E65100",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Receive Bill (Camera)",
+      "short_name": "Receive Bill",
+      "url": "/receive",
+      "description": "Photograph supplier bills and challans for instant AI verification"
+    },
+    {
+      "name": "QC Queue",
+      "short_name": "QC",
+      "url": "/qc",
+      "description": "Inspect accepted fabric lots"
+    }
+  ]
+}
