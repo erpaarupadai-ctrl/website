@@ -53,3 +53,8 @@ Every photographed bill runs through four deterministic server-side checks:
 7. **QR Verification (`/verify/AE-B-000101`, `/scan`)**: Verify anonymous view hides prices while staff view shows full bill details.
 8. **Floor QC (`/qc`)**: Inspect accepted lot -> verify A + B + Reject meters must equal received meters -> Approve or Reject (creates shortage claim).
 9. **3-Stage Payment Gate (`/payments`)**: Confirm locked bills cannot be selected -> open vendor with pending fabric -> review Pending Fabric Pop-up, tick acknowledgement, optionally withhold amount, and Release Payment -> print Payment Advice PDF.
+# Static app deployment
+
+The standalone Checking Sheets and Packing app lives in `site/`. Deploy it with Cloudflare Pages using the repository root as the project root, no build command, and `site` as the output directory. There is no framework, build step, or runtime requirement for this app.
+
+See [site/README.md](site/README.md) for the exact Cloudflare Pages setup.
