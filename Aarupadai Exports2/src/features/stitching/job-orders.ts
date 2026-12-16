@@ -27,6 +27,7 @@ export type StitchingJobOrder = {
     | "stitching_both_sides"
     | "company_sends_stitching_receives"
     | "stitching_sends_company_receives";
+  completionDate: string;
   paymentCondition: string;
   comments: string;
   issueStatus?: "not_issued" | "issued";
@@ -37,13 +38,14 @@ export function readStitchingJobOrders(): StitchingJobOrder[] {
   if (typeof window === "undefined") return [];
   try {
     const value: unknown = JSON.parse(window.localStorage.getItem(STITCHING_JOB_ORDERS_KEY) ?? "[]");
-    type StoredJobOrder = Omit<StitchingJobOrder, "thread" | "piNumber" | "bill" | "gstPercent" | "quantityUnit"> & {
+    type StoredJobOrder = Omit<StitchingJobOrder, "thread" | "piNumber" | "bill" | "gstPercent" | "quantityUnit" | "completionDate"> & {
       referenceNumber?: string;
       piNumber?: string;
       thread: StitchingJobOrder["thread"] | "stitcher_sign" | "company";
       bill?: StitchingJobOrder["bill"];
       gstPercent?: number;
       quantityUnit?: "meters" | "pieces";
+      completionDate?: string;
     };
     return Array.isArray(value)
       ? (value as StoredJobOrder[]).map((order) => ({
@@ -54,6 +56,7 @@ export function readStitchingJobOrders(): StitchingJobOrder[] {
           bill: order.bill ?? "without_gst",
           gstPercent: order.gstPercent ?? 5,
           quantityUnit: order.quantityUnit ?? "pieces",
+          completionDate: order.completionDate ?? "",
         }))
       : [];
   } catch {
