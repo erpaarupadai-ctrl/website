@@ -94,9 +94,9 @@ button:hover{border-color:#102a70}button.pri:hover,.tabs button.on:hover{backgro
   </div>
   <div class="card tw">
     <table>
-      <thead><tr><th style="width:36px">#</th><th>Person name</th><th>Work status</th><th>Packets</th><th>Amount to pay</th><th class="num">Total packets</th></tr></thead>
+      <thead><tr><th style="width:36px">#</th><th>Person name</th><th>Packets</th><th>Amount to pay</th><th class="num">Total packets</th><th>Work status</th></tr></thead>
       <tbody id="p_body"></tbody>
-      <tfoot><tr><td></td><td colspan="4">Total packets</td><td class="num" id="p_grand">0</td></tr></tfoot>
+      <tfoot><tr><td></td><td colspan="3">Total packets</td><td class="num" id="p_grand">0</td><td></td></tr></tfoot>
     </table>
     <div class="empty" id="p_empty">No one added yet. Tap “Add person” to start.</div>
   </div>
@@ -251,8 +251,8 @@ function pRender(){
     var log=p.entries.map(function(e){return"<div>PI "+esc(e.pi)+" · Art. "+esc(e.art)+" · "+e.n+" packs · "+fmt(e.ts)+"</div>"}).join("");
     var workStatus=p.quitAt?'<span class="quit-status">Quit at<br>'+fmtFull(p.quitAt)+'</span>':'<button class="sm" data-pquit="'+i+'">Mark as quit</button>';
     var addEntry=p.quitAt?'<button class="sm pri" disabled title="This person has been marked as quit">+ Add entry</button>':'<button class="sm pri" data-padd="'+i+'">+ Add entry</button>';
-    h+='<tr><td>'+(i+1)+'</td><td><input data-pn="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td><td>'+workStatus+'</td>'
-     +'<td>'+addEntry+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td>'+rs(ppay(p))+'</td><td class="num"><b>'+ptot(p)+'</b></td></tr>';
+    h+='<tr><td>'+(i+1)+'</td><td><input data-pn="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td>'
+     +'<td>'+addEntry+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td>'+rs(ppay(p))+'</td><td class="num"><b>'+ptot(p)+'</b></td><td>'+workStatus+'</td></tr>';
   });
   $("p_body").innerHTML=h;
   $("p_grand").textContent=P.people.reduce(function(a,p){return a+ptot(p)},0);
