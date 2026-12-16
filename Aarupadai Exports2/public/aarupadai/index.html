@@ -86,7 +86,7 @@ tfoot td{font-weight:700;border-bottom:none}
 <div id="pg_pck" class="hide">
   <div class="card">
     <h2 class="sec">Packing details</h2>
-    <div class="grid"><div><label>Contractor name</label><input id="p_con" placeholder="Contractor"></div><div><label>Team lead name</label><input id="p_lead" placeholder="Team lead"></div></div>
+    <label>Team lead name</label><input id="p_lead" placeholder="Team lead">
   </div>
   <div class="card tw">
     <table>
@@ -220,10 +220,10 @@ $("report").onclick=function(){
 };
 
 /* PACKING */
-var PK="pack-day-v1",P=ld(PK)||{contractor:"",lead:"",people:[]};
+var PK="pack-day-v1",P=ld(PK)||{lead:"",people:[]};
 function ptot(p){return p.entries.reduce(function(a,e){return a+e.n},0)}
 function pRender(){
-  $("p_lead").value=P.lead;$("p_con").value=P.contractor||"";
+  $("p_lead").value=P.lead;
   $("p_empty").classList.toggle("hide",P.people.length>0);
   var h="";
   P.people.forEach(function(p,i){
@@ -234,18 +234,18 @@ function pRender(){
   $("p_body").innerHTML=h;
   $("p_grand").textContent=P.people.reduce(function(a,p){return a+ptot(p)},0);
 }
-$("p_lead").addEventListener("input",function(e){P.lead=e.target.value;sv(PK,P)});$("p_con").addEventListener("input",function(e){P.contractor=e.target.value;sv(PK,P)});
+$("p_lead").addEventListener("input",function(e){P.lead=e.target.value;sv(PK,P)});
 $("p_add").onclick=function(){P.people.push({name:"",entries:[]});sv(PK,P);pRender();var n=document.querySelector('[data-pn="'+(P.people.length-1)+'"]');if(n)n.focus()};
 $("p_body").addEventListener("input",function(e){var t=e.target,a=t.getAttribute("data-pn"),b=t.getAttribute("data-pd");
   if(a!==null)P.people[+a].name=t.value;else return;sv(PK,P)});
 $("p_body").addEventListener("click",function(e){var a=e.target.getAttribute("data-padd");if(a!==null){var p=P.people[+a];openM("pck",+a,"Add entry: "+(p.name||"Person "+(+a+1)))}});
-arm($("p_reset"),0,"Start new sheet",function(){P={contractor:"",lead:"",people:[]};rm(PK);pRender()});
+arm($("p_reset"),0,"Start new sheet",function(){P={lead:"",people:[]};rm(PK);pRender()});
 $("p_report").onclick=function(){
   var doc=mk("p_err");if(!doc)return;
   if(!P.people.length){$("p_err").textContent="Add at least one person before exporting.";return}
   var g=P.people.reduce(function(a,p){return a+ptot(p)},0),nEnt=P.people.reduce(function(a,p){return a+p.entries.length},0);
   var reportId=docId();head(doc,"Daily Packing",reportId);
-  var y=doc.T({startY:50,head:[["Packing details",""]],body:[["Report ID",reportId],["Contractor",P.contractor||"-"],["Team lead",P.lead||"-"],["No. of persons",String(P.people.length)],["Total packets",String(g)]],columnStyles:{0:{cellWidth:60,fontStyle:"bold"}}});
+  var y=doc.T({startY:50,head:[["Packing details",""]],body:[["Report ID",reportId],["Team lead",P.lead||"-"],["No. of persons",String(P.people.length)],["Total packets",String(g)]],columnStyles:{0:{cellWidth:60,fontStyle:"bold"}}});
   var rows=P.people.map(function(p,i){return[String(i+1),p.name||"Person "+(i+1),String(p.entries.length),String(ptot(p)),rs(p.entries.reduce(function(a,e){return a+(e.price||0)},0))]});
   rows.push(["","Total",String(nEnt),String(g),rs(P.people.reduce(function(a,p){return a+p.entries.reduce(function(b,e){return b+(e.price||0)},0)},0))]);
   y=doc.T({startY:y+8,head:[["#","Name","Entries","Total packets","Total price"]],body:rows,columnStyles:{3:{halign:"right"},4:{halign:"right"}}});
