@@ -52,7 +52,7 @@ tfoot td{font-weight:700;border-bottom:none}
 </head>
 <body>
 <main>
-<header class="hero"><h1>Aarupadai Exports</h1><p class="sub">Checking &amp; Packing</p><div class="bar"></div></header>
+<header class="hero"><h1>Aarupadai Exports</h1><p class="sub" id="page_sub">Checking &amp; Packing</p><div class="bar"></div></header>
 <nav class="tabs"><button id="t_chk" class="on">Checking sheets</button><button id="t_pck">Packing</button></nav>
 
 <!-- CHECKING -->
@@ -61,10 +61,10 @@ tfoot td{font-weight:700;border-bottom:none}
   <h2 class="sec">Shift details</h2>
   <div class="grid">
     <div><label>Contractor name</label><input id="s_con"></div>
+    <div><label>Team lead</label><input id="s_lead"></div>
     <div><label>Shift</label><select id="s_shift"><option value="4">4 hrs</option><option value="8">8 hrs</option></select></div>
     <div><label>Amount per person (₹)</label><input id="s_amt" type="number" min="0" inputmode="decimal" value="350"></div>
     <div><label>No. of persons</label><input id="s_cnt" type="number" min="1" max="100" inputmode="numeric" value="10"></div>
-    <div><label>Value per piece (₹)</label><input id="s_rate" type="number" min="0" step="0.01" inputmode="decimal" value="1"></div>
   </div>
   <div class="err" id="s_err"></div>
   <button class="pri" id="start">Start shift</button>
@@ -86,11 +86,11 @@ tfoot td{font-weight:700;border-bottom:none}
 <div id="pg_pck" class="hide">
   <div class="card">
     <h2 class="sec">Packing details</h2>
-    <label>Team lead name</label><input id="p_lead" placeholder="Team lead">
+    <div class="grid"><div><label>Contractor name</label><input id="p_con" placeholder="Contractor"></div><div><label>Team lead name</label><input id="p_lead" placeholder="Team lead"></div></div>
   </div>
   <div class="card tw">
     <table>
-      <thead><tr><th style="width:36px">#</th><th>Person name</th><th>Date</th><th>Packets</th><th class="num">Total packets</th></tr></thead>
+      <thead><tr><th style="width:36px">#</th><th>Person name</th><th>Packets</th><th>Total price</th><th class="num">Total packets</th></tr></thead>
       <tbody id="p_body"></tbody>
       <tfoot><tr><td></td><td colspan="3">Total packets</td><td class="num" id="p_grand">0</td></tr></tfoot>
     </table>
@@ -114,6 +114,7 @@ tfoot td{font-weight:700;border-bottom:none}
     <div id="m_pi_w"><label>PI number</label><input id="m_pi"><div style="height:10px"></div></div>
     <label>Article number</label><input id="m_art"><div style="height:10px"></div>
     <label id="m_n_l">No. of packs</label><input id="m_n" type="number" min="1" inputmode="numeric">
+    <div id="m_price_w"><label>Price</label><input id="m_price" type="number" min="0" step="0.01" inputmode="decimal"></div>
     <div class="err" id="m_err"></div>
     <div class="row" style="justify-content:flex-end"><button id="m_cancel">Cancel</button><button class="pri" id="m_save">Add</button></div>
   </div>
@@ -134,32 +135,34 @@ function dd(s){var p=s.split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:s}
 function arm(b,key,label,fn){var on=false;b.onclick=function(){if(!on){on=true;b.textContent="Tap again to clear everything";setTimeout(function(){on=false;b.textContent=label},4000);return}on=false;b.textContent=label;fn()}}
 
 /* tabs */
+var pageMode=new URLSearchParams(location.search).get("mode");
 function tab(p){$("pg_chk").classList.toggle("hide",p!=="chk");$("pg_pck").classList.toggle("hide",p!=="pck");$("t_chk").classList.toggle("on",p==="chk");$("t_pck").classList.toggle("on",p==="pck");sv("aa-tab",p)}
 $("t_chk").onclick=function(){tab("chk")};$("t_pck").onclick=function(){tab("pck")};
 
 /* shared modal */
 var mode=null,mi=null;
-function openM(m,i,title){mode=m;mi=i;$("m_title").textContent=title;$("m_pi_w").classList.toggle("hide",m!=="pck");$("m_po_w").classList.toggle("hide",m!=="chk");$("m_po").value="";$("m_n_l").textContent=m==="pck"?"No. of packs":"No. of pieces";$("m_pi").value="";$("m_n").value="";$("m_err").textContent="";
+function openM(m,i,title){mode=m;mi=i;$("m_title").textContent=title;$("m_price_w").classList.toggle("hide",m!=="pck");$("m_pi_w").classList.toggle("hide",m!=="pck");$("m_po_w").classList.toggle("hide",m!=="chk");$("m_po").value="";$("m_n_l").textContent=m==="pck"?"No. of packs":"No. of pieces";$("m_pi").value="";$("m_n").value="";$("m_price").value="";$("m_err").textContent="";
   var L=m==="pck"?P.people[i].entries:S.people[i].entries,last=L[L.length-1];$("m_art").value=last?last.art:"";if(m==="pck"&&last)$("m_pi").value=last.pi;if(m==="chk"&&last)$("m_po").value=last.po||"";
   $("modal").classList.remove("hide");(m==="pck"?$("m_pi"):$("m_po")).focus()}
 function closeM(){$("modal").classList.add("hide");mode=null}
 $("m_cancel").onclick=closeM;
 $("m_save").onclick=function(){
-  var n=parseInt($("m_n").value,10),art=$("m_art").value.trim(),pi=$("m_pi").value.trim(),po=$("m_po").value.trim();
+  var n=parseInt($("m_n").value,10),art=$("m_art").value.trim(),pi=$("m_pi").value.trim(),po=$("m_po").value.trim(),price=parseFloat($("m_price").value);
   if(mode==="pck"&&!pi){$("m_err").textContent="Enter the PI number.";return}
   if(mode==="chk"&&!po){$("m_err").textContent="Enter the PI number.";return}
   if(!art){$("m_err").textContent="Enter the article number.";return}
   if(!(n>=1)){$("m_err").textContent=mode==="pck"?"Enter the number of packs.":"Enter the number of pieces.";return}
-  if(mode==="pck"){P.people[mi].entries.push({pi:pi,art:art,n:n,ts:Date.now()});sv(PK,P);closeM();pRender()}
+  if(mode==="pck"){if(isNaN(price)||price<0){$("m_err").textContent="Enter a valid price.";return}P.people[mi].entries.push({pi:pi,art:art,n:n,price:price,ts:Date.now()});sv(PK,P);closeM();pRender()}
   else{S.people[mi].entries.push({pcs:n,po:po,art:art,ts:Date.now()});sv(KEY,S);closeM();render()}
 };
 $("modal").addEventListener("keydown",function(e){if(e.key==="Enter")$("m_save").click();if(e.key==="Escape")closeM()});
 
 /* downloads */
-function head(doc,sub){var W=210;doc.setFont("helvetica","bold");doc.setFontSize(22);doc.text("Aarupadai Exports",W/2,18,{align:"center"});
+function docId(){var token=window.crypto&&crypto.randomUUID?crypto.randomUUID().split("-")[0]:Math.random().toString(36).slice(2,10);return "AE-"+Date.now().toString(36).toUpperCase()+"-"+token.toUpperCase()}
+function head(doc,sub,id){var W=210;doc.setFont("helvetica","bold");doc.setFontSize(22);doc.text("Aarupadai Exports",W/2,18,{align:"center"});
   doc.setFont("helvetica","normal");doc.setFontSize(12);doc.setTextColor(90);doc.text(sub,W/2,25,{align:"center"});
   doc.setDrawColor(11,42,107);doc.setLineWidth(.8);doc.line(14,29,W-14,29);doc.setTextColor(0);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text("Report",14,38);
-  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("Generated: "+new Date().toLocaleString("en-IN"),W-14,38,{align:"right"})}
+  doc.setFont("helvetica","normal");doc.setFontSize(10);doc.text("Generated: "+new Date().toLocaleString("en-IN"),W-14,38,{align:"right"});doc.setFont("helvetica","bold");doc.text("ID: "+id,14,46)}
 function mk(msgId){var m=$(msgId);m.className="err";m.textContent="";
   if(!window.jspdf||!window.jspdf.jsPDF){m.textContent="The PDF tool didn’t load. Check your connection and try again.";return null}
   var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
@@ -173,7 +176,7 @@ function tot(p){return p.entries.reduce(function(a,e){return a+e.pcs},0)}
 function show(){$("setup").classList.toggle("hide",!!S);$("work").classList.toggle("hide",!S);if(S)render()}
 function render(){
   var c=S.setup;
-  $("info").innerHTML="<span>Contractor: <b>"+esc(c.con)+"</b></span><span>Shift: <b>"+esc(c.shift)+" hrs</b></span><span>Pay/person: <b>"+inr(c.amt)+"</b></span><span>Value/piece: <b>"+inr(c.rate)+"</b></span>";
+  $("info").innerHTML="<span>Contractor: <b>"+esc(c.con)+"</b></span><span>Team lead: <b>"+esc(c.lead||"-")+"</b></span><span>Shift: <b>"+esc(c.shift)+" hrs</b></span><span>Pay/person: <b>"+inr(c.amt)+"</b></span>";
   var h="";
   S.people.forEach(function(p,i){
     var log=p.entries.map(function(e){return"<div>PI "+esc(e.po||"-")+" · Art. "+esc(e.art)+" · "+e.pcs+" pcs · "+fmt(e.ts)+"</div>"}).join("");
@@ -183,74 +186,76 @@ function render(){
   $("grand").textContent=S.people.reduce(function(a,p){return a+tot(p)},0);
 }
 $("start").onclick=function(){
-  var n=parseInt($("s_cnt").value,10),a=parseFloat($("s_amt").value),r=parseFloat($("s_rate").value),con=$("s_con").value.trim();
+  var n=parseInt($("s_cnt").value,10),a=parseFloat($("s_amt").value),con=$("s_con").value.trim(),lead=$("s_lead").value.trim();
   if(!con){$("s_err").textContent="Please enter the contractor name.";return}
-  if(!(n>=1&&n<=100)||isNaN(a)||a<0||isNaN(r)||r<0){$("s_err").textContent="Please check the numbers entered.";return}
+  if(!(n>=1&&n<=100)||isNaN(a)||a<0){$("s_err").textContent="Please check the numbers entered.";return}
   $("s_err").textContent="";
   var ps=[];for(var i=0;i<n;i++)ps.push({name:"",entries:[]});
-  S={setup:{con:con,shift:$("s_shift").value,amt:a,count:n,rate:r},people:ps};sv(KEY,S);show();
+  S={setup:{con:con,lead:lead,shift:$("s_shift").value,amt:a,count:n,rate:1},people:ps};sv(KEY,S);show();
 };
 $("tbody").addEventListener("input",function(e){var i=e.target.getAttribute("data-name");if(i!==null){S.people[+i].name=e.target.value;sv(KEY,S)}});
 $("tbody").addEventListener("click",function(e){var a=e.target.getAttribute("data-add");if(a!==null){var p=S.people[+a];openM("chk",+a,"Add pieces: "+(p.name||"Person "+(+a+1)))}});
 arm($("reset"),0,"Start new shift",function(){S=null;rm(KEY);show()});
 $("report").onclick=function(){
   var doc=mk("r_err");if(!doc)return;var c=S.setup,W=210,now=new Date();
-  var g=S.people.reduce(function(a,p){return a+tot(p)},0),pay=c.amt*c.count,val=g*c.rate,net=Math.round((val-pay)*100)/100;
+  var g=S.people.reduce(function(a,p){return a+tot(p)},0),pay=c.amt*c.count,net=Math.round((g-pay)*100)/100;
   var nEnt=S.people.reduce(function(a,p){return a+p.entries.length},0);
-  head(doc,"Checking Sheets");
-  var y=doc.T({startY:43,head:[["Shift details",""]],body:[["Contractor",c.con],["Shift",c.shift+" hrs"],["Date",now.toLocaleDateString("en-IN")],["Amount per person",rs(c.amt)],["No. of persons",String(c.count)],["Value per piece",rs(c.rate)]],columnStyles:{0:{cellWidth:60,fontStyle:"bold"}}});
+  var reportId=docId();head(doc,"Checking Sheets",reportId);
+  var y=doc.T({startY:50,head:[["Shift details",""]],body:[["Report ID",reportId],["Contractor",c.con],["Team lead",c.lead||"-"],["Shift",c.shift+" hrs"],["Date",now.toLocaleDateString("en-IN")],["Amount per person",rs(c.amt)],["No. of persons",String(c.count)]],columnStyles:{0:{cellWidth:60,fontStyle:"bold"}}});
   var rows=S.people.map(function(p,i){return[String(i+1),p.name||"Person "+(i+1),String(p.entries.length),String(tot(p))]});
   rows.push(["","Total",String(nEnt),String(g)]);
   y=doc.T({startY:y+8,head:[["#","Name","Entries","Total pieces"]],body:rows,columnStyles:{2:{halign:"right"},3:{halign:"right"}}});
   var all=[];S.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.art,e.pcs,e.po||"-"])})});all.sort(function(a,b){return a[0]-b[0]});
   if(all.length)y=doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Pieces"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[4]),String(r[2]),String(r[3])]}),columnStyles:{4:{halign:"right"}}});
+  if(all.length){var articleCounts={};all.forEach(function(r){articleCounts[r[2]]=(articleCounts[r[2]]||0)+r[3]});var batch=Object.keys(articleCounts).sort().map(function(a){return[a,String(articleCounts[a])]});y=doc.T({startY:y+8,head:[["Article no.","No. of pieces"]],body:batch,columnStyles:{1:{halign:"right"}}});}
   y+=10;if(y>225){doc.addPage();y=20}
   doc.setTextColor(0);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text("Profit / Loss Summary",14,y);
-  y=doc.T({startY:y+4,head:[["Item","Amount"]],body:[["Total payout ("+c.count+" x "+rs(c.amt)+")",rs(pay)],["Total pieces checked",String(g)],["Value of pieces ("+g+" x "+rs(c.rate)+")",rs(val)],["Cost per piece",g?rs(Math.round(pay/g*100)/100):"-"]],columnStyles:{1:{halign:"right"}}});
+  y=doc.T({startY:y+4,head:[["Item","Amount"]],body:[["Total payout ("+c.count+" x "+rs(c.amt)+")",rs(pay)],["Total pieces checked",String(g)]],columnStyles:{1:{halign:"right"}}});
   y+=8;if(y>255){doc.addPage();y=20}
-  var col=net>0?[20,128,74]:net<0?[192,49,43]:[90,90,90];
+  if(net<0){var col=[192,49,43];
   doc.setFillColor(col[0],col[1],col[2]);doc.roundedRect(14,y,W-28,24,3,3,"F");
-  doc.setTextColor(255);doc.setFontSize(12);doc.setFont("helvetica","normal");doc.text(net>0?"PROFIT TODAY":net<0?"LOSS TODAY":"BREAK-EVEN",W/2,y+9,{align:"center"});
-  doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(rs(Math.abs(net)),W/2,y+19,{align:"center"});
+  doc.setTextColor(255);doc.setFontSize(12);doc.setFont("helvetica","normal");doc.text("LOSS TODAY",W/2,y+9,{align:"center"});
+  doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(rs(Math.abs(net)),W/2,y+19,{align:"center"});}
   out(doc,"Aarupadai-Checking-Report","r_err");
 };
 
 /* PACKING */
-var PK="pack-day-v1",P=ld(PK)||{lead:"",people:[]};
+var PK="pack-day-v1",P=ld(PK)||{contractor:"",lead:"",people:[]};
 function ptot(p){return p.entries.reduce(function(a,e){return a+e.n},0)}
 function pRender(){
-  $("p_lead").value=P.lead;
+  $("p_lead").value=P.lead;$("p_con").value=P.contractor||"";
   $("p_empty").classList.toggle("hide",P.people.length>0);
   var h="";
   P.people.forEach(function(p,i){
     var log=p.entries.map(function(e){return"<div>PI "+esc(e.pi)+" · Art. "+esc(e.art)+" · "+e.n+" packs · "+fmt(e.ts)+"</div>"}).join("");
-    h+='<tr><td>'+(i+1)+'</td><td><input data-pn="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td><td><input type="date" data-pd="'+i+'" value="'+esc(p.date)+'"></td>'
-     +'<td><button class="sm pri" data-padd="'+i+'">+ Add entry</button>'+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td class="num"><b>'+ptot(p)+'</b></td></tr>';
+    h+='<tr><td>'+(i+1)+'</td><td><input data-pn="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td>'
+     +'<td><button class="sm pri" data-padd="'+i+'">+ Add entry</button>'+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td>'+rs(p.entries.reduce(function(a,e){return a+(e.price||0)},0))+'</td><td class="num"><b>'+ptot(p)+'</b></td></tr>';
   });
   $("p_body").innerHTML=h;
   $("p_grand").textContent=P.people.reduce(function(a,p){return a+ptot(p)},0);
 }
-$("p_lead").addEventListener("input",function(e){P.lead=e.target.value;sv(PK,P)});
-$("p_add").onclick=function(){P.people.push({name:"",date:today(),entries:[]});sv(PK,P);pRender();var n=document.querySelector('[data-pn="'+(P.people.length-1)+'"]');if(n)n.focus()};
+$("p_lead").addEventListener("input",function(e){P.lead=e.target.value;sv(PK,P)});$("p_con").addEventListener("input",function(e){P.contractor=e.target.value;sv(PK,P)});
+$("p_add").onclick=function(){P.people.push({name:"",entries:[]});sv(PK,P);pRender();var n=document.querySelector('[data-pn="'+(P.people.length-1)+'"]');if(n)n.focus()};
 $("p_body").addEventListener("input",function(e){var t=e.target,a=t.getAttribute("data-pn"),b=t.getAttribute("data-pd");
-  if(a!==null)P.people[+a].name=t.value;else if(b!==null)P.people[+b].date=t.value;else return;sv(PK,P)});
+  if(a!==null)P.people[+a].name=t.value;else return;sv(PK,P)});
 $("p_body").addEventListener("click",function(e){var a=e.target.getAttribute("data-padd");if(a!==null){var p=P.people[+a];openM("pck",+a,"Add entry: "+(p.name||"Person "+(+a+1)))}});
-arm($("p_reset"),0,"Start new sheet",function(){P={lead:"",people:[]};rm(PK);pRender()});
+arm($("p_reset"),0,"Start new sheet",function(){P={contractor:"",lead:"",people:[]};rm(PK);pRender()});
 $("p_report").onclick=function(){
   var doc=mk("p_err");if(!doc)return;
   if(!P.people.length){$("p_err").textContent="Add at least one person before exporting.";return}
   var g=P.people.reduce(function(a,p){return a+ptot(p)},0),nEnt=P.people.reduce(function(a,p){return a+p.entries.length},0);
-  head(doc,"Daily Packing");
-  var y=doc.T({startY:43,head:[["Packing details",""]],body:[["Team lead",P.lead||"-"],["No. of persons",String(P.people.length)],["Total packets",String(g)]],columnStyles:{0:{cellWidth:60,fontStyle:"bold"}}});
-  var rows=P.people.map(function(p,i){return[String(i+1),p.name||"Person "+(i+1),dd(p.date),String(p.entries.length),String(ptot(p))]});
-  rows.push(["","Total","",String(nEnt),String(g)]);
-  y=doc.T({startY:y+8,head:[["#","Name","Date","Entries","Total packets"]],body:rows,columnStyles:{3:{halign:"right"},4:{halign:"right"}}});
-  var all=[];P.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.pi,e.art,e.n])})});all.sort(function(a,b){return a[0]-b[0]});
-  if(all.length)doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Packs"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[2]),String(r[3]),String(r[4])]}),columnStyles:{4:{halign:"right"}}});
+  var reportId=docId();head(doc,"Daily Packing",reportId);
+  var y=doc.T({startY:50,head:[["Packing details",""]],body:[["Report ID",reportId],["Contractor",P.contractor||"-"],["Team lead",P.lead||"-"],["No. of persons",String(P.people.length)],["Total packets",String(g)]],columnStyles:{0:{cellWidth:60,fontStyle:"bold"}}});
+  var rows=P.people.map(function(p,i){return[String(i+1),p.name||"Person "+(i+1),String(p.entries.length),String(ptot(p)),rs(p.entries.reduce(function(a,e){return a+(e.price||0)},0))]});
+  rows.push(["","Total",String(nEnt),String(g),rs(P.people.reduce(function(a,p){return a+p.entries.reduce(function(b,e){return b+(e.price||0)},0)},0))]);
+  y=doc.T({startY:y+8,head:[["#","Name","Entries","Total packets","Total price"]],body:rows,columnStyles:{3:{halign:"right"},4:{halign:"right"}}});
+  var all=[];P.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.pi,e.art,e.n,e.price||0])})});all.sort(function(a,b){return a[0]-b[0]});
+  if(all.length)doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Packs","Price"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[2]),String(r[3]),String(r[4]),rs(r[5]||0)]}),columnStyles:{4:{halign:"right"},5:{halign:"right"}}});
+  var artCounts={};all.forEach(function(r){artCounts[r[3]]=(artCounts[r[3]]||0)+r[4]});var batch=Object.keys(artCounts).sort().map(function(a){return[a,String(artCounts[a])]});if(batch.length)doc.T({startY:doc.lastAutoTable.finalY+8,head:[["Article no.","No. of pieces"]],body:batch,columnStyles:{1:{halign:"right"}}});
   out(doc,"Aarupadai-Packing-Report","p_err");
 };
 
-show();pRender();tab(ld("aa-tab")==="pck"?"pck":"chk");
+show();pRender();if(pageMode==="checking"||pageMode==="packing"){document.querySelector(".tabs").classList.add("hide");$("pg_chk").classList.toggle("hide",pageMode!=="checking");$("pg_pck").classList.toggle("hide",pageMode!=="packing");$("page_sub").textContent=pageMode==="checking"?"Checking sheets":"Packing";}else tab(ld("aa-tab")==="pck"?"pck":"chk");
 </script>
 </body>
 </html>

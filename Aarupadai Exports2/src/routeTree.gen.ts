@@ -11,11 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as CheckingRouteImport } from './routes/checking'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DesignRouteImport } from './routes/design'
 import { Route as FabricTrackerRouteImport } from './routes/fabric-tracker'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as PackingRouteImport } from './routes/packing'
 import { Route as PaymentsRouteImport } from './routes/payments'
 import { Route as PendingRouteImport } from './routes/pending'
 import { Route as QcRouteImport } from './routes/qc'
@@ -37,6 +39,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckingRoute = CheckingRouteImport.update({
+  id: '/checking',
+  path: '/checking',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -62,6 +69,11 @@ const LoginRoute = LoginRouteImport.update({
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PackingRoute = PackingRouteImport.update({
+  id: '/packing',
+  path: '/packing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PaymentsRoute = PaymentsRouteImport.update({
@@ -128,11 +140,13 @@ const VerifyCodeRoute = VerifyCodeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/checking': typeof CheckingRoute
   '/dashboard': typeof DashboardRoute
   '/design': typeof DesignRoute
   '/fabric-tracker': typeof FabricTrackerRoute
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
+  '/packing': typeof PackingRoute
   '/payments': typeof PaymentsRoute
   '/pending': typeof PendingRoute
   '/qc': typeof QcRoute
@@ -149,11 +163,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/checking': typeof CheckingRoute
   '/dashboard': typeof DashboardRoute
   '/design': typeof DesignRoute
   '/fabric-tracker': typeof FabricTrackerRoute
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
+  '/packing': typeof PackingRoute
   '/payments': typeof PaymentsRoute
   '/pending': typeof PendingRoute
   '/qc': typeof QcRoute
@@ -171,11 +187,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/checking': typeof CheckingRoute
   '/dashboard': typeof DashboardRoute
   '/design': typeof DesignRoute
   '/fabric-tracker': typeof FabricTrackerRoute
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
+  '/packing': typeof PackingRoute
   '/payments': typeof PaymentsRoute
   '/pending': typeof PendingRoute
   '/qc': typeof QcRoute
@@ -194,11 +212,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/checking'
     | '/dashboard'
     | '/design'
     | '/fabric-tracker'
     | '/login'
     | '/notifications'
+    | '/packing'
     | '/payments'
     | '/pending'
     | '/qc'
@@ -215,11 +235,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/checking'
     | '/dashboard'
     | '/design'
     | '/fabric-tracker'
     | '/login'
     | '/notifications'
+    | '/packing'
     | '/payments'
     | '/pending'
     | '/qc'
@@ -236,11 +258,13 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/checking'
     | '/dashboard'
     | '/design'
     | '/fabric-tracker'
     | '/login'
     | '/notifications'
+    | '/packing'
     | '/payments'
     | '/pending'
     | '/qc'
@@ -258,11 +282,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  CheckingRoute: typeof CheckingRoute
   DashboardRoute: typeof DashboardRoute
   DesignRoute: typeof DesignRoute
   FabricTrackerRoute: typeof FabricTrackerRoute
   LoginRoute: typeof LoginRoute
   NotificationsRoute: typeof NotificationsRoute
+  PackingRoute: typeof PackingRoute
   PaymentsRoute: typeof PaymentsRoute
   PendingRoute: typeof PendingRoute
   QcRoute: typeof QcRoute
@@ -291,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checking': {
+      id: '/checking'
+      path: '/checking'
+      fullPath: '/checking'
+      preLoaderRoute: typeof CheckingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -326,6 +359,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/packing': {
+      id: '/packing'
+      path: '/packing'
+      fullPath: '/packing'
+      preLoaderRoute: typeof PackingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/payments': {
@@ -418,11 +458,13 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  CheckingRoute: CheckingRoute,
   DashboardRoute: DashboardRoute,
   DesignRoute: DesignRoute,
   FabricTrackerRoute: FabricTrackerRoute,
   LoginRoute: LoginRoute,
   NotificationsRoute: NotificationsRoute,
+  PackingRoute: PackingRoute,
   PaymentsRoute: PaymentsRoute,
   PendingRoute: PendingRoute,
   QcRoute: QcRoute,
