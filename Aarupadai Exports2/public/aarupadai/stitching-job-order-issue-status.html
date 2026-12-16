@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job Order Issue Status | Aarupadai Exports</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff;--ink:#17120f;--mute:#74665e;--line:#ead9cd;--acc:#c65312;--soft:#fff7f1;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:980px;margin:0 auto;padding:18px 16px 48px}.hero{background:#4169e1;color:#fff;border-radius:16px;padding:22px 20px;margin-bottom:16px;box-shadow:none}.hero-row{display:flex;align-items:center;justify-content:space-between;gap:16px}.hero h1{font-size:25px;line-height:1.2;margin:0;font-weight:800}.hero p{margin:7px 0 0;color:#fff1e6;font-size:14px}.hero a{flex-shrink:0;color:#fff;font-size:14px;font-weight:650;text-decoration:none}.card{background:#fff;border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:14px;padding:18px;margin-bottom:14px}.card h2{margin:0 0 13px;font-size:16px;color:var(--acc)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:13px}label{display:block;font-size:13px;color:#51443c;margin-bottom:5px;font-weight:550}input{width:100%;font:inherit;font-size:15px;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}input:focus,button:focus-visible{outline:2px solid #d9681c;outline-offset:1px}.hint{font-size:13px;color:var(--mute);margin:12px 0 0}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:530px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#8f3208;color:#fff;font-size:13px;font-weight:650}td.num,th.num{text-align:right}.empty{text-align:center;color:var(--mute);padding:22px 8px}.status{font-weight:650;color:#287044}.issued-date{display:block;color:var(--mute);font-size:12px;font-weight:400}.btn{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 12px}.btn:hover{border-color:#a8420c}.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:650}.btn.pri:hover{background:#a8420c}.btn:disabled{opacity:.5;cursor:default}.error{display:none;color:#a3261d;background:#fbe9e7;padding:10px 12px;border-radius:9px;font-size:14px}.footer{color:var(--mute);font-size:12px;margin-top:14px;text-align:center}@media(max-width:560px){main{padding:12px 12px 32px}.hero{padding:18px 16px}.hero h1{font-size:22px}.card{padding:15px}}
+:root{--line:#dce5ff;--acc:#4169e1}
+.hero{background:#4169e1;box-shadow:none}.hero p{color:#e5edff}
+input:focus,button:focus-visible{outline-color:#4169e1}th{background:#2448a7}.btn:hover{border-color:#3153b8}.btn.pri{background:#4169e1;border-color:#4169e1}.btn.pri:hover{background:#3153b8}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero"><div class="hero-row"><div><h1>Job Order Issue Status</h1><p>Find matching stitching job orders and record when work is issued.</p></div><a href="/stitching">Stitching page</a></div></header>
+  <section class="card">
+    <h2>Find job orders</h2>
+    <div class="grid">
+      <div><label for="po">Purchase order (PO)</label><input id="po" autocomplete="off" placeholder="Enter PO number"></div>
+      <div><label for="article">Article number</label><input id="article" autocomplete="off" placeholder="Enter article number"></div>
+      <div><label for="color">Color</label><input id="color" autocomplete="off" placeholder="Enter color"></div>
+    </div>
+    <p class="hint">Enter all three details to see job orders with the same PO, article number, and color.</p>
+  </section>
+  <section class="card">
+    <h2>Matching job orders</h2>
+    <p id="error" class="error" role="alert"></p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Job order number</th><th class="num">Job order quantity</th><th>Issue status</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table></div>
+    <div id="empty" class="empty">Enter the PO, article number, and color above.</div>
+  </section>
+  <p class="footer">Issue status is saved in this browser along with the job order.</p>
+</main>
+<script>
+(function(){
+  var STORAGE_KEY="ae_stitching_job_orders_v1";
+  var $=function(id){return document.getElementById(id)};
+  var results=$("results"),empty=$("empty"),error=$("error");
+  function readOrders(){try{var value=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(value)?value:[]}catch(err){return null}}
+  function normalized(value){return String(value||"").trim().toLocaleLowerCase()}
+  function cell(row,value,className){var td=document.createElement("td");td.textContent=String(value==null?"":value);if(className)td.className=className;row.appendChild(td);return td}
+  function formatDate(value){var date=new Date(value);return Number.isNaN(date.getTime())?"":date.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}
+  function render(){
+    results.replaceChildren();error.style.display="none";
+    var po=normalized($("po").value),article=normalized($("article").value),color=normalized($("color").value);
+    if(!po||!article||!color){empty.textContent="Enter the PO, article number, and color above.";empty.style.display="block";return}
+    var orders=readOrders();
+    if(!orders){error.textContent="Could not read saved job orders from this browser.";error.style.display="block";empty.style.display="none";return}
+    var matches=orders.filter(function(order){return normalized(order.purchaseOrderNumber)===po&&normalized(order.articleNumber)===article&&normalized(order.color)===color});
+    empty.textContent=matches.length?"":"No job orders match all three details.";empty.style.display=matches.length?"none":"block";
+    matches.forEach(function(order){
+      var row=document.createElement("tr");cell(row,order.jobOrderNumber);cell(row,order.itemCount,"num");
+      var status=cell(row,"");
+      if(order.issueStatus==="issued"){
+        status.className="status";status.appendChild(document.createTextNode("Issued"));
+        if(order.issuedAt){var date=document.createElement("span");date.className="issued-date";date.textContent=formatDate(order.issuedAt);status.appendChild(date)}
+      }else{
+        var button=document.createElement("button");button.type="button";button.className="btn pri";button.textContent="Issue";button.dataset.jobOrder=String(order.jobOrderNumber);status.appendChild(button);
+      }
+      results.appendChild(row);
+    });
+  }
+  ["po","article","color"].forEach(function(id){$(id).addEventListener("input",render)});
+  results.addEventListener("click",function(event){
+    var button=event.target.closest("button[data-job-order]");if(!button)return;
+    try{
+      var orders=readOrders();if(!orders)throw new Error("storage");
+      var found=false,issuedAt=new Date().toISOString();
+      orders=orders.map(function(order){if(String(order.jobOrderNumber)===button.dataset.jobOrder){found=true;return Object.assign({},order,{issueStatus:"issued",issuedAt:issuedAt})}return order});
+      if(!found)throw new Error("missing");
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(orders));render();
+    }catch(err){error.textContent="Could not update the issue status. Check browser storage and try again.";error.style.display="block"}
+  });
+  var audio=null;document.addEventListener("click",function(event){if(!event.target.closest("button"))return;try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume();var osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;osc.type="sine";osc.frequency.setValueAtTime(620,now);osc.frequency.exponentialRampToValueAtTime(460,now+.045);gain.gain.setValueAtTime(.018,now);gain.gain.exponentialRampToValueAtTime(.001,now+.05);osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+.05)}catch(err){}});
+})();
+</script>
+</body>
+</html>

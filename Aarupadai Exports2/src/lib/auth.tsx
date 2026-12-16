@@ -9,6 +9,7 @@ const SESSION_USER_KEY = "ae_erp_session_user_id_v1";
 export type AppRouteKey =
   | "dashboard"
   | "purchase_orders"
+  | "stitching"
   | "receive"
   | "bills"
   | "fabric_tracker"
@@ -23,6 +24,7 @@ export type AppRouteKey =
 export const ROUTE_ROLE_MATRIX: Record<AppRouteKey, AppRole[]> = {
   dashboard: ["owner", "admin", "store", "qc", "accounts"],
   purchase_orders: ["owner", "admin", "store"],
+  stitching: ["owner", "admin", "store"],
   receive: ["owner", "admin", "store"],
   bills: ["owner", "admin", "store", "qc", "accounts"],
   fabric_tracker: ["owner", "admin", "store", "qc", "accounts"],

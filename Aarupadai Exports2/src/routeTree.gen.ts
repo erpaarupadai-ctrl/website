@@ -29,6 +29,9 @@ import { Route as BillsIndexRouteImport } from './routes/bills/index'
 import { Route as BillsBillIdRouteImport } from './routes/bills/$billId'
 import { Route as PurchaseOrdersIndexRouteImport } from './routes/purchase-orders/index'
 import { Route as PurchaseOrdersPoIdRouteImport } from './routes/purchase-orders/$poId'
+import { Route as StitchingIndexRouteImport } from './routes/stitching/index'
+import { Route as StitchingJobOrderRouteImport } from './routes/stitching/job-order'
+import { Route as StitchingJobOrderIssueStatusRouteImport } from './routes/stitching/job-order-issue-status'
 import { Route as VerifyCodeRouteImport } from './routes/verify/$code'
 
 const IndexRoute = IndexRouteImport.update({
@@ -131,6 +134,22 @@ const PurchaseOrdersPoIdRoute = PurchaseOrdersPoIdRouteImport.update({
   path: '/purchase-orders/$poId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StitchingIndexRoute = StitchingIndexRouteImport.update({
+  id: '/stitching/',
+  path: '/stitching/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StitchingJobOrderRoute = StitchingJobOrderRouteImport.update({
+  id: '/stitching/job-order',
+  path: '/stitching/job-order',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StitchingJobOrderIssueStatusRoute =
+  StitchingJobOrderIssueStatusRouteImport.update({
+    id: '/stitching/job-order-issue-status',
+    path: '/stitching/job-order-issue-status',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const VerifyCodeRoute = VerifyCodeRouteImport.update({
   id: '/verify/$code',
   path: '/verify/$code',
@@ -156,9 +175,12 @@ export interface FileRoutesByFullPath {
   '/vendors': typeof VendorsRoute
   '/bills/$billId': typeof BillsBillIdRoute
   '/purchase-orders/$poId': typeof PurchaseOrdersPoIdRoute
+  '/stitching/job-order': typeof StitchingJobOrderRoute
+  '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/bills/': typeof BillsIndexRoute
   '/purchase-orders/': typeof PurchaseOrdersIndexRoute
+  '/stitching/': typeof StitchingIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -179,9 +201,12 @@ export interface FileRoutesByTo {
   '/vendors': typeof VendorsRoute
   '/bills/$billId': typeof BillsBillIdRoute
   '/purchase-orders/$poId': typeof PurchaseOrdersPoIdRoute
+  '/stitching/job-order': typeof StitchingJobOrderRoute
+  '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/bills': typeof BillsIndexRoute
   '/purchase-orders': typeof PurchaseOrdersIndexRoute
+  '/stitching': typeof StitchingIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -203,9 +228,12 @@ export interface FileRoutesById {
   '/vendors': typeof VendorsRoute
   '/bills/$billId': typeof BillsBillIdRoute
   '/purchase-orders/$poId': typeof PurchaseOrdersPoIdRoute
+  '/stitching/job-order': typeof StitchingJobOrderRoute
+  '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/bills/': typeof BillsIndexRoute
   '/purchase-orders/': typeof PurchaseOrdersIndexRoute
+  '/stitching/': typeof StitchingIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -228,9 +256,12 @@ export interface FileRouteTypes {
     | '/vendors'
     | '/bills/$billId'
     | '/purchase-orders/$poId'
+    | '/stitching/job-order'
+    | '/stitching/job-order-issue-status'
     | '/verify/$code'
     | '/bills/'
     | '/purchase-orders/'
+    | '/stitching/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -251,9 +282,12 @@ export interface FileRouteTypes {
     | '/vendors'
     | '/bills/$billId'
     | '/purchase-orders/$poId'
+    | '/stitching/job-order'
+    | '/stitching/job-order-issue-status'
     | '/verify/$code'
     | '/bills'
     | '/purchase-orders'
+    | '/stitching'
   id:
     | '__root__'
     | '/'
@@ -274,9 +308,12 @@ export interface FileRouteTypes {
     | '/vendors'
     | '/bills/$billId'
     | '/purchase-orders/$poId'
+    | '/stitching/job-order'
+    | '/stitching/job-order-issue-status'
     | '/verify/$code'
     | '/bills/'
     | '/purchase-orders/'
+    | '/stitching/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -298,9 +335,12 @@ export interface RootRouteChildren {
   VendorsRoute: typeof VendorsRoute
   BillsBillIdRoute: typeof BillsBillIdRoute
   PurchaseOrdersPoIdRoute: typeof PurchaseOrdersPoIdRoute
+  StitchingJobOrderRoute: typeof StitchingJobOrderRoute
+  StitchingJobOrderIssueStatusRoute: typeof StitchingJobOrderIssueStatusRoute
   VerifyCodeRoute: typeof VerifyCodeRoute
   BillsIndexRoute: typeof BillsIndexRoute
   PurchaseOrdersIndexRoute: typeof PurchaseOrdersIndexRoute
+  StitchingIndexRoute: typeof StitchingIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -445,6 +485,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PurchaseOrdersPoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stitching/': {
+      id: '/stitching/'
+      path: '/stitching'
+      fullPath: '/stitching/'
+      preLoaderRoute: typeof StitchingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stitching/job-order': {
+      id: '/stitching/job-order'
+      path: '/stitching/job-order'
+      fullPath: '/stitching/job-order'
+      preLoaderRoute: typeof StitchingJobOrderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stitching/job-order-issue-status': {
+      id: '/stitching/job-order-issue-status'
+      path: '/stitching/job-order-issue-status'
+      fullPath: '/stitching/job-order-issue-status'
+      preLoaderRoute: typeof StitchingJobOrderIssueStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/verify/$code': {
       id: '/verify/$code'
       path: '/verify/$code'
@@ -474,9 +535,12 @@ const rootRouteChildren: RootRouteChildren = {
   VendorsRoute: VendorsRoute,
   BillsBillIdRoute: BillsBillIdRoute,
   PurchaseOrdersPoIdRoute: PurchaseOrdersPoIdRoute,
+  StitchingJobOrderRoute: StitchingJobOrderRoute,
+  StitchingJobOrderIssueStatusRoute: StitchingJobOrderIssueStatusRoute,
   VerifyCodeRoute: VerifyCodeRoute,
   BillsIndexRoute: BillsIndexRoute,
   PurchaseOrdersIndexRoute: PurchaseOrdersIndexRoute,
+  StitchingIndexRoute: StitchingIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

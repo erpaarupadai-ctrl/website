@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stitching Job Order | Aarupadai Exports</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/aarupadai/vendor/jspdf-2.5.1.umd.min.js"></script>
+<style>
+:root{--bg:#fff;--card:#fff;--ink:#17120f;--mute:#74665e;--line:#ead9cd;--acc:#c65312;--soft:#fff7f1;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:980px;margin:0 auto;padding:18px 16px 48px}.hero{background:#4169e1;color:#fff;border-radius:16px;padding:22px 20px;margin-bottom:16px;box-shadow:none}.hero h1{font-size:25px;line-height:1.2;margin:0;font-weight:800}.hero p{margin:7px 0 0;color:#fff1e6;font-size:14px}.card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:14px;padding:18px;margin-bottom:14px}.sec{margin:0 0 14px;font-size:16px;color:var(--acc);display:flex;align-items:center;gap:10px}.num{display:inline-flex;width:27px;height:27px;align-items:center;justify-content:center;border-radius:9px;background:#fff0e6;color:#a8420c;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:13px}.wide{grid-column:1/-1}label{display:block;font-size:13px;color:#51443c;margin-bottom:5px;font-weight:550}input,select,textarea{width:100%;font:inherit;font-size:15px;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}textarea{min-height:82px;resize:vertical}input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid #d9681c;outline-offset:1px}input[readonly]{background:var(--soft);font-weight:650;color:#a8420c}.amount{height:100%;min-height:60px;border:1px solid #f1c5a4;background:var(--soft);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;justify-content:center}.amount small{font-size:12px;color:var(--mute)}.amount strong{font-size:18px;color:#17120f}button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 15px}button:hover{border-color:#a8420c}button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:650}button.pri:hover{background:#a8420c}.actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}.note{font-size:13px;color:var(--mute);margin:0 0 12px}.err{display:none;margin:0 0 12px;padding:10px 12px;border-radius:9px;background:#fbe9e7;color:#a3261d;font-size:14px}.success{display:none;margin:0 0 12px;padding:12px 14px;border-radius:9px;background:#e8f5eb;color:#205d35;font-size:14px}.success a{color:#205d35;font-weight:700}.footer{color:var(--mute);font-size:12px;margin-top:14px;text-align:center}
+@media(max-width:560px){main{padding:12px 12px 32px}.hero{padding:18px 16px}.hero h1{font-size:22px}.card{padding:15px}.actions button{flex:1}}
+:root{--line:#dce5ff;--acc:#4169e1;--soft:#f5f7ff}
+.hero{background:#4169e1;box-shadow:none}.hero p{color:#e5edff}
+.num{background:#edf1ff;color:#2448a7}input:focus,select:focus,textarea:focus,button:focus-visible{outline-color:#4169e1}.amount{border-color:#cbd7ff;background:#f5f7ff}
+button:hover{border-color:#3153b8}button.pri{background:#4169e1;border-color:#4169e1}button.pri:hover{background:#3153b8}
+</style>
+</head>
+<body>
+<main>
+<header class="hero"><div style="display:flex;align-items:center;justify-content:space-between;gap:16px"><div><h1>Stitching Job Order</h1><p>Enter the unit, article details, work conditions, and payment terms.</p></div><a href="/stitching" style="flex-shrink:0;color:white;font-size:14px;font-weight:650;text-decoration:none">Stitching page</a></div></header>
+  <form id="job_form" autocomplete="off">
+    <section class="card">
+      <h2 class="sec"><span class="num">2</span> Vendor details</h2>
+      <div class="grid">
+        <div><label for="unit_name">Unit name</label><input id="unit_name" name="unitName" required></div>
+        <div><label for="gst">GST number (optional)</label><input id="gst" name="gst"></div>
+        <div><label for="pan">PAN <span style="font-weight:400;color:#74665e">(optional)</span></label><input id="pan" name="pan"></div>
+        <div class="wide"><label for="address">Address</label><textarea id="address" name="address" required></textarea></div>
+        <div><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" required></div>
+        <div><label for="referred_person">Referred person name</label><input id="referred_person" name="referredPersonName" required></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2 class="sec"><span class="num">3</span> Purchase and article details</h2>
+      <div class="grid">
+        <div><label for="pi_number">PI number</label><input id="pi_number" name="piNumber" value="PI-" required></div>
+        <div><label for="po_number">Purchase order number</label><input id="po_number" name="purchaseOrderNumber" required></div>
+        <div><label for="article_number">Article number</label><input id="article_number" name="articleNumber" required></div>
+        <div><label for="article_name">Article name</label><input id="article_name" name="articleName" required></div>
+        <div><label for="size">Size</label><input id="size" name="size" required></div>
+        <div><label for="color">Color</label><input id="color" name="color" required></div>
+        <div><label for="item_count">No. of pieces</label><input id="item_count" name="itemCount" type="number" min="1" step="1" required></div>
+        <div><label for="rate">Rate per piece (₹)</label><input id="rate" name="ratePerPiece" type="number" min="0" step="0.01" required></div>
+        <div><div class="amount"><small>Calculated bill amount</small><strong id="total_amount">₹0.00</strong></div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2 class="sec"><span class="num">4</span> Conditions</h2>
+      <div class="grid">
+        <div><label for="cutting">Cutting</label><select id="cutting" name="cutting" required><option value="with_cutting">With cutting</option><option value="without_cutting">Without cutting</option></select></div>
+        <div><label for="thread">Thread</label><select id="thread" name="thread" required><option value="stitching_side">Stitching side</option><option value="company_side">Company side</option></select></div>
+        <div><label for="bill">Bill</label><select id="bill" name="bill" required><option value="with_gst">With GST</option><option value="without_gst">Without GST</option></select></div>
+        <div id="gst_percent_wrap"><label for="gst_percent">GST (%)</label><input id="gst_percent" name="gstPercent" type="number" min="0" max="100" step="0.01" value="5" required></div>
+        <div class="wide"><label for="transportation">Transportation</label><select id="transportation" name="transportation" required><option value="company_both_sides">Both sides — company</option><option value="stitching_both_sides">Both sides — stitching side</option><option value="company_sends_stitching_receives">Sending — company; receiving — stitching side</option><option value="stitching_sends_company_receives">Sending — stitching side; receiving — company</option></select></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2 class="sec"><span class="num">5</span> Payment and comments</h2>
+      <div class="grid">
+        <div class="wide"><label for="payment">Payment condition</label><input id="payment" name="paymentCondition" placeholder="Enter payment terms" required></div>
+        <div class="wide"><label for="comments">Comments</label><textarea id="comments" name="comments" placeholder="Optional notes"></textarea></div>
+      </div>
+    </section>
+    <p class="err" id="error" role="alert"></p>
+    <p class="success" id="success" role="status"></p>
+    <div class="actions"><button id="clear" type="reset">Clear form</button><button class="pri" type="submit">Save &amp; Export PDF</button></div>
+  </form>
+  <p class="footer">Job orders are saved in this browser and can be reviewed from the Stitching page.</p>
+</main>
+<script>
+(function(){
+  var STORAGE_KEY="ae_stitching_job_orders_v1";
+  var $=function(id){return document.getElementById(id)};
+  var createdAt,jobOrderNumber;
+  function refreshIdentity(){createdAt=new Date();var datePart=String(createdAt.getFullYear())+String(createdAt.getMonth()+1).padStart(2,"0")+String(createdAt.getDate()).padStart(2,"0");jobOrderNumber="JO-"+datePart+"-"+String(Date.now()).slice(-6);}
+  refreshIdentity();
+  function money(value){return "₹"+Number(value||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
+  function updateAmount(){var base=(Number($("item_count").value)||0)*(Number($("rate").value)||0),withGst=$("bill").value==="with_gst";$("gst_percent_wrap").classList.toggle("hide",!withGst);$("gst_percent").required=withGst;var gst=withGst?base*(Number($("gst_percent").value)||0)/100:0;$("total_amount").textContent=money(base+gst);}
+  function exportPdf(order){
+    if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("PDF library unavailable");
+    var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),blue=[65,105,225],navy=[22,43,108],ink=[23,18,15],muted=[95,101,115],left=14,right=196,y=15;
+    function label(text,x,top,color){var c=color||muted;doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(c[0],c[1],c[2]);doc.text(String(text).toUpperCase(),x,top)}
+    function fitLines(value,width,size,maxLines){doc.setFont("helvetica","normal");doc.setFontSize(size);var lines=doc.splitTextToSize(String(value||"-"),width);if(lines.length>maxLines){lines=lines.slice(0,maxLines);var last=lines[maxLines-1];while(last.length>2&&doc.getTextWidth(last+"...")>width)last=last.slice(0,-1);lines[maxLines-1]=last+"..."}return lines}
+    function sectionTitle(title,top){doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(blue[0],blue[1],blue[2]);doc.text(title.toUpperCase(),left,top);doc.setDrawColor(220,228,248);doc.setLineWidth(.25);doc.line(left,top+1.5,right,top+1.5)}
+    function detail(field,value,x,top,width,size){label(field,x,top);doc.setFont("helvetica","normal");doc.setFontSize(size||9);doc.setTextColor(ink[0],ink[1],ink[2]);doc.text(fitLines(value,width,size||9,2),x,top+4)}
+
+    /* Bill title and GST status are prominent and positioned in the masthead. */
+    doc.setFont("helvetica","bold");doc.setFontSize(17);doc.setTextColor(navy[0],navy[1],navy[2]);doc.text("AARUPADAI EXPORTS",left,y+3);
+    doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text("STITCHING JOB ORDER",left,y+8);
+    doc.setFillColor(blue[0],blue[1],blue[2]);doc.roundedRect(151,9,45,18,2,2,"F");
+    doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(225,233,255);doc.text("BILL",173.5,14,{align:"center"});
+    doc.setTextColor(255);doc.setFontSize(order.bill==="with_gst"?9:10);doc.text(order.bill==="with_gst"?"GST @ "+(order.gstPercent==null?5:Number(order.gstPercent))+"%":"WITHOUT GST",173.5,21,{align:"center"});
+    doc.setDrawColor(blue[0],blue[1],blue[2]);doc.setLineWidth(.6);doc.line(left,30,right,30);
+
+    /* Generated order details remain in the saved record and are prominent here. */
+    doc.setFillColor(245,247,255);doc.roundedRect(left,34,right-left,21,2,2,"F");
+    label("Job order number",left+4,40,blue);doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(navy[0],navy[1],navy[2]);doc.text(order.jobOrderNumber,left+4,49);
+    label("Date and time",132,40,blue);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(ink[0],ink[1],ink[2]);doc.text(new Date(order.createdAt).toLocaleString("en-IN"),132,47);
+
+    /* Vendor details are typeset as bill text, with no table. */
+    sectionTitle("Vendor / Stitching Unit",62);
+    doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(ink[0],ink[1],ink[2]);doc.text(fitLines(order.unitName,176,11,1),left,69);
+    var addressLines=fitLines(order.address,176,8,2);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text(addressLines,left,74);
+    y=74+addressLines.length*3.5+2;
+    detail("GST",order.gst||"Not provided",left,y,45,8);detail("PAN",order.pan||"Not provided",68,y,38,8);detail("Phone",order.phone,111,y,35,8);detail("Referred person",order.referredPersonName,151,y,45,8);
+    y+=12;sectionTitle("Article Details",y);y+=4;
+
+    /* The article layer is the only table, arranged vertically as field/value rows. */
+    var baseAmount=order.itemCount*order.ratePerPiece,gstPercent=order.bill==="with_gst"?(order.gstPercent==null?5:Number(order.gstPercent)):0,gstAmount=baseAmount*gstPercent/100,totalAmount=baseAmount+gstAmount;
+    var articleRows=[["PI number",order.piNumber],["Purchase order number",order.purchaseOrderNumber],["Article number",order.articleNumber],["Article name",order.articleName],["Size",order.size],["Color",order.color],["No. of pieces",String(order.itemCount)],["Rate per piece","Rs. "+Number(order.ratePerPiece).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})],["Subtotal","Rs. "+baseAmount.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})]];
+    if(order.bill==="with_gst"){articleRows.push(["GST ("+gstPercent+"%)","Rs. "+gstAmount.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})])}else{articleRows.push(["GST","Not applicable"])}
+    articleRows.push(["Total payable","Rs. "+totalAmount.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})]);
+    var tableX=left,tableW=right-left,labelW=48,rowY=y,valueW=tableW-labelW-6;
+    doc.setFillColor(navy[0],navy[1],navy[2]);doc.roundedRect(tableX,rowY,tableW,7,1,1,"F");doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(255);doc.text("ARTICLE FIELD",tableX+3,rowY+4.7);doc.text("DETAILS",tableX+labelW+2,rowY+4.7);rowY+=7;
+    articleRows.forEach(function(row,index){
+      var lines=fitLines(row[1],valueW,8,2),height=Math.max(6.5,lines.length*3.5+3);
+      if(index===articleRows.length-1)doc.setFillColor(237,241,255);else if(index%2===1)doc.setFillColor(249,250,253);else doc.setFillColor(255,255,255);
+      doc.rect(tableX,rowY,tableW,height,"F");doc.setDrawColor(222,227,239);doc.setLineWidth(.2);doc.rect(tableX,rowY,tableW,height);
+      var amountRow=index===articleRows.length-1;doc.setFont("helvetica",amountRow?"bold":"normal");doc.setFontSize(amountRow?9:7.5);doc.setTextColor(amountRow?navy[0]:muted[0],amountRow?navy[1]:muted[1],amountRow?navy[2]:muted[2]);doc.text(row[0],tableX+3,rowY+height/2+1);
+      doc.setFont("helvetica",amountRow?"bold":"normal");doc.setFontSize(amountRow?9:8);doc.setTextColor(ink[0],ink[1],ink[2]);doc.text(lines,tableX+labelW+2,rowY+3.5);rowY+=height;
+    });
+    y=rowY+7;
+
+    /* Conditions and payment terms use compact bill notes, not tables. */
+    sectionTitle("Work Conditions",y);y+=5;
+    [["CUTTING",order.cutting==="with_cutting"?"With cutting":"Without cutting"],["THREAD",order.thread==="stitching_side"?"Stitching side":"Company side"],["BILL",order.bill==="with_gst"?"With GST":"Without GST"]].forEach(function(item,index){var x=left+index*62;doc.setFillColor(245,247,255);doc.roundedRect(x,y,58,12,1.5,1.5,"F");label(item[0],x+2,y+4,blue);doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(ink[0],ink[1],ink[2]);doc.text(item[1],x+2,y+9.5)});
+    y+=16;var transport=({company_both_sides:"Both sides - company",stitching_both_sides:"Both sides - stitching side",company_sends_stitching_receives:"Sending - company; receiving - stitching side",stitching_sends_company_receives:"Sending - stitching side; receiving - company"})[order.transportation];detail("Transportation",transport,left,y,178,8);
+    y+=12;sectionTitle("Payment Terms",y);y+=5;detail("Payment condition",order.paymentCondition,left,y,178,8);
+    y+=12;if(order.comments){label("Comments",left,y);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(ink[0],ink[1],ink[2]);doc.text(fitLines(order.comments,178,8,2),left,y+4);y+=11}
+    var footerY=Math.min(y+4,280);doc.setDrawColor(160,170,196);doc.setLineWidth(.25);doc.line(143,footerY,196,footerY);doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text("Authorized signature",169.5,footerY+4,{align:"center"});
+    doc.save("Stitching-Job-Order-"+order.jobOrderNumber+".pdf");
+  }
+  $("item_count").addEventListener("input",updateAmount);$("rate").addEventListener("input",updateAmount);$("gst_percent").addEventListener("input",updateAmount);$("bill").addEventListener("change",updateAmount);updateAmount();
+  $("job_form").addEventListener("reset",function(){setTimeout(function(){refreshIdentity();updateAmount();$("error").style.display="none";$("success").style.display="none";document.querySelector('button[type="submit"]').disabled=false},0)});
+  $("job_form").addEventListener("submit",function(event){
+    event.preventDefault();$("error").style.display="none";$("success").style.display="none";
+    var form=new FormData(event.currentTarget),count=Number(form.get("itemCount")),rate=Number(form.get("ratePerPiece"));
+    var order={
+      jobOrderNumber:jobOrderNumber,createdAt:createdAt.toISOString(),
+      unitName:String(form.get("unitName")||"").trim(),gst:String(form.get("gst")||"").trim(),pan:String(form.get("pan")||"").trim(),
+      address:String(form.get("address")||"").trim(),phone:String(form.get("phone")||"").trim(),referredPersonName:String(form.get("referredPersonName")||"").trim(),
+      piNumber:String(form.get("piNumber")||"PI-").trim(),purchaseOrderNumber:String(form.get("purchaseOrderNumber")||"").trim(),articleNumber:String(form.get("articleNumber")||"").trim(),size:String(form.get("size")||"").trim(),articleName:String(form.get("articleName")||"").trim(),color:String(form.get("color")||"").trim(),itemCount:count,ratePerPiece:rate,gstPercent:Number(form.get("gstPercent")||5),
+      cutting:String(form.get("cutting")),thread:String(form.get("thread")),bill:String(form.get("bill")),transportation:String(form.get("transportation")),paymentCondition:String(form.get("paymentCondition")||"").trim(),comments:String(form.get("comments")||"").trim(),issueStatus:"not_issued",issuedAt:null
+    };
+    try{var saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");if(!Array.isArray(saved))saved=[];saved=saved.filter(function(item){return item.jobOrderNumber!==jobOrderNumber});localStorage.setItem(STORAGE_KEY,JSON.stringify([order].concat(saved)))}
+    catch(err){$("error").textContent="Could not save this job order in this browser. Check browser storage and try again.";$("error").style.display="block";return}
+    try{exportPdf(order);$("success").innerHTML="Saved and exported <strong>"+jobOrderNumber+"</strong>. <a href=\"/stitching\">Return to Stitching</a>";$("success").style.display="block";document.querySelector('button[type="submit"]').disabled=true}
+    catch(err){$("error").textContent="Job order was saved, but the PDF could not be exported. Try saving and exporting again.";$("error").style.display="block"}
+  });
+  var audio=null;
+  document.addEventListener("click",function(e){if(!e.target.closest("button"))return;try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume();var osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;osc.type="sine";osc.frequency.setValueAtTime(620,now);osc.frequency.exponentialRampToValueAtTime(460,now+.045);gain.gain.setValueAtTime(.018,now);gain.gain.exponentialRampToValueAtTime(.001,now+.05);osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+.05)}catch(err){}});
+})();
+</script>
+</body>
+</html>

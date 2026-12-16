@@ -18,6 +18,7 @@ import {
   QrCode,
   Route as RouteIcon,
   Search,
+  Scissors,
   Settings,
   ShieldAlert,
   Store,
@@ -42,6 +43,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { key: "dashboard", to: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard },
   { key: "purchase_orders", to: "/purchase-orders", labelKey: "nav.purchase_orders", icon: FileSpreadsheet },
+  { key: "stitching", to: "/stitching", labelKey: "nav.stitching", icon: Scissors },
   { key: "receive", to: "/receive", labelKey: "nav.receive", icon: Camera },
   { key: "bills", to: "/bills", labelKey: "nav.bills", icon: FileCheck2 },
   { key: "fabric_tracker", to: "/fabric-tracker", labelKey: "nav.fabric_tracker", icon: RouteIcon },
@@ -207,7 +209,9 @@ export function AppShell({
                     className={cn(
                       "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150",
                       active
-                        ? "bg-[#E65100] text-white shadow-[0_6px_20px_-4px_rgba(230,81,0,0.65)]"
+                        ? item.key === "stitching"
+                          ? "bg-[#4169E1] text-white shadow-[0_6px_20px_-4px_rgba(65,105,225,0.55)]"
+                          : "bg-[#E65100] text-white shadow-[0_6px_20px_-4px_rgba(230,81,0,0.65)]"
                         : "text-white/75 hover:bg-white/[0.08] hover:text-white",
                       collapsed && "justify-center px-0",
                     )}
@@ -445,7 +449,7 @@ export function AppShell({
                 to={item.to}
                 className={cn(
                   "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-medium transition-colors",
-                  active ? "bg-[#E65100] text-white" : "text-white/70 hover:text-white",
+                  active ? (item.key === "stitching" ? "bg-[#4169E1] text-white" : "bg-[#E65100] text-white") : "text-white/70 hover:text-white",
                 )}
               >
                 <Icon className="h-5 w-5" />
