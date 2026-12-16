@@ -90,7 +90,7 @@ tfoot td{font-weight:700;border-bottom:none}
   </div>
   <div class="card tw">
     <table>
-      <thead><tr><th style="width:36px">#</th><th>Person name</th><th>Packets</th><th>Total price</th><th class="num">Total packets</th></tr></thead>
+      <thead><tr><th style="width:36px">#</th><th>Person name</th><th>Packets</th><th>Amount to pay</th><th class="num">Total packets</th></tr></thead>
       <tbody id="p_body"></tbody>
       <tfoot><tr><td></td><td colspan="3">Total packets</td><td class="num" id="p_grand">0</td></tr></tfoot>
     </table>
@@ -114,7 +114,7 @@ tfoot td{font-weight:700;border-bottom:none}
     <div id="m_pi_w"><label>PI number</label><input id="m_pi"><div style="height:10px"></div></div>
     <label>Article number</label><input id="m_art"><div style="height:10px"></div>
     <label id="m_n_l">No. of packs</label><input id="m_n" type="number" min="1" inputmode="numeric">
-    <div id="m_price_w"><label>Price</label><input id="m_price" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    <div id="m_price_w"><label>Price per pack</label><input id="m_price" type="number" min="0" step="0.01" inputmode="decimal"></div>
     <div class="err" id="m_err"></div>
     <div class="row" style="justify-content:flex-end"><button id="m_cancel">Cancel</button><button class="pri" id="m_save">Add</button></div>
   </div>
@@ -222,6 +222,7 @@ $("report").onclick=function(){
 /* PACKING */
 var PK="pack-day-v1",P=ld(PK)||{lead:"",people:[]};
 function ptot(p){return p.entries.reduce(function(a,e){return a+e.n},0)}
+function ppay(p){return p.entries.reduce(function(a,e){return a+e.n*(e.price||0)},0)}
 function pRender(){
   $("p_lead").value=P.lead;
   $("p_empty").classList.toggle("hide",P.people.length>0);
@@ -229,7 +230,7 @@ function pRender(){
   P.people.forEach(function(p,i){
     var log=p.entries.map(function(e){return"<div>PI "+esc(e.pi)+" · Art. "+esc(e.art)+" · "+e.n+" packs · "+fmt(e.ts)+"</div>"}).join("");
     h+='<tr><td>'+(i+1)+'</td><td><input data-pn="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td>'
-     +'<td><button class="sm pri" data-padd="'+i+'">+ Add entry</button>'+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td>'+rs(p.entries.reduce(function(a,e){return a+(e.price||0)},0))+'</td><td class="num"><b>'+ptot(p)+'</b></td></tr>';
+     +'<td><button class="sm pri" data-padd="'+i+'">+ Add entry</button>'+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td>'+rs(ppay(p))+'</td><td class="num"><b>'+ptot(p)+'</b></td></tr>';
   });
   $("p_body").innerHTML=h;
   $("p_grand").textContent=P.people.reduce(function(a,p){return a+ptot(p)},0);
@@ -246,11 +247,11 @@ $("p_report").onclick=function(){
   var g=P.people.reduce(function(a,p){return a+ptot(p)},0),nEnt=P.people.reduce(function(a,p){return a+p.entries.length},0);
   var reportId=docId();head(doc,"Daily Packing",reportId);
   var y=doc.T({startY:50,head:[["Packing details",""]],body:[["Report ID",reportId],["Team lead",P.lead||"-"],["No. of persons",String(P.people.length)],["Total packets",String(g)]],columnStyles:{0:{cellWidth:60,fontStyle:"bold"}}});
-  var rows=P.people.map(function(p,i){return[String(i+1),p.name||"Person "+(i+1),String(p.entries.length),String(ptot(p)),rs(p.entries.reduce(function(a,e){return a+(e.price||0)},0))]});
-  rows.push(["","Total",String(nEnt),String(g),rs(P.people.reduce(function(a,p){return a+p.entries.reduce(function(b,e){return b+(e.price||0)},0)},0))]);
-  y=doc.T({startY:y+8,head:[["#","Name","Entries","Total packets","Total price"]],body:rows,columnStyles:{3:{halign:"right"},4:{halign:"right"}}});
-  var all=[];P.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.pi,e.art,e.n,e.price||0])})});all.sort(function(a,b){return a[0]-b[0]});
-  if(all.length)doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Packs","Price"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[2]),String(r[3]),String(r[4]),rs(r[5]||0)]}),columnStyles:{4:{halign:"right"},5:{halign:"right"}}});
+  var rows=P.people.map(function(p,i){return[p.name||"Person "+(i+1),rs(ppay(p))]});
+  rows.push(["Total payout",rs(P.people.reduce(function(a,p){return a+ppay(p)},0))]);
+  y=doc.T({startY:y+8,head:[["Name of person","Amount to pay"]],body:rows,columnStyles:{1:{halign:"right"}}});
+  var all=[];P.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.pi,e.art,e.n,e.price||0,e.n*(e.price||0)])})});all.sort(function(a,b){return a[0]-b[0]});
+  if(all.length)doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Packs","Price / pack","Amount"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[2]),String(r[3]),String(r[4]),rs(r[5]),rs(r[6])]}),columnStyles:{4:{halign:"right"},5:{halign:"right"},6:{halign:"right"}}});
   var artCounts={};all.forEach(function(r){artCounts[r[3]]=(artCounts[r[3]]||0)+r[4]});var batch=Object.keys(artCounts).sort().map(function(a){return[a,String(artCounts[a])]});if(batch.length)doc.T({startY:doc.lastAutoTable.finalY+8,head:[["Article no.","No. of pieces"]],body:batch,columnStyles:{1:{halign:"right"}}});
   out(doc,"Aarupadai-Packing-Report","p_err");
 };
