@@ -5,15 +5,13 @@
 <title>Aarupadai Exports</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f3f6fc;--card:#fff;--ink:#0b1f44;--mute:#5b6b8a;--line:#d6e0f0;--acc:#0b2a6b;--accink:#fff;--good:#14804a;--goodbg:#e2f5ea;--bad:#c0312b;--badbg:#fbe7e5;color-scheme:light;
+:root{--bg:#fff;--card:#fff;--ink:#17120f;--mute:#74665e;--line:#ead9cd;--acc:#c65312;--accink:#fff;--good:#287044;--goodbg:#e8f5eb;--bad:#b42318;--badbg:#fbe9e7;color-scheme:light;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1226;--card:#121c38;--ink:#e8eefc;--mute:#9fb0d4;--line:#26365e;--acc:#3b6fe0;--good:#5fd69a;--goodbg:#0f3322;--bad:#ff8b84;--badbg:#3a1614;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0a1226;--card:#121c38;--ink:#e8eefc;--mute:#9fb0d4;--line:#26365e;--acc:#3b6fe0;--good:#5fd69a;--goodbg:#0f3322;--bad:#ff8b84;--badbg:#3a1614;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
-.hero{background:linear-gradient(135deg,#071a45,#1d4ed8);color:#fff;text-align:center;border-radius:18px;padding:26px 16px 22px;margin-bottom:14px;box-shadow:0 10px 26px rgba(11,42,107,.28)}
+.hero{background:linear-gradient(135deg,#8f3208,#d9681c);color:#fff;text-align:center;border-radius:18px;padding:26px 16px 22px;margin-bottom:14px;box-shadow:0 10px 26px rgba(143,50,8,.18)}
 .hero h1{font-size:30px;margin:0;letter-spacing:.5px;font-weight:800}
 .hero .sub{margin:8px 0 0;color:#cfdcff;font-size:13px;letter-spacing:3px}
 .hero .bar{width:60px;height:3px;background:#fff;border-radius:2px;margin:14px auto 0;opacity:.85}
@@ -28,6 +26,7 @@ input,select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);b
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px}
 button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button:hover{border-color:#a8420c}button.pri:hover,.tabs button.on:hover{background:#a8420c;border-color:#a8420c}
 button.sm{padding:6px 10px;font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .info{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute)}
@@ -122,6 +121,21 @@ tfoot td{font-weight:700;border-bottom:none}
 
 <script>
 var $=function(i){return document.getElementById(i)};
+/* A short, quiet UI tick for button taps; generated locally without audio files. */
+var uiAudio=null;
+document.addEventListener("click",function(e){
+  if(!e.target.closest("button"))return;
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    if(!uiAudio)uiAudio=new AC();
+    if(uiAudio.state==="suspended")uiAudio.resume();
+    var osc=uiAudio.createOscillator(),gain=uiAudio.createGain(),now=uiAudio.currentTime;
+    osc.type="sine";osc.frequency.setValueAtTime(620,now);osc.frequency.exponentialRampToValueAtTime(460,now+.045);
+    gain.gain.setValueAtTime(.018,now);gain.gain.exponentialRampToValueAtTime(.001,now+.05);
+    osc.connect(gain);gain.connect(uiAudio.destination);osc.start(now);osc.stop(now+.05);
+  }catch(err){}
+});
 /* Keep checking, packing, and selected-tab data in this browser across refreshes. */
 function ld(k){try{var r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){return null}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
