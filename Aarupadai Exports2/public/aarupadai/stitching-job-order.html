@@ -40,8 +40,9 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
         <div><label for="article_name">Article name</label><input id="article_name" name="articleName" required></div>
         <div><label for="size">Size</label><input id="size" name="size" required></div>
         <div><label for="color">Color</label><input id="color" name="color" required></div>
-        <div><label for="item_count">No. of pieces</label><input id="item_count" name="itemCount" type="number" min="1" step="1" required></div>
-        <div><label for="rate">Rate per piece (₹)</label><input id="rate" name="ratePerPiece" type="number" min="0" step="0.01" required></div>
+        <div><label for="quantity_unit">Quantity unit</label><select id="quantity_unit" name="quantityUnit"><option value="pieces">Pieces</option><option value="meters">Meters</option></select></div>
+        <div><label id="item_count_label" for="item_count">No. of pieces</label><input id="item_count" name="itemCount" type="number" min="1" step="1" required></div>
+        <div><label id="rate_label" for="rate">Rate per piece (₹)</label><input id="rate" name="ratePerPiece" type="number" min="0" step="0.01" required></div>
         <div id="gst_percent_wrap"><label for="gst_percent">GST (%)</label><input id="gst_percent" name="gstPercent" type="number" min="0" max="100" step="0.01" value="5" required></div>
         <div><div class="amount"><small>Calculated bill amount</small><strong id="total_amount">₹0.00</strong></div></div>
       </div>
@@ -76,6 +77,7 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
   function refreshIdentity(){createdAt=new Date();var datePart=String(createdAt.getFullYear())+String(createdAt.getMonth()+1).padStart(2,"0")+String(createdAt.getDate()).padStart(2,"0");jobOrderNumber="JO-"+datePart+"-"+String(Date.now()).slice(-6);}
   refreshIdentity();
   function money(value){return "₹"+Number(value||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
+  function updateQuantityLabels(){var meters=$("quantity_unit").value==="meters";$("item_count_label").textContent=meters?"No. of meters":"No. of pieces";$("rate_label").textContent=meters?"Rate per meter (₹)":"Rate per piece (₹)"}
   function updateAmount(){var base=(Number($("item_count").value)||0)*(Number($("rate").value)||0),withGst=$("bill").value==="with_gst";$("gst_percent_wrap").classList.toggle("hide",!withGst);$("gst_percent").required=withGst;var gst=withGst?base*(Number($("gst_percent").value)||0)/100:0;$("total_amount").textContent=money(base+gst);}
   function exportPdf(order){
     if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("PDF library unavailable");
@@ -108,7 +110,8 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
 
     /* The article layer is the only table, arranged vertically as field/value rows. */
     var baseAmount=order.itemCount*order.ratePerPiece,gstPercent=order.bill==="with_gst"?(order.gstPercent==null?5:Number(order.gstPercent)):0,gstAmount=baseAmount*gstPercent/100,totalAmount=baseAmount+gstAmount;
-    var articleRows=[["PI number",order.piNumber],["Purchase order number",order.purchaseOrderNumber],["Article number",order.articleNumber],["Article name",order.articleName],["Size",order.size],["Color",order.color],["No. of pieces",String(order.itemCount)],["Rate per piece","Rs. "+Number(order.ratePerPiece).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})],["Subtotal","Rs. "+baseAmount.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})]];
+    var isMeters=order.quantityUnit==="meters",unitLabel=isMeters?"meters":"pieces",rateLabel=isMeters?"Rate per meter":"Rate per piece";
+    var articleRows=[["PI number",order.piNumber],["Purchase order number",order.purchaseOrderNumber],["Article number",order.articleNumber],["Article name",order.articleName],["Size",order.size],["Color",order.color],["Quantity unit",isMeters?"Meters":"Pieces"],["No. of "+unitLabel,String(order.itemCount)],[rateLabel,"Rs. "+Number(order.ratePerPiece).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})],["Subtotal","Rs. "+baseAmount.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})]];
     if(order.bill==="with_gst"){articleRows.push(["GST ("+gstPercent+"%)","Rs. "+gstAmount.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})])}else{articleRows.push(["GST","Not applicable"])}
     articleRows.push(["Total payable","Rs. "+totalAmount.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})]);
     var tableX=left,tableW=right-left,labelW=48,rowY=y,valueW=tableW-labelW-6;
@@ -131,8 +134,8 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
     var footerY=Math.min(y+4,280);doc.setDrawColor(160,170,196);doc.setLineWidth(.25);doc.line(143,footerY,196,footerY);doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text("Authorized signature",169.5,footerY+4,{align:"center"});
     doc.save("Stitching-Job-Order-"+order.jobOrderNumber+".pdf");
   }
-  $("item_count").addEventListener("input",updateAmount);$("rate").addEventListener("input",updateAmount);$("gst_percent").addEventListener("input",updateAmount);$("bill").addEventListener("change",updateAmount);updateAmount();
-  $("job_form").addEventListener("reset",function(){setTimeout(function(){refreshIdentity();updateAmount();$("error").style.display="none";$("success").style.display="none";document.querySelector('button[type="submit"]').disabled=false},0)});
+  $("item_count").addEventListener("input",updateAmount);$("rate").addEventListener("input",updateAmount);$("gst_percent").addEventListener("input",updateAmount);$("bill").addEventListener("change",updateAmount);$("quantity_unit").addEventListener("change",updateQuantityLabels);updateQuantityLabels();updateAmount();
+  $("job_form").addEventListener("reset",function(){setTimeout(function(){refreshIdentity();updateQuantityLabels();updateAmount();$("error").style.display="none";$("success").style.display="none";document.querySelector('button[type="submit"]').disabled=false},0)});
   $("job_form").addEventListener("submit",function(event){
     event.preventDefault();$("error").style.display="none";$("success").style.display="none";
     var form=new FormData(event.currentTarget),count=Number(form.get("itemCount")),rate=Number(form.get("ratePerPiece"));
@@ -140,7 +143,7 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
       jobOrderNumber:jobOrderNumber,createdAt:createdAt.toISOString(),
       unitName:String(form.get("unitName")||"").trim(),gst:String(form.get("gst")||"").trim(),pan:String(form.get("pan")||"").trim(),
       address:String(form.get("address")||"").trim(),phone:String(form.get("phone")||"").trim(),referredPersonName:String(form.get("referredPersonName")||"").trim(),
-      piNumber:String(form.get("piNumber")||"PI-").trim(),purchaseOrderNumber:String(form.get("purchaseOrderNumber")||"").trim(),articleNumber:String(form.get("articleNumber")||"").trim(),size:String(form.get("size")||"").trim(),articleName:String(form.get("articleName")||"").trim(),color:String(form.get("color")||"").trim(),itemCount:count,ratePerPiece:rate,gstPercent:Number(form.get("gstPercent")||5),
+      piNumber:String(form.get("piNumber")||"PI-").trim(),purchaseOrderNumber:String(form.get("purchaseOrderNumber")||"").trim(),articleNumber:String(form.get("articleNumber")||"").trim(),size:String(form.get("size")||"").trim(),articleName:String(form.get("articleName")||"").trim(),color:String(form.get("color")||"").trim(),quantityUnit:String(form.get("quantityUnit")||"pieces"),itemCount:count,ratePerPiece:rate,gstPercent:Number(form.get("gstPercent")||5),
       cutting:String(form.get("cutting")),thread:String(form.get("thread")),bill:String(form.get("bill")),transportation:String(form.get("transportation")),paymentCondition:String(form.get("paymentCondition")||"").trim(),comments:String(form.get("comments")||"").trim(),issueStatus:"not_issued",issuedAt:null
     };
     try{var saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");if(!Array.isArray(saved))saved=[];saved=saved.filter(function(item){return item.jobOrderNumber!==jobOrderNumber});localStorage.setItem(STORAGE_KEY,JSON.stringify([order].concat(saved)))}

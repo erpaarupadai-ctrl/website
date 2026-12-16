@@ -31,7 +31,7 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
     <h2>Search results</h2>
     <p id="error" class="error" role="alert"></p>
     <div class="table-wrap"><table>
-      <thead><tr><th>Job order number</th><th class="num">Job order quantity</th><th>Issue status</th></tr></thead>
+      <thead><tr><th>Job order number</th><th>Meter / Pieces</th><th class="num">Job order quantity</th><th>Issue status</th></tr></thead>
       <tbody id="results"></tbody>
     </table></div>
     <div id="empty" class="empty">Enter the PO, article number, and color above.</div>
@@ -45,9 +45,9 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
   var $=function(id){return document.getElementById(id)};
   var results=$("results"),empty=$("empty"),error=$("error");
   var demoOrders=[
-    {jobOrderNumber:"DEMO-JO-0001",purchaseOrderNumber:"DEMO-PO-1001",articleNumber:"ART-501",color:"Navy Blue",itemCount:120,issueStatus:"not_issued"},
-    {jobOrderNumber:"DEMO-JO-0002",purchaseOrderNumber:"DEMO-PO-1001",articleNumber:"ART-501",color:"Navy Blue",itemCount:80,issueStatus:"not_issued"},
-    {jobOrderNumber:"DEMO-JO-0003",purchaseOrderNumber:"DEMO-PO-1002",articleNumber:"ART-502",color:"Black",itemCount:210,issueStatus:"not_issued"}
+    {jobOrderNumber:"DEMO-JO-0001",purchaseOrderNumber:"DEMO-PO-1001",articleNumber:"ART-501",color:"Navy Blue",quantityUnit:"pieces",itemCount:120,issueStatus:"not_issued"},
+    {jobOrderNumber:"DEMO-JO-0002",purchaseOrderNumber:"DEMO-PO-1001",articleNumber:"ART-501",color:"Navy Blue",quantityUnit:"meters",itemCount:80,issueStatus:"not_issued"},
+    {jobOrderNumber:"DEMO-JO-0003",purchaseOrderNumber:"DEMO-PO-1002",articleNumber:"ART-502",color:"Black",quantityUnit:"pieces",itemCount:210,issueStatus:"not_issued"}
   ];
   var demoStatuses={};try{demoStatuses=JSON.parse(sessionStorage.getItem(DEMO_STATUS_KEY)||"{}")}catch(err){}
   function readOrders(){try{var value=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(value)?value:[]}catch(err){return null}}
@@ -64,7 +64,7 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
       .concat(demoOrders.filter(function(order){return normalized(order.purchaseOrderNumber)===po&&normalized(order.articleNumber)===article&&normalized(order.color)===color}).map(function(order){return Object.assign({},order,{issueStatus:demoStatuses[order.jobOrderNumber]?"issued":"not_issued",issuedAt:demoStatuses[order.jobOrderNumber]||null,isDemo:true})}));
     empty.textContent=matches.length?"":"No job orders match all three details.";empty.style.display=matches.length?"none":"block";
     matches.forEach(function(order){
-      var row=document.createElement("tr");cell(row,order.jobOrderNumber);cell(row,order.itemCount,"num");
+      var row=document.createElement("tr");cell(row,order.jobOrderNumber);cell(row,order.quantityUnit==="meters"?"Meters":"Pieces");cell(row,order.itemCount,"num");
       var status=cell(row,"");
       if(order.issueStatus==="issued"){
         status.className="status";status.appendChild(document.createTextNode("Issued"));

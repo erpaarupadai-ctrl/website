@@ -66,7 +66,7 @@ function StitchingPage() {
                 <div className="flex items-center justify-between gap-4 sm:justify-end">
                   <div className="text-right">
                     <p className="text-sm font-medium text-white">{formatINR(formatJobOrderAmount(order))}</p>
-                    <p className="text-xs text-white/60">{order.itemCount} pieces</p>
+                    <p className="text-xs text-white/60">{order.itemCount} {order.quantityUnit === "meters" ? "meters" : "pieces"}</p>
                   </div>
                   <ArrowRight className="h-4 w-4 text-[#A9BFFF]" />
                 </div>
