@@ -33,7 +33,7 @@ function StitchingPage() {
         actions={
           <>
             <Button asChild variant="outline" className="border-[#173A8A]/45 text-[#B8C8FF] hover:bg-[#173A8A]/15">
-              <Link to="/stitching/job-order-issue-status"><ClipboardList className="h-4 w-4" /> Issue Status</Link>
+              <Link to="/stitching/job-order-issue-status"><ClipboardList className="h-4 w-4" /> Stitching Delivery</Link>
             </Button>
             <Button asChild className="bg-[#173A8A] shadow-none hover:bg-[#102A70]">
               <Link to="/stitching/job-order"><Scissors className="h-4 w-4" /> New Job Order</Link>

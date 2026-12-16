@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Job Order Issue Status | Aarupadai Exports</title>
+<title>Stitching Delivery | Aarupadai Exports</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#fff;--ink:#17120f;--mute:#74665e;--line:#ead9cd;--acc:#c65312;--soft:#fff7f1;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -14,18 +14,21 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
 </head>
 <body>
 <main>
-  <header class="hero"><div class="hero-row"><div><h1>Job Order Issue Status</h1><p>Find matching stitching job orders and record when work is issued.</p></div><a href="/stitching">Stitching page</a></div></header>
+  <header class="hero"><div class="hero-row"><div><h1>Stitching Delivery</h1><p>Search stitching job orders and record when work is issued.</p></div><a href="/stitching">Stitching page</a></div></header>
   <section class="card">
-    <h2>Find job orders</h2>
+    <h2>Search</h2>
     <div class="grid">
-      <div><label for="po">Purchase order (PO)</label><input id="po" autocomplete="off" placeholder="Enter PO number"></div>
-      <div><label for="article">Article number</label><input id="article" autocomplete="off" placeholder="Enter article number"></div>
-      <div><label for="color">Color</label><input id="color" autocomplete="off" placeholder="Enter color"></div>
+      <div><label for="po">Purchase order (PO)</label><input id="po" list="po_suggestions" autocomplete="off" placeholder="Enter or choose a PO"></div>
+      <datalist id="po_suggestions"><option value="DEMO-PO-1001"></option><option value="DEMO-PO-1002"></option></datalist>
+      <div><label for="article">Article number</label><input id="article" list="article_suggestions" autocomplete="off" placeholder="Enter or choose an article"></div>
+      <datalist id="article_suggestions"><option value="ART-501"></option><option value="ART-502"></option></datalist>
+      <div><label for="color">Color</label><input id="color" list="color_suggestions" autocomplete="off" placeholder="Enter or choose a color"></div>
+      <datalist id="color_suggestions"><option value="Navy Blue"></option><option value="Black"></option></datalist>
     </div>
-    <p class="hint">Enter all three details to see job orders with the same PO, article number, and color.</p>
+    <p class="hint">Try the sample: DEMO-PO-1001, ART-501, Navy Blue. Choose suggestions while typing or enter your own values.</p>
   </section>
   <section class="card">
-    <h2>Matching job orders</h2>
+    <h2>Search results</h2>
     <p id="error" class="error" role="alert"></p>
     <div class="table-wrap"><table>
       <thead><tr><th>Job order number</th><th class="num">Job order quantity</th><th>Issue status</th></tr></thead>
@@ -33,13 +36,20 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
     </table></div>
     <div id="empty" class="empty">Enter the PO, article number, and color above.</div>
   </section>
-  <p class="footer">Issue status is saved in this browser along with the job order.</p>
+  <p class="footer">Demo issue changes last for this browser tab. Real job order issue status is saved with the job order.</p>
 </main>
 <script>
 (function(){
   var STORAGE_KEY="ae_stitching_job_orders_v1";
+  var DEMO_STATUS_KEY="ae_stitching_delivery_demo_status_v1";
   var $=function(id){return document.getElementById(id)};
   var results=$("results"),empty=$("empty"),error=$("error");
+  var demoOrders=[
+    {jobOrderNumber:"DEMO-JO-0001",purchaseOrderNumber:"DEMO-PO-1001",articleNumber:"ART-501",color:"Navy Blue",itemCount:120,issueStatus:"not_issued"},
+    {jobOrderNumber:"DEMO-JO-0002",purchaseOrderNumber:"DEMO-PO-1001",articleNumber:"ART-501",color:"Navy Blue",itemCount:80,issueStatus:"not_issued"},
+    {jobOrderNumber:"DEMO-JO-0003",purchaseOrderNumber:"DEMO-PO-1002",articleNumber:"ART-502",color:"Black",itemCount:210,issueStatus:"not_issued"}
+  ];
+  var demoStatuses={};try{demoStatuses=JSON.parse(sessionStorage.getItem(DEMO_STATUS_KEY)||"{}")}catch(err){}
   function readOrders(){try{var value=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(value)?value:[]}catch(err){return null}}
   function normalized(value){return String(value||"").trim().toLocaleLowerCase()}
   function cell(row,value,className){var td=document.createElement("td");td.textContent=String(value==null?"":value);if(className)td.className=className;row.appendChild(td);return td}
@@ -50,7 +60,8 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
     if(!po||!article||!color){empty.textContent="Enter the PO, article number, and color above.";empty.style.display="block";return}
     var orders=readOrders();
     if(!orders){error.textContent="Could not read saved job orders from this browser.";error.style.display="block";empty.style.display="none";return}
-    var matches=orders.filter(function(order){return normalized(order.purchaseOrderNumber)===po&&normalized(order.articleNumber)===article&&normalized(order.color)===color});
+    var matches=orders.filter(function(order){return normalized(order.purchaseOrderNumber)===po&&normalized(order.articleNumber)===article&&normalized(order.color)===color})
+      .concat(demoOrders.filter(function(order){return normalized(order.purchaseOrderNumber)===po&&normalized(order.articleNumber)===article&&normalized(order.color)===color}).map(function(order){return Object.assign({},order,{issueStatus:demoStatuses[order.jobOrderNumber]?"issued":"not_issued",issuedAt:demoStatuses[order.jobOrderNumber]||null,isDemo:true})}));
     empty.textContent=matches.length?"":"No job orders match all three details.";empty.style.display=matches.length?"none":"block";
     matches.forEach(function(order){
       var row=document.createElement("tr");cell(row,order.jobOrderNumber);cell(row,order.itemCount,"num");
@@ -59,7 +70,7 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
         status.className="status";status.appendChild(document.createTextNode("Issued"));
         if(order.issuedAt){var date=document.createElement("span");date.className="issued-date";date.textContent=formatDate(order.issuedAt);status.appendChild(date)}
       }else{
-        var button=document.createElement("button");button.type="button";button.className="btn pri";button.textContent="Issue";button.dataset.jobOrder=String(order.jobOrderNumber);status.appendChild(button);
+        var button=document.createElement("button");button.type="button";button.className="btn pri";button.textContent="Issue";button.dataset.jobOrder=String(order.jobOrderNumber);if(order.isDemo)button.dataset.demo="true";status.appendChild(button);
       }
       results.appendChild(row);
     });
@@ -68,6 +79,7 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
   results.addEventListener("click",function(event){
     var button=event.target.closest("button[data-job-order]");if(!button)return;
     try{
+      if(button.dataset.demo==="true"){demoStatuses[button.dataset.jobOrder]=new Date().toISOString();sessionStorage.setItem(DEMO_STATUS_KEY,JSON.stringify(demoStatuses));render();return}
       var orders=readOrders();if(!orders)throw new Error("storage");
       var found=false,issuedAt=new Date().toISOString();
       orders=orders.map(function(order){if(String(order.jobOrderNumber)===button.dataset.jobOrder){found=true;return Object.assign({},order,{issueStatus:"issued",issuedAt:issuedAt})}return order});

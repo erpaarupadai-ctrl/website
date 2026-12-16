@@ -4,7 +4,7 @@ function StitchingJobOrderIssueStatusPage() {
   return (
     <main className="h-screen min-h-screen w-full overflow-hidden">
       <iframe
-        title="Aarupadai Exports Stitching Job Order Issue Status"
+        title="Aarupadai Exports Stitching Delivery"
         src="/aarupadai/stitching-job-order-issue-status.html"
         className="block h-screen min-h-screen w-full border-0"
       />
@@ -13,6 +13,6 @@ function StitchingJobOrderIssueStatusPage() {
 }
 
 export const Route = createFileRoute("/stitching/job-order-issue-status")({
-  head: () => ({ meta: [{ title: "Aarupadai Exports | Job Order Issue Status" }] }),
+  head: () => ({ meta: [{ title: "Aarupadai Exports | Stitching Delivery" }] }),
   component: StitchingJobOrderIssueStatusPage,
 });
