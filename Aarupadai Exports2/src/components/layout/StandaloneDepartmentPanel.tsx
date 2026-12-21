@@ -17,12 +17,12 @@ export function StandaloneDepartmentPanel({
   const [collapsed, setCollapsed] = useState(false);
   return (
     <main className="app-backdrop min-h-screen w-full text-[#173A8A]">
-      <header className="flex h-[68px] items-center border-b border-[#355CA8] bg-[#173A8A] px-4 sm:px-7">
+      <header className="flex h-[68px] items-center border-b border-[#DCE5FF] bg-white px-4 sm:px-7">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173A8A] text-sm font-bold">AE</div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173A8A] text-sm font-bold text-white">AE</div>
           <div>
-            <p className="text-sm font-semibold tracking-wide text-white">Aarupadai Exports</p>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-[#A9BFFF]">{title} department</p>
+            <p className="text-sm font-semibold tracking-wide text-[#173A8A]">Aarupadai Exports</p>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-[#5B6B8A]">{title} department</p>
           </div>
         </div>
       </header>
