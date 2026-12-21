@@ -1,18 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Navigate, createFileRoute } from "@tanstack/react-router";
 
 function StitchingPieceIssuedVoucherPage() {
   const { jobOrder } = Route.useSearch();
-  const src = `/aarupadai/stitching-piece-issued-voucher.html${jobOrder ? `?jobOrder=${encodeURIComponent(jobOrder)}` : ""}`;
-
-  return (
-    <main className="h-screen min-h-screen w-full overflow-hidden">
-      <iframe
-        title="Aarupadai Exports Stitching Piece Issued Voucher"
-        src={src}
-        className="block h-screen min-h-screen w-full border-0"
-      />
-    </main>
-  );
+  return <Navigate to="/stitching/" search={{ section: "voucher", jobOrder }} />;
 }
 
 export const Route = createFileRoute("/stitching/stitching")({
