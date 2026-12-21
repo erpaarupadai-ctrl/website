@@ -19,7 +19,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       return (
         <div className="app-backdrop flex min-h-screen items-center justify-center p-6">
           <div className="glass-strong max-w-md p-8 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-500/20 text-red-300 border border-red-500/40">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#173A8A]/25 text-[#B8C8FF] border border-[#3155A0]/60">
               <AlertTriangle className="h-6 w-6" />
             </div>
             <h2 className="mt-4 text-xl font-medium text-white">Something went wrong</h2>

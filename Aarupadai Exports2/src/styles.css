@@ -64,43 +64,43 @@
   --radius: 1.25rem;
 
   /* Brand Palette (HSL tokens) */
-  --background: 240 8% 5%; /* #0B0B0D */
+  --background: 222 62% 15%; /* deep royal blue */
   --foreground: 0 0% 100%; /* #FFFFFF */
-  --card: 240 7% 9%;
+  --card: 222 55% 21%;
   --card-foreground: 0 0% 100%;
-  --popover: 240 8% 10%;
+  --popover: 222 58% 19%;
   --popover-foreground: 0 0% 100%;
 
-  --primary: 21 100% 45%; /* #E65100 */
-  --primary-hover: 21 100% 37%; /* #BF4300 */
-  --primary-glow: 24 100% 62%; /* #FF8A3D */
+  --primary: 222 71% 32%; /* #173A8A */
+  --primary-hover: 222 75% 25%; /* #102A70 */
+  --primary-glow: 222 75% 67%; /* light royal blue */
   --primary-foreground: 0 0% 100%;
 
   --secondary: 0 0% 100% / 0.08;
   --secondary-foreground: 0 0% 100%;
   --muted: 0 0% 100% / 0.06;
   --muted-foreground: 0 0% 100% / 0.7; /* WCAG AA compliant on dark glass */
-  --accent: 21 100% 45% / 0.16;
+  --accent: 222 71% 48% / 0.2;
   --accent-foreground: 0 0% 100%;
 
-  --destructive: 0 84% 60%; /* #EF4444 */
+  --destructive: 222 71% 48%;
   --destructive-foreground: 0 0% 100%;
-  --success: 142 71% 45%; /* #22C55E */
-  --warning: 38 92% 50%; /* #F59E0B */
-  --danger: 0 84% 60%; /* #EF4444 */
+  --success: 222 71% 48%;
+  --warning: 222 71% 48%;
+  --danger: 222 71% 48%;
 
   --border: 0 0% 100% / 0.14;
   --input: 0 0% 100% / 0.14;
-  --ring: 21 100% 45%;
+  --ring: 222 71% 48%;
 
-  --sidebar: 240 8% 7%;
+  --sidebar: 222 63% 13%;
   --sidebar-foreground: 0 0% 100%;
-  --sidebar-primary: 21 100% 45%;
+  --sidebar-primary: 222 71% 32%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 0 0% 100% / 0.08;
   --sidebar-accent-foreground: 0 0% 100%;
   --sidebar-border: 0 0% 100% / 0.12;
-  --sidebar-ring: 21 100% 45%;
+  --sidebar-ring: 222 71% 48%;
 }
 
 @layer base {
@@ -110,7 +110,7 @@
 
   html,
   body {
-    background-color: #0b0b0d;
+    background-color: #0b1f44;
     color: #ffffff;
     font-family: "Coolvetica", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
     letter-spacing: 0.01em;
@@ -120,18 +120,18 @@
   }
 
   :focus-visible {
-    outline: 2px solid #e65100;
+    outline: 2px solid #5b82e8;
     outline-offset: 2px;
   }
 }
 
-/* Deep charcoal backdrop with subtle radial dark-orange corner glows */
+/* Deep royal-blue backdrop with soft blue glows */
 .app-backdrop {
-  background-color: #0b0b0d;
+  background-color: #0b1f44;
   background-image:
-    radial-gradient(620px circle at 0% 0%, rgba(230, 81, 0, 0.22), transparent 62%),
-    radial-gradient(560px circle at 100% 100%, rgba(255, 138, 61, 0.14), transparent 62%),
-    radial-gradient(420px circle at 82% 14%, rgba(230, 81, 0, 0.08), transparent 55%);
+    radial-gradient(620px circle at 0% 0%, rgba(45, 91, 190, 0.32), transparent 62%),
+    radial-gradient(560px circle at 100% 100%, rgba(28, 68, 151, 0.28), transparent 62%),
+    radial-gradient(420px circle at 82% 14%, rgba(72, 112, 205, 0.12), transparent 55%);
   background-attachment: fixed;
 }
 
@@ -144,63 +144,63 @@
   border-radius: 20px;
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
-    0 12px 32px -12px rgba(0, 0, 0, 0.65);
+    0 12px 32px -12px rgba(3, 24, 70, 0.55);
 }
 
 .glass-strong {
-  background: rgba(16, 16, 20, 0.88);
+  background: rgba(14, 36, 86, 0.9);
   backdrop-filter: blur(26px) saturate(150%);
   -webkit-backdrop-filter: blur(26px) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 20px;
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
-    0 24px 60px -15px rgba(0, 0, 0, 0.82);
+    0 24px 60px -15px rgba(3, 24, 70, 0.65);
 }
 
-.glass-orange {
-  background: linear-gradient(145deg, rgba(230, 81, 0, 0.2), rgba(230, 81, 0, 0.07));
+.glass-royal {
+  background: linear-gradient(145deg, rgba(35, 77, 168, 0.3), rgba(23, 58, 138, 0.14));
   backdrop-filter: blur(20px) saturate(145%);
   -webkit-backdrop-filter: blur(20px) saturate(145%);
-  border: 1px solid rgba(255, 138, 61, 0.36);
+  border: 1px solid rgba(132, 164, 239, 0.38);
   border-radius: 20px;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 180, 120, 0.24),
-    0 12px 32px -12px rgba(230, 81, 0, 0.35);
+    inset 0 1px 0 0 rgba(190, 207, 255, 0.18),
+    0 12px 32px -12px rgba(23, 58, 138, 0.4);
 }
 
 .glass-success {
-  background: linear-gradient(145deg, rgba(34, 197, 94, 0.18), rgba(34, 197, 94, 0.06));
+  background: linear-gradient(145deg, rgba(35, 77, 168, 0.28), rgba(23, 58, 138, 0.12));
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
-  border: 1px solid rgba(34, 197, 94, 0.36);
+  border: 1px solid rgba(132, 164, 239, 0.38);
   border-radius: 20px;
   box-shadow:
-    inset 0 1px 0 0 rgba(134, 239, 172, 0.2),
-    0 12px 32px -12px rgba(22, 163, 74, 0.28);
+    inset 0 1px 0 0 rgba(190, 207, 255, 0.18),
+    0 12px 32px -12px rgba(23, 58, 138, 0.35);
 }
 
 .glass-danger {
-  background: linear-gradient(145deg, rgba(239, 68, 68, 0.24), rgba(127, 29, 29, 0.2));
+  background: linear-gradient(145deg, rgba(35, 77, 168, 0.3), rgba(16, 42, 112, 0.22));
   backdrop-filter: blur(24px) saturate(150%);
   -webkit-backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid rgba(239, 68, 68, 0.45);
+  border: 1px solid rgba(132, 164, 239, 0.48);
   border-radius: 20px;
   box-shadow:
-    inset 0 1px 0 0 rgba(254, 202, 202, 0.2),
-    0 20px 50px -12px rgba(239, 68, 68, 0.35);
+    inset 0 1px 0 0 rgba(190, 207, 255, 0.18),
+    0 20px 50px -12px rgba(23, 58, 138, 0.4);
 }
 
 .glass-warning {
-  background: linear-gradient(145deg, rgba(245, 158, 11, 0.18), rgba(245, 158, 11, 0.06));
+  background: linear-gradient(145deg, rgba(35, 77, 168, 0.22), rgba(23, 58, 138, 0.1));
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  border: 1px solid rgba(132, 164, 239, 0.35);
   border-radius: 20px;
 }
 
-.orange-glow {
-  box-shadow: 0 8px 24px -6px rgba(230, 81, 0, 0.55);
+.royal-glow {
+  box-shadow: 0 8px 24px -6px rgba(23, 58, 138, 0.55);
 }
 
 @keyframes pageFadeSlide {
@@ -240,14 +240,14 @@
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(230, 81, 0, 0.55);
+  background: rgba(91, 130, 232, 0.72);
 }
 
 /* Print layout helpers for PO, Delivery Challan, Payment Advice, and 50x30mm QR Sticker */
 @media print {
   body {
     background: #ffffff !important;
-    color: #0b0b0d !important;
+    color: #173a8a !important;
   }
   .no-print {
     display: none !important;
@@ -257,7 +257,7 @@
   }
   .print-sheet {
     background: #ffffff !important;
-    color: #0b0b0d !important;
+    color: #173a8a !important;
     border: none !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
@@ -266,9 +266,9 @@
     width: 50mm !important;
     height: 30mm !important;
     padding: 2mm !important;
-    border: 0.5pt solid #111 !important;
+    border: 0.5pt solid #173a8a !important;
     background: #ffffff !important;
-    color: #000000 !important;
+    color: #173a8a !important;
     page-break-inside: avoid;
   }
 }

@@ -5,7 +5,7 @@
 <title>Aarupadai Exports</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#fff;--card:#fff;--ink:#17120f;--mute:#74665e;--line:#ead9cd;--acc:#c65312;--accink:#fff;--good:#287044;--goodbg:#e8f5eb;--bad:#b42318;--badbg:#fbe9e7;color-scheme:light;
+:root{--bg:#F4F7FF;--card:#fff;--ink:#173A8A;--mute:#5B6B8A;--line:#DCE5FF;--acc:#173A8A;--accink:#fff;--good:#173A8A;--goodbg:#EDF1FF;--bad:#173A8A;--badbg:#E8EFFF;color-scheme:light;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
@@ -26,7 +26,7 @@ input,select{width:100%;font:inherit;padding:10px;border:1px solid var(--line);b
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px}
 button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
-button:hover{border-color:#a8420c}button.pri:hover,.tabs button.on:hover{background:#a8420c;border-color:#a8420c}
+button:hover{border-color:#102A70}button.pri:hover,.tabs button.on:hover{background:#102A70;border-color:#102A70}
 button.sm{padding:6px 10px;font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .info{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute)}
@@ -41,12 +41,12 @@ tfoot td{font-weight:700;border-bottom:none}
 .quit-status{display:inline-block;color:#173a8a;font-size:12px;line-height:1.35;white-space:nowrap}
 .log div{padding:2px 0}
 .empty{text-align:center;color:var(--mute);padding:22px 8px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal{position:fixed;inset:0;background:rgba(12,36,92,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
 .modal .card{width:100%;max-width:380px;margin:0}
 .hide{display:none!important}
 .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}
 .ok{color:var(--good)}
-:root{--bg:#fff;--card:#fff;--ink:#17120f;--mute:#66708a;--line:#dce5ff;--acc:#173a8a;--accink:#fff;color-scheme:light}
+:root{--bg:#F4F7FF;--card:#fff;--ink:#173A8A;--mute:#5B6B8A;--line:#DCE5FF;--acc:#173A8A;--accink:#fff;color-scheme:light}
 .hero{background:#173a8a;box-shadow:none}
 .hero .sub{color:#e5edff}
 button:hover{border-color:#102a70}button.pri:hover,.tabs button.on:hover{background:#102a70;border-color:#102a70}
@@ -234,7 +234,7 @@ $("report").onclick=function(){
   doc.setTextColor(0);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text("Profit / Loss Summary",14,y);
   y=doc.T({startY:y+4,head:[["Item","Amount"]],body:[["Total payout ("+c.count+" x "+rs(c.amt)+")",rs(pay)],["Total pieces checked",String(g)]],columnStyles:{1:{halign:"right"}}});
   y+=8;if(y>255){doc.addPage();y=20}
-  if(net<0){var col=[192,49,43];
+  if(net<0){var col=[23,58,138];
   doc.setFillColor(col[0],col[1],col[2]);doc.roundedRect(14,y,W-28,24,3,3,"F");
   doc.setTextColor(255);doc.setFontSize(12);doc.setFont("helvetica","normal");doc.text("LOSS TODAY",W/2,y+9,{align:"center"});
   doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(rs(Math.abs(net)),W/2,y+19,{align:"center"});}

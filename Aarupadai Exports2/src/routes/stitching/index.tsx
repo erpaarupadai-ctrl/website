@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowRight,
-  BadgeCheck,
   ClipboardList,
   FilePlus2,
   FileText,
@@ -11,7 +10,6 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatINR, formatDateTimeIST } from "@/lib/format";
@@ -31,7 +29,7 @@ export const Route = createFileRoute("/stitching/")({
         : "overview",
     jobOrder: typeof search.jobOrder === "string" ? search.jobOrder : "",
   }),
-  head: () => ({ meta: [{ title: "Stitching | Aarupadai Export" }] }),
+  head: () => ({ meta: [{ title: "Stitching | Aarupadai Exports" }] }),
   component: StitchingPage,
 });
 
@@ -108,19 +106,13 @@ function StitchingPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        className="[&>div>p]:text-[#A9BFFF]"
-        eyebrow="Production department"
-        title="Stitching workspace"
-        subtitle="Create job orders, issue work to stitching units, and record piece delivery from one place."
-      />
+      <header className="flex items-center gap-3 border-b border-[#3155A0]/60 pb-4">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173A8A] text-sm font-bold text-white">AE</div>
+        <h1 className="text-xl font-semibold tracking-wide text-white">Aarupadai Exports</h1>
+      </header>
 
       <div className="grid gap-5 lg:grid-cols-[238px_minmax(0,1fr)]">
         <aside className="glass h-fit rounded-2xl border border-white/10 p-3 lg:sticky lg:top-5">
-          <div className="mb-3 px-3 pt-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A9BFFF]">Stitching</p>
-            <p className="mt-1 text-xs text-white/50">Department sections</p>
-          </div>
           <nav aria-label="Stitching sections" className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
             {SECTIONS.map((item) => {
               const Icon = item.icon;
@@ -148,33 +140,18 @@ function StitchingPage() {
               );
             })}
           </nav>
-          <div className="mt-4 hidden rounded-xl border border-white/10 bg-white/[0.03] p-3 lg:block">
-            <div className="flex items-center gap-2 text-xs font-medium text-white/75">
-              <BadgeCheck className="h-4 w-4 text-emerald-300" /> Workflow
-            </div>
-            <p className="mt-2 text-xs leading-5 text-white/45">Job order → delivery issue → piece issued voucher</p>
-          </div>
         </aside>
 
         <section className="min-w-0">
           {section === "overview" ? (
             <Overview orders={orders} issuedCount={issuedCount} onOpen={openSection} />
           ) : (
-            <div className="glass overflow-hidden rounded-2xl border border-white/10">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
-                <div>
-                  <p className="text-xs uppercase tracking-widest text-[#A9BFFF]">Stitching workflow</p>
-                  <h2 className="mt-1 text-lg font-medium text-white">{activeSection.label}</h2>
-                </div>
-                <Button variant="outline" className="border-white/15 bg-white/5 text-white hover:bg-white/10" onClick={() => openSection("overview")}>
-                  Back to overview
-                </Button>
-              </div>
+            <div className="overflow-hidden rounded-2xl border border-[#3155A0]/55 bg-[#173A8A]/25">
               <iframe
                 key={`${section}-${jobOrder}`}
                 title={`Stitching ${activeSection.label}`}
                 src={sectionSrc(section, jobOrder)}
-                className="block h-[min(76vh,900px)] min-h-[620px] w-full border-0 bg-[#f3f6fc]"
+                className="block h-[min(82vh,1000px)] min-h-[620px] w-full border-0 bg-[#f3f6fc]"
               />
             </div>
           )}
@@ -204,8 +181,8 @@ function Overview({
 }) {
   const stats = [
     { label: "Open job orders", value: String(MOCK_ORDERS.length), icon: FileText, tone: "text-[#B8C8FF]" },
-    { label: "Work issued", value: String(issuedCount), icon: PackageCheck, tone: "text-emerald-300" },
-    { label: "Awaiting issue", value: String(MOCK_ORDERS.length - issuedCount), icon: ClipboardList, tone: "text-amber-300" },
+    { label: "Work issued", value: String(issuedCount), icon: PackageCheck, tone: "text-[#A9BFFF]" },
+    { label: "Awaiting issue", value: String(MOCK_ORDERS.length - issuedCount), icon: ClipboardList, tone: "text-[#DCE6FF]" },
   ];
 
   return (
@@ -293,7 +270,7 @@ function Overview({
 
 function StatusPill({ issued }: { issued: boolean }) {
   return (
-    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${issued ? "bg-emerald-400/10 text-emerald-300" : "bg-amber-400/10 text-amber-200"}`}>
+    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${issued ? "bg-[#173A8A]/25 text-[#A9BFFF]" : "bg-[#173A8A]/25 text-[#DCE6FF]"}`}>
       {issued ? "Issued" : "Awaiting issue"}
     </span>
   );

@@ -12,7 +12,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           toast:
             "group toast glass-strong text-white border-white/15 shadow-2xl rounded-2xl",
           description: "text-white/75",
-          actionButton: "bg-[#E65100] text-white hover:bg-[#BF4300]",
+          actionButton: "bg-[#173A8A] text-white hover:bg-[#102A70]",
           cancelButton: "bg-white/10 text-white hover:bg-white/20",
         },
       }}
