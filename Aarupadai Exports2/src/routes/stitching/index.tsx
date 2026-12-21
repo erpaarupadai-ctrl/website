@@ -6,6 +6,8 @@ import {
   FileText,
   LayoutDashboard,
   PackageCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
   Scissors,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -92,6 +94,7 @@ const SECTIONS: {
 
 function StitchingPage() {
   const [orders, setOrders] = useState<StitchingJobOrder[]>([]);
+  const [collapsed, setCollapsed] = useState(false);
   const { section, jobOrder } = Route.useSearch();
   const navigate = Route.useNavigate();
 
@@ -105,14 +108,17 @@ function StitchingPage() {
   const issuedCount = MOCK_ORDERS.filter((order) => order.issueStatus === "issued").length;
 
   return (
-    <div className="space-y-5">
-      <header className="flex items-center gap-3 border-b border-[#DCE5FF] pb-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173A8A] text-sm font-bold text-[#173A8A]">AE</div>
+    <div className="min-h-screen bg-white">
+      <header className="flex h-[68px] items-center gap-3 border-b border-[#DCE5FF] px-4 sm:px-7">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173A8A] text-sm font-bold text-white">AE</div>
         <h1 className="text-xl font-semibold tracking-wide text-[#173A8A]">Aarupadai Exports</h1>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[238px_minmax(0,1fr)]">
-        <aside className="glass h-fit rounded-2xl border border-[#DCE5FF] p-3 lg:sticky lg:top-5">
+      <div className="grid min-h-[calc(100vh-68px)] transition-[grid-template-columns]" style={{ gridTemplateColumns: `${collapsed ? 68 : 250}px minmax(0, 1fr)` }}>
+        <aside className="border-r border-[#DCE5FF] bg-white p-3">
+          <button type="button" aria-label={collapsed ? "Expand section menu" : "Shrink section menu"} title={collapsed ? "Expand menu" : "Shrink menu"} onClick={() => setCollapsed((value) => !value)} className="mb-3 flex h-10 w-full items-center justify-center rounded-lg text-[#173A8A] hover:bg-[#F1F5FF]">
+            {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+          </button>
           <nav aria-label="Stitching sections" className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
             {SECTIONS.map((item) => {
               const Icon = item.icon;
@@ -123,30 +129,31 @@ function StitchingPage() {
                   type="button"
                   onClick={() => openSection(item.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-w-[185px] items-center gap-3 rounded-xl px-3 py-3 text-left transition lg:min-w-0 ${
+                  title={collapsed ? item.label : undefined}
+                  className={`flex min-w-[48px] items-center gap-3 rounded-lg px-3 py-3 text-left transition lg:min-w-0 ${collapsed ? "justify-center" : ""} ${
                     active
-                      ? "bg-[#173A8A] text-[#173A8A] shadow-lg shadow-blue-950/25"
+                      ? "bg-[#173A8A] text-white"
                       : "text-[#173A8A] hover:bg-[#F1F5FF] hover:text-[#102A70]"
                   }`}
                 >
                   <Icon className={`h-5 w-5 shrink-0 ${active ? "text-[#B8C8FF]" : "text-[#5B6B8A]"}`} />
-                  <span className="min-w-0">
+                  {!collapsed && <span className="min-w-0">
                     <span className="block whitespace-nowrap text-sm font-medium">{item.label}</span>
                     <span className={`mt-0.5 block whitespace-nowrap text-xs ${active ? "text-[#173A8A]/80" : "text-[#5B6B8A]"}`}>
                       {item.description}
                     </span>
-                  </span>
+                  </span>}
                 </button>
               );
             })}
           </nav>
         </aside>
 
-        <section className="min-w-0">
+        <section className="min-w-0 px-4 py-5 sm:px-7">
           {section === "overview" ? (
             <Overview orders={orders} issuedCount={issuedCount} onOpen={openSection} />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-[#DCE5FF] bg-white">
+            <div className="bg-white">
               <iframe
                 key={`${section}-${jobOrder}`}
                 title={`Stitching ${activeSection.label}`}
