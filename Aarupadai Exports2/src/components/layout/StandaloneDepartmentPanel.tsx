@@ -14,7 +14,7 @@ export function StandaloneDepartmentPanel({
   icon: LucideIcon;
 }) {
   return (
-    <main className="app-backdrop min-h-screen w-full text-white">
+    <main className="app-backdrop min-h-screen w-full text-[#173A8A]">
       <header className="flex h-[68px] items-center border-b border-[#355CA8] bg-[#173A8A] px-4 sm:px-7">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173A8A] text-sm font-bold">AE</div>
@@ -39,7 +39,7 @@ export function StandaloneDepartmentPanel({
           <iframe
             title={iframeTitle}
             src={src}
-            className="block h-[calc(100dvh-104px)] min-h-[620px] w-full rounded-xl border-0 bg-[#f3f6fc]"
+            className="block h-[calc(100dvh-104px)] min-h-[620px] w-full rounded-xl border-0 bg-white"
           />
         </section>
       </div>

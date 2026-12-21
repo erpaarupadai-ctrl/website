@@ -106,13 +106,13 @@ function StitchingPage() {
 
   return (
     <div className="space-y-5">
-      <header className="flex items-center gap-3 border-b border-[#3155A0]/60 pb-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173A8A] text-sm font-bold text-white">AE</div>
-        <h1 className="text-xl font-semibold tracking-wide text-white">Aarupadai Exports</h1>
+      <header className="flex items-center gap-3 border-b border-[#DCE5FF] pb-4">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173A8A] text-sm font-bold text-[#173A8A]">AE</div>
+        <h1 className="text-xl font-semibold tracking-wide text-[#173A8A]">Aarupadai Exports</h1>
       </header>
 
       <div className="grid gap-5 lg:grid-cols-[238px_minmax(0,1fr)]">
-        <aside className="glass h-fit rounded-2xl border border-white/10 p-3 lg:sticky lg:top-5">
+        <aside className="glass h-fit rounded-2xl border border-[#DCE5FF] p-3 lg:sticky lg:top-5">
           <nav aria-label="Stitching sections" className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
             {SECTIONS.map((item) => {
               const Icon = item.icon;
@@ -125,14 +125,14 @@ function StitchingPage() {
                   aria-current={active ? "page" : undefined}
                   className={`flex min-w-[185px] items-center gap-3 rounded-xl px-3 py-3 text-left transition lg:min-w-0 ${
                     active
-                      ? "bg-[#173A8A] text-white shadow-lg shadow-blue-950/25"
-                      : "text-white/70 hover:bg-white/5 hover:text-white"
+                      ? "bg-[#173A8A] text-[#173A8A] shadow-lg shadow-blue-950/25"
+                      : "text-[#173A8A] hover:bg-[#F1F5FF] hover:text-[#102A70]"
                   }`}
                 >
-                  <Icon className={`h-5 w-5 shrink-0 ${active ? "text-[#B8C8FF]" : "text-white/55"}`} />
+                  <Icon className={`h-5 w-5 shrink-0 ${active ? "text-[#B8C8FF]" : "text-[#5B6B8A]"}`} />
                   <span className="min-w-0">
                     <span className="block whitespace-nowrap text-sm font-medium">{item.label}</span>
-                    <span className={`mt-0.5 block whitespace-nowrap text-xs ${active ? "text-white/70" : "text-white/40"}`}>
+                    <span className={`mt-0.5 block whitespace-nowrap text-xs ${active ? "text-[#173A8A]/80" : "text-[#5B6B8A]"}`}>
                       {item.description}
                     </span>
                   </span>
@@ -146,12 +146,12 @@ function StitchingPage() {
           {section === "overview" ? (
             <Overview orders={orders} issuedCount={issuedCount} onOpen={openSection} />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-[#3155A0]/55 bg-[#173A8A]/25">
+            <div className="overflow-hidden rounded-2xl border border-[#DCE5FF] bg-white">
               <iframe
                 key={`${section}-${jobOrder}`}
                 title={`Stitching ${activeSection.label}`}
                 src={sectionSrc(section, jobOrder)}
-                className="block h-[min(82vh,1000px)] min-h-[620px] w-full border-0 bg-[#f3f6fc]"
+                className="block h-[min(82vh,1000px)] min-h-[620px] w-full border-0 bg-white"
               />
             </div>
           )}
@@ -189,50 +189,50 @@ function Overview({
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
         {stats.map(({ label, value, icon: Icon, tone }) => (
-          <Card key={label} className="glass border-white/10">
+          <Card key={label} className="glass border-[#DCE5FF]">
             <CardContent className="flex items-center justify-between p-4">
-              <div><p className="text-sm text-white/55">{label}</p><p className="mt-1 text-2xl font-semibold text-white">{value}</p></div>
+              <div><p className="text-sm text-[#5B6B8A]">{label}</p><p className="mt-1 text-2xl font-semibold text-[#173A8A]">{value}</p></div>
               <Icon className={`h-5 w-5 ${tone}`} />
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <Card className="glass border-white/10">
+      <Card className="glass border-[#DCE5FF]">
         <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-[#A9BFFF]">Start a workflow</p>
-            <h2 className="mt-1 text-lg font-medium text-white">What would you like to do?</h2>
-            <p className="mt-1 text-sm text-white/55">Each section keeps the existing stitching form and workflow.</p>
+            <h2 className="mt-1 text-lg font-medium text-[#173A8A]">What would you like to do?</h2>
+            <p className="mt-1 text-sm text-[#5B6B8A]">Each section keeps the existing stitching form and workflow.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button className="bg-[#173A8A] hover:bg-[#102A70]" onClick={() => onOpen("job-order")}><Scissors className="h-4 w-4" /> New job order</Button>
-            <Button variant="outline" className="border-white/15 bg-white/5 text-white hover:bg-white/10" onClick={() => onOpen("delivery")}><ClipboardList className="h-4 w-4" /> Stitching delivery</Button>
+            <Button variant="outline" className="border-[#DCE5FF] bg-[#F4F7FF] text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("delivery")}><ClipboardList className="h-4 w-4" /> Stitching delivery</Button>
           </div>
         </CardContent>
       </Card>
 
-      <Card className="glass border-white/10">
+      <Card className="glass border-[#DCE5FF]">
         <CardContent className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-4">
-            <div><h2 className="font-medium text-white">Sample job orders</h2><p className="mt-1 text-xs text-white/45">Mock data for preview · not saved to your account</p></div>
-            <Button variant="ghost" className="text-[#B8C8FF] hover:bg-white/5 hover:text-white" onClick={() => onOpen("delivery")}>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE5FF] px-5 py-4">
+            <div><h2 className="font-medium text-[#173A8A]">Sample job orders</h2><p className="mt-1 text-xs text-[#5B6B8A]">Mock data for preview · not saved to your account</p></div>
+            <Button variant="ghost" className="text-[#B8C8FF] hover:bg-[#F4F7FF] hover:text-[#173A8A]" onClick={() => onOpen("delivery")}>
               Open delivery <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[740px] text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-white/45">
-                <tr className="border-b border-white/5"><th className="px-5 py-3 font-medium">Job order</th><th className="px-4 py-3 font-medium">Unit / article</th><th className="px-4 py-3 font-medium">PO</th><th className="px-4 py-3 text-right font-medium">Quantity</th><th className="px-4 py-3 text-right font-medium">Amount</th><th className="px-5 py-3 font-medium">Status</th></tr>
+              <thead className="text-xs uppercase tracking-wide text-[#5B6B8A]">
+                <tr className="border-b border-[#E8EDFA]"><th className="px-5 py-3 font-medium">Job order</th><th className="px-4 py-3 font-medium">Unit / article</th><th className="px-4 py-3 font-medium">PO</th><th className="px-4 py-3 text-right font-medium">Quantity</th><th className="px-4 py-3 text-right font-medium">Amount</th><th className="px-5 py-3 font-medium">Status</th></tr>
               </thead>
               <tbody>
                 {MOCK_ORDERS.map((order) => (
-                  <tr key={order.jobOrderNumber} className="border-b border-white/5 last:border-0">
+                  <tr key={order.jobOrderNumber} className="border-b border-[#E8EDFA] last:border-0">
                     <td className="px-5 py-3 font-medium text-[#B8C8FF]">{order.jobOrderNumber}</td>
-                    <td className="px-4 py-3"><span className="block text-white">{order.unitName}</span><span className="text-xs text-white/45">{order.articleNumber} · {order.articleName}</span></td>
-                    <td className="px-4 py-3 text-white/65">{order.purchaseOrderNumber}</td>
-                    <td className="px-4 py-3 text-right text-white/75">{order.itemCount} {order.quantityUnit}</td>
-                    <td className="px-4 py-3 text-right text-white/75">{formatINR(formatJobOrderAmount(order as StitchingJobOrder))}</td>
+                    <td className="px-4 py-3"><span className="block text-[#173A8A]">{order.unitName}</span><span className="text-xs text-[#5B6B8A]">{order.articleNumber} · {order.articleName}</span></td>
+                    <td className="px-4 py-3 text-[#405579]">{order.purchaseOrderNumber}</td>
+                    <td className="px-4 py-3 text-right text-[#405579]">{order.itemCount} {order.quantityUnit}</td>
+                    <td className="px-4 py-3 text-right text-[#405579]">{formatINR(formatJobOrderAmount(order as StitchingJobOrder))}</td>
                     <td className="px-5 py-3"><StatusPill issued={order.issueStatus === "issued"} /></td>
                   </tr>
                 ))}
@@ -243,14 +243,14 @@ function Overview({
       </Card>
 
       {orders.length > 0 && (
-        <Card className="glass border-white/10">
+        <Card className="glass border-[#DCE5FF]">
           <CardContent className="p-0">
-            <div className="border-b border-white/10 px-5 py-4"><h2 className="font-medium text-white">Saved on this device</h2><p className="mt-1 text-xs text-white/45">Orders created with the existing job order form</p></div>
+            <div className="border-b border-[#DCE5FF] px-5 py-4"><h2 className="font-medium text-[#173A8A]">Saved on this device</h2><p className="mt-1 text-xs text-[#5B6B8A]">Orders created with the existing job order form</p></div>
             <div className="divide-y divide-white/5">
               {orders.map((order) => (
                 <div key={order.jobOrderNumber} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div><p className="font-medium text-[#B8C8FF]">{order.jobOrderNumber}</p><p className="mt-1 text-sm text-white">{order.unitName} · {order.articleName}</p><p className="mt-1 text-xs text-white/45">{order.purchaseOrderNumber} · {formatDateTimeIST(order.createdAt)}</p></div>
-                  <div className="flex items-center justify-between gap-4 sm:justify-end"><div className="text-right"><p className="text-sm font-medium text-white">{formatINR(formatJobOrderAmount(order))}</p><p className="text-xs text-white/45">{order.itemCount} {order.quantityUnit}</p></div><Button size="sm" variant="outline" className="border-white/15 bg-white/5 text-white hover:bg-white/10" onClick={() => onOpen("delivery")}>Open delivery <ArrowRight className="h-3.5 w-3.5" /></Button></div>
+                  <div><p className="font-medium text-[#B8C8FF]">{order.jobOrderNumber}</p><p className="mt-1 text-sm text-[#173A8A]">{order.unitName} · {order.articleName}</p><p className="mt-1 text-xs text-[#5B6B8A]">{order.purchaseOrderNumber} · {formatDateTimeIST(order.createdAt)}</p></div>
+                  <div className="flex items-center justify-between gap-4 sm:justify-end"><div className="text-right"><p className="text-sm font-medium text-[#173A8A]">{formatINR(formatJobOrderAmount(order))}</p><p className="text-xs text-[#5B6B8A]">{order.itemCount} {order.quantityUnit}</p></div><Button size="sm" variant="outline" className="border-[#DCE5FF] bg-[#F4F7FF] text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("delivery")}>Open delivery <ArrowRight className="h-3.5 w-3.5" /></Button></div>
                 </div>
               ))}
             </div>
@@ -258,10 +258,10 @@ function Overview({
         </Card>
       )}
 
-      <Card className="glass border-white/10">
+      <Card className="glass border-[#DCE5FF]">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div><p className="font-medium text-white">Piece issue vouchers</p><p className="mt-1 text-sm text-white/50">Open the voucher section to choose an order or continue from a delivery issue.</p></div>
-          <Button variant="outline" className="border-white/15 bg-white/5 text-white hover:bg-white/10" onClick={() => onOpen("voucher")}><PackageCheck className="h-4 w-4" /> Open vouchers</Button>
+          <div><p className="font-medium text-[#173A8A]">Piece issue vouchers</p><p className="mt-1 text-sm text-[#173A8A]/50">Open the voucher section to choose an order or continue from a delivery issue.</p></div>
+          <Button variant="outline" className="border-[#DCE5FF] bg-[#F4F7FF] text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("voucher")}><PackageCheck className="h-4 w-4" /> Open vouchers</Button>
         </CardContent>
       </Card>
     </div>
