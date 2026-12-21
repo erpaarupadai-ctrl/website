@@ -1,14 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PackageCheck } from "lucide-react";
+import { StandaloneDepartmentPanel } from "@/components/layout/StandaloneDepartmentPanel";
 
 function PackingPage() {
   return (
-    <main className="h-screen min-h-screen w-full overflow-hidden">
-      <iframe
-        title="Aarupadai Exports Packing"
-        src="/aarupadai/index.html?mode=packing"
-        className="block h-screen min-h-screen w-full border-0"
-      />
-    </main>
+    <StandaloneDepartmentPanel
+      title="Packing"
+      sectionLabel="Packing sheet"
+      iframeTitle="Aarupadai Exports Packing"
+      src="/aarupadai/index.html?mode=packing"
+      icon={PackageCheck}
+    />
   );
 }
 
