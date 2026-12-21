@@ -32,6 +32,7 @@ import { Route as PurchaseOrdersPoIdRouteImport } from './routes/purchase-orders
 import { Route as StitchingIndexRouteImport } from './routes/stitching/index'
 import { Route as StitchingJobOrderRouteImport } from './routes/stitching/job-order'
 import { Route as StitchingJobOrderIssueStatusRouteImport } from './routes/stitching/job-order-issue-status'
+import { Route as StitchingStitchingRouteImport } from './routes/stitching/stitching'
 import { Route as VerifyCodeRouteImport } from './routes/verify/$code'
 
 const IndexRoute = IndexRouteImport.update({
@@ -150,6 +151,11 @@ const StitchingJobOrderIssueStatusRoute =
     path: '/stitching/job-order-issue-status',
     getParentRoute: () => rootRouteImport,
   } as any)
+const StitchingStitchingRoute = StitchingStitchingRouteImport.update({
+  id: '/stitching/stitching',
+  path: '/stitching/stitching',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VerifyCodeRoute = VerifyCodeRouteImport.update({
   id: '/verify/$code',
   path: '/verify/$code',
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/purchase-orders/$poId': typeof PurchaseOrdersPoIdRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
+  '/stitching/stitching': typeof StitchingStitchingRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/bills/': typeof BillsIndexRoute
   '/purchase-orders/': typeof PurchaseOrdersIndexRoute
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/purchase-orders/$poId': typeof PurchaseOrdersPoIdRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
+  '/stitching/stitching': typeof StitchingStitchingRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/bills': typeof BillsIndexRoute
   '/purchase-orders': typeof PurchaseOrdersIndexRoute
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/purchase-orders/$poId': typeof PurchaseOrdersPoIdRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
+  '/stitching/stitching': typeof StitchingStitchingRoute
   '/verify/$code': typeof VerifyCodeRoute
   '/bills/': typeof BillsIndexRoute
   '/purchase-orders/': typeof PurchaseOrdersIndexRoute
@@ -258,6 +267,7 @@ export interface FileRouteTypes {
     | '/purchase-orders/$poId'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
+    | '/stitching/stitching'
     | '/verify/$code'
     | '/bills/'
     | '/purchase-orders/'
@@ -284,6 +294,7 @@ export interface FileRouteTypes {
     | '/purchase-orders/$poId'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
+    | '/stitching/stitching'
     | '/verify/$code'
     | '/bills'
     | '/purchase-orders'
@@ -310,6 +321,7 @@ export interface FileRouteTypes {
     | '/purchase-orders/$poId'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
+    | '/stitching/stitching'
     | '/verify/$code'
     | '/bills/'
     | '/purchase-orders/'
@@ -337,6 +349,7 @@ export interface RootRouteChildren {
   PurchaseOrdersPoIdRoute: typeof PurchaseOrdersPoIdRoute
   StitchingJobOrderRoute: typeof StitchingJobOrderRoute
   StitchingJobOrderIssueStatusRoute: typeof StitchingJobOrderIssueStatusRoute
+  StitchingStitchingRoute: typeof StitchingStitchingRoute
   VerifyCodeRoute: typeof VerifyCodeRoute
   BillsIndexRoute: typeof BillsIndexRoute
   PurchaseOrdersIndexRoute: typeof PurchaseOrdersIndexRoute
@@ -506,6 +519,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StitchingJobOrderIssueStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stitching/stitching': {
+      id: '/stitching/stitching'
+      path: '/stitching/stitching'
+      fullPath: '/stitching/stitching'
+      preLoaderRoute: typeof StitchingStitchingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/verify/$code': {
       id: '/verify/$code'
       path: '/verify/$code'
@@ -537,6 +557,7 @@ const rootRouteChildren: RootRouteChildren = {
   PurchaseOrdersPoIdRoute: PurchaseOrdersPoIdRoute,
   StitchingJobOrderRoute: StitchingJobOrderRoute,
   StitchingJobOrderIssueStatusRoute: StitchingJobOrderIssueStatusRoute,
+  StitchingStitchingRoute: StitchingStitchingRoute,
   VerifyCodeRoute: VerifyCodeRoute,
   BillsIndexRoute: BillsIndexRoute,
   PurchaseOrdersIndexRoute: PurchaseOrdersIndexRoute,

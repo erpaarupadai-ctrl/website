@@ -77,9 +77,9 @@ button:hover{border-color:#102a70}button.pri:hover,.tabs button.on:hover{backgro
   <div class="card row"><div class="info" id="info"></div><button class="sm" id="reset">Start new shift</button></div>
   <div class="card tw">
     <table>
-      <thead><tr><th style="width:36px">#</th><th>Name</th><th>Add pieces</th><th class="num">Total pieces</th></tr></thead>
+      <thead><tr><th style="width:36px">#</th><th>Name</th><th>Add pieces</th><th class="num">Total pieces</th><th>Work status</th></tr></thead>
       <tbody id="tbody"></tbody>
-      <tfoot><tr><td></td><td colspan="2">Total pieces checked</td><td class="num" id="grand">0</td></tr></tfoot>
+      <tfoot><tr><td></td><td colspan="2">Total pieces checked</td><td class="num" id="grand">0</td><td></td></tr></tfoot>
     </table>
   </div>
   <div class="card"><button class="pri" id="report" style="width:100%;padding:14px">Export report</button><div class="err" id="r_err"></div></div>
@@ -94,9 +94,9 @@ button:hover{border-color:#102a70}button.pri:hover,.tabs button.on:hover{backgro
   </div>
   <div class="card tw">
     <table>
-      <thead><tr><th style="width:36px">#</th><th>Person name</th><th>Packets</th><th>Amount to pay</th><th class="num">Total packets</th><th>Work status</th></tr></thead>
+      <thead><tr><th style="width:36px">#</th><th>Person name</th><th>Packets</th><th>Amount to pay</th><th class="num">Total packets</th></tr></thead>
       <tbody id="p_body"></tbody>
-      <tfoot><tr><td></td><td colspan="3">Total packets</td><td class="num" id="p_grand">0</td><td></td></tr></tfoot>
+      <tfoot><tr><td></td><td colspan="3">Total packets</td><td class="num" id="p_grand">0</td></tr></tfoot>
     </table>
     <div class="empty" id="p_empty">No one added yet. Tap “Add person” to start.</div>
   </div>
@@ -200,7 +200,9 @@ function render(){
   var h="";
   S.people.forEach(function(p,i){
     var log=p.entries.map(function(e){return"<div>PI "+esc(e.po||"-")+" · Art. "+esc(e.art)+" · "+e.pcs+" pcs · "+fmt(e.ts)+"</div>"}).join("");
-    h+='<tr><td>'+(i+1)+'</td><td><input data-name="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td><td><button class="sm pri" data-add="'+i+'">+ Add pieces</button>'+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td class="num"><b>'+tot(p)+'</b></td></tr>';
+    var workStatus=p.quitAt?'<span class="quit-status">Quit at<br>'+fmtFull(p.quitAt)+'</span>':'<button class="sm" data-cquit="'+i+'">Mark as quit</button>';
+    var addPieces=p.quitAt?'<button class="sm pri" disabled title="This person has been marked as quit">+ Add pieces</button>':'<button class="sm pri" data-add="'+i+'">+ Add pieces</button>';
+    h+='<tr><td>'+(i+1)+'</td><td><input data-name="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td><td>'+addPieces+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td class="num"><b>'+tot(p)+'</b></td><td>'+workStatus+'</td></tr>';
   });
   $("tbody").innerHTML=h;
   $("grand").textContent=S.people.reduce(function(a,p){return a+tot(p)},0);
@@ -214,7 +216,7 @@ $("start").onclick=function(){
   S={setup:{con:con,lead:lead,shift:$("s_shift").value,amt:a,count:n,rate:1},people:ps};sv(KEY,S);show();
 };
 $("tbody").addEventListener("input",function(e){var i=e.target.getAttribute("data-name");if(i!==null){S.people[+i].name=e.target.value;sv(KEY,S)}});
-$("tbody").addEventListener("click",function(e){var a=e.target.getAttribute("data-add");if(a!==null){var p=S.people[+a];openM("chk",+a,"Add pieces: "+(p.name||"Person "+(+a+1)))}});
+$("tbody").addEventListener("click",function(e){var q=e.target.getAttribute("data-cquit");if(q!==null){S.people[+q].quitAt=Date.now();sv(KEY,S);render();return}var a=e.target.getAttribute("data-add");if(a!==null){var p=S.people[+a];openM("chk",+a,"Add pieces: "+(p.name||"Person "+(+a+1)))}});
 arm($("reset"),0,"Start new shift",function(){S=null;rm(KEY);show()});
 $("report").onclick=function(){
   var doc=mk("r_err");if(!doc)return;var c=S.setup,W=210,now=new Date();
@@ -249,10 +251,9 @@ function pRender(){
   var h="";
   P.people.forEach(function(p,i){
     var log=p.entries.map(function(e){return"<div>PI "+esc(e.pi)+" · Art. "+esc(e.art)+" · "+e.n+" packs · "+fmt(e.ts)+"</div>"}).join("");
-    var workStatus=p.quitAt?'<span class="quit-status">Quit at<br>'+fmtFull(p.quitAt)+'</span>':'<button class="sm" data-pquit="'+i+'">Mark as quit</button>';
     var addEntry=p.quitAt?'<button class="sm pri" disabled title="This person has been marked as quit">+ Add entry</button>':'<button class="sm pri" data-padd="'+i+'">+ Add entry</button>';
     h+='<tr><td>'+(i+1)+'</td><td><input data-pn="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td>'
-     +'<td>'+addEntry+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td>'+rs(ppay(p))+'</td><td class="num"><b>'+ptot(p)+'</b></td><td>'+workStatus+'</td></tr>';
+     +'<td>'+addEntry+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td>'+rs(ppay(p))+'</td><td class="num"><b>'+ptot(p)+'</b></td></tr>';
   });
   $("p_body").innerHTML=h;
   $("p_grand").textContent=P.people.reduce(function(a,p){return a+ptot(p)},0);
@@ -261,7 +262,7 @@ $("p_lead").addEventListener("input",function(e){P.lead=e.target.value;sv(PK,P)}
 $("p_add").onclick=function(){P.people.push({name:"",entries:[]});sv(PK,P);pRender();var n=document.querySelector('[data-pn="'+(P.people.length-1)+'"]');if(n)n.focus()};
 $("p_body").addEventListener("input",function(e){var t=e.target,a=t.getAttribute("data-pn"),b=t.getAttribute("data-pd");
   if(a!==null)P.people[+a].name=t.value;else return;sv(PK,P)});
-$("p_body").addEventListener("click",function(e){var q=e.target.getAttribute("data-pquit");if(q!==null){P.people[+q].quitAt=Date.now();sv(PK,P);pRender();return}var a=e.target.getAttribute("data-padd");if(a!==null){var p=P.people[+a];openM("pck",+a,"Add entry: "+(p.name||"Person "+(+a+1)))}});
+$("p_body").addEventListener("click",function(e){var a=e.target.getAttribute("data-padd");if(a!==null){var p=P.people[+a];openM("pck",+a,"Add entry: "+(p.name||"Person "+(+a+1)))}});
 arm($("p_reset"),0,"Start new sheet",function(){P={lead:"",people:[]};rm(PK);pRender()});
 $("p_report").onclick=function(){
   var doc=mk("p_err");if(!doc)return;

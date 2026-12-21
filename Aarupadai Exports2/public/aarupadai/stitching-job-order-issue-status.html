@@ -36,20 +36,18 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
     </table></div>
     <div id="empty" class="empty">Enter the PO, article number, and color above.</div>
   </section>
-  <p class="footer">Demo issue changes last for this browser tab. Real job order issue status is saved with the job order.</p>
+  <p class="footer">Issue a job order to open its voucher. Sample orders are saved locally when selected.</p>
 </main>
 <script>
 (function(){
   var STORAGE_KEY="ae_stitching_job_orders_v1";
-  var DEMO_STATUS_KEY="ae_stitching_delivery_demo_status_v1";
   var $=function(id){return document.getElementById(id)};
   var results=$("results"),empty=$("empty"),error=$("error");
   var demoOrders=[
-    {jobOrderNumber:"DEMO-JO-0001",purchaseOrderNumber:"DEMO-PO-1001",articleNumber:"ART-501",color:"Navy Blue",quantityUnit:"pieces",itemCount:120,issueStatus:"not_issued"},
-    {jobOrderNumber:"DEMO-JO-0002",purchaseOrderNumber:"DEMO-PO-1001",articleNumber:"ART-501",color:"Navy Blue",quantityUnit:"meters",itemCount:80,issueStatus:"not_issued"},
-    {jobOrderNumber:"DEMO-JO-0003",purchaseOrderNumber:"DEMO-PO-1002",articleNumber:"ART-502",color:"Black",quantityUnit:"pieces",itemCount:210,issueStatus:"not_issued"}
+    {jobOrderNumber:"DEMO-JO-0001",purchaseOrderNumber:"DEMO-PO-1001",articleNumber:"ART-501",color:"Navy Blue",quantityUnit:"pieces",itemCount:120,issueStatus:"not_issued",unitName:"Demo Stitching Unit",phone:"9876543210",piNumber:"PI-DEMO-001",size:"Free Size",articleName:"Demo Cotton Shirt",weightKg:12.5,ratePerPiece:2,gstPercent:5,cutting:"with_cutting",thread:"stitching_side",bill:"without_gst",transportation:"company_both_sides",completionDate:"",paymentCondition:"On completion",comments:"Sample voucher workflow",address:"Demo Address",gst:"",pan:"",referredPersonName:"Demo"},
+    {jobOrderNumber:"DEMO-JO-0002",purchaseOrderNumber:"DEMO-PO-1001",articleNumber:"ART-501",color:"Navy Blue",quantityUnit:"meters",itemCount:80,issueStatus:"not_issued",unitName:"Demo Stitching Unit",phone:"9876543210",piNumber:"PI-DEMO-002",size:"Free Size",articleName:"Demo Cotton Shirt",weightKg:18.4,ratePerPiece:4,gstPercent:5,cutting:"with_cutting",thread:"stitching_side",bill:"without_gst",transportation:"company_both_sides",completionDate:"",paymentCondition:"On completion",comments:"Sample meter order",address:"Demo Address",gst:"",pan:"",referredPersonName:"Demo"},
+    {jobOrderNumber:"DEMO-JO-0003",purchaseOrderNumber:"DEMO-PO-1002",articleNumber:"ART-502",color:"Black",quantityUnit:"pieces",itemCount:210,issueStatus:"not_issued",unitName:"Demo Stitching Unit",phone:"9876543210",piNumber:"PI-DEMO-003",size:"M",articleName:"Demo Black Trousers",weightKg:25,ratePerPiece:3,gstPercent:5,cutting:"without_cutting",thread:"company_side",bill:"with_gst",transportation:"company_both_sides",completionDate:"",paymentCondition:"On completion",comments:"Sample job order",address:"Demo Address",gst:"",pan:"",referredPersonName:"Demo"}
   ];
-  var demoStatuses={};try{demoStatuses=JSON.parse(sessionStorage.getItem(DEMO_STATUS_KEY)||"{}")}catch(err){}
   function readOrders(){try{var value=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(value)?value:[]}catch(err){return null}}
   function normalized(value){return String(value||"").trim().toLocaleLowerCase()}
   function cell(row,value,className){var td=document.createElement("td");td.textContent=String(value==null?"":value);if(className)td.className=className;row.appendChild(td);return td}
@@ -60,8 +58,9 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
     if(!po||!article||!color){empty.textContent="Enter the PO, article number, and color above.";empty.style.display="block";return}
     var orders=readOrders();
     if(!orders){error.textContent="Could not read saved job orders from this browser.";error.style.display="block";empty.style.display="none";return}
+    var storedNumbers=orders.map(function(order){return String(order.jobOrderNumber)});
     var matches=orders.filter(function(order){return normalized(order.purchaseOrderNumber)===po&&normalized(order.articleNumber)===article&&normalized(order.color)===color})
-      .concat(demoOrders.filter(function(order){return normalized(order.purchaseOrderNumber)===po&&normalized(order.articleNumber)===article&&normalized(order.color)===color}).map(function(order){return Object.assign({},order,{issueStatus:demoStatuses[order.jobOrderNumber]?"issued":"not_issued",issuedAt:demoStatuses[order.jobOrderNumber]||null,isDemo:true})}));
+      .concat(demoOrders.filter(function(order){return storedNumbers.indexOf(order.jobOrderNumber)===-1&&normalized(order.purchaseOrderNumber)===po&&normalized(order.articleNumber)===article&&normalized(order.color)===color}).map(function(order){return Object.assign({},order,{isDemo:true})}));
     empty.textContent=matches.length?"":"No job orders match all three details.";empty.style.display=matches.length?"none":"block";
     matches.forEach(function(order){
       var row=document.createElement("tr");cell(row,order.jobOrderNumber);cell(row,order.quantityUnit==="meters"?"Meters":"Pieces");cell(row,order.itemCount,"num");
@@ -79,13 +78,14 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
   results.addEventListener("click",function(event){
     var button=event.target.closest("button[data-job-order]");if(!button)return;
     try{
-      if(button.dataset.demo==="true"){demoStatuses[button.dataset.jobOrder]=new Date().toISOString();sessionStorage.setItem(DEMO_STATUS_KEY,JSON.stringify(demoStatuses));render();return}
-      var orders=readOrders();if(!orders)throw new Error("storage");
-      var found=false,issuedAt=new Date().toISOString();
-      orders=orders.map(function(order){if(String(order.jobOrderNumber)===button.dataset.jobOrder){found=true;return Object.assign({},order,{issueStatus:"issued",issuedAt:issuedAt})}return order});
-      if(!found)throw new Error("missing");
-      localStorage.setItem(STORAGE_KEY,JSON.stringify(orders));render();
-    }catch(err){error.textContent="Could not update the issue status. Check browser storage and try again.";error.style.display="block"}
+      if(button.dataset.demo==="true"){
+        var order=demoOrders.find(function(item){return item.jobOrderNumber===button.dataset.jobOrder});if(!order)throw new Error("missing demo");
+        var orders=readOrders();if(!orders)throw new Error("storage");
+        orders.unshift(Object.assign({},order,{createdAt:new Date().toISOString(),gst:"",pan:"",address:"Demo Address",referredPersonName:"Demo",issueStatus:"not_issued",issuedAt:null}));
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(orders));
+      }
+      window.top.location.href="/stitching/stitching?jobOrder="+encodeURIComponent(button.dataset.jobOrder);
+    }catch(err){error.textContent="Could not open the voucher. Check browser storage and try again.";error.style.display="block"}
   });
   var audio=null;document.addEventListener("click",function(event){if(!event.target.closest("button"))return;try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume();var osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;osc.type="sine";osc.frequency.setValueAtTime(620,now);osc.frequency.exponentialRampToValueAtTime(460,now+.045);gain.gain.setValueAtTime(.018,now);gain.gain.exponentialRampToValueAtTime(.001,now+.05);osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+.05)}catch(err){}});
 })();
