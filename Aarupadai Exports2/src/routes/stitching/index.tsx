@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowRight,
   BadgeCheck,
@@ -6,16 +6,15 @@ import {
   FilePlus2,
   FileText,
   LayoutDashboard,
-  LogOut,
   PackageCheck,
   Scissors,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatINR, formatDateTimeIST } from "@/lib/format";
-import { defaultLandingPathForRoles, useAuth } from "@/lib/auth";
 import {
   formatJobOrderAmount,
   readStitchingJobOrders,
@@ -33,7 +32,7 @@ export const Route = createFileRoute("/stitching/")({
     jobOrder: typeof search.jobOrder === "string" ? search.jobOrder : "",
   }),
   head: () => ({ meta: [{ title: "Stitching | Aarupadai Export" }] }),
-  component: () => <StitchingWorkspaceGate><StitchingPage /></StitchingWorkspaceGate>,
+  component: StitchingPage,
 });
 
 const MOCK_ORDERS = [
@@ -92,58 +91,6 @@ const SECTIONS: {
   { id: "delivery", label: "Stitching delivery", description: "Review and issue work", icon: ClipboardList },
   { id: "voucher", label: "Piece issued voucher", description: "Record pieces issued", icon: PackageCheck },
 ];
-
-function StitchingWorkspaceGate({ children }: { children: ReactNode }) {
-  const { isAuthenticated, isPendingApproval, isLoading, canAccessRoute, roles, user, signOut } = useAuth();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (isLoading) return;
-    if (!isAuthenticated) void navigate({ to: "/login", replace: true });
-    else if (isPendingApproval) void navigate({ to: "/pending", replace: true });
-  }, [isAuthenticated, isLoading, isPendingApproval, navigate]);
-
-  if (isLoading) {
-    return <main className="app-backdrop flex min-h-screen items-center justify-center text-sm text-white/70">Loading Stitching workspace…</main>;
-  }
-  if (!isAuthenticated || isPendingApproval) return null;
-  if (!canAccessRoute("stitching")) {
-    return (
-      <main className="app-backdrop flex min-h-screen items-center justify-center p-6 text-white">
-        <div className="glass max-w-lg rounded-2xl p-8 text-center">
-          <h1 className="text-xl font-semibold">Stitching access restricted</h1>
-          <p className="mt-2 text-sm text-white/65">Your current role ({roles.join(", ")}) cannot access the Stitching department.</p>
-          <Button className="mt-5 bg-[#173A8A] hover:bg-[#102A70]" onClick={() => void navigate({ to: defaultLandingPathForRoles(roles) })}>Go to your workspace</Button>
-        </div>
-      </main>
-    );
-  }
-
-  return (
-    <main className="app-backdrop min-h-screen w-full text-white">
-      <header className="flex h-[68px] items-center justify-between border-b border-white/10 bg-[#07152b]/80 px-4 sm:px-7">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173A8A] text-sm font-bold">AE</div>
-          <div><p className="text-sm font-semibold tracking-wide text-white">Aarupadai Export</p><p className="text-[10px] uppercase tracking-[0.2em] text-[#A9BFFF]">Stitching Department</p></div>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="hidden text-sm text-white/65 sm:inline">{user?.full_name ?? "Stitching user"}</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-white/70 hover:bg-white/10 hover:text-white"
-            onClick={() => void signOut().then(() => navigate({ to: "/login", replace: true }))}
-          >
-            <LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sign out</span>
-          </Button>
-        </div>
-      </header>
-      <div className="mx-auto w-full max-w-[1800px] px-3 py-5 sm:px-6 lg:px-8">
-        {children}
-      </div>
-    </main>
-  );
-}
 
 function StitchingPage() {
   const [orders, setOrders] = useState<StitchingJobOrder[]>([]);

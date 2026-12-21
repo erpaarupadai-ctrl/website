@@ -13,10 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { Toaster } from "@/components/ui/sonner";
-import { AuthProvider } from "@/lib/auth";
-import { I18nProvider } from "@/lib/i18n";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
-import { ErpStoreProvider } from "@/lib/store/erp-store";
 
 function NotFoundComponent() {
   return (
@@ -87,16 +84,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Aarupadai Export" },
-      { title: "Aarupadai Export | Textile ERP & AI Gatekeeper" },
+      { title: "Aarupadai Export | Stitching, Checking & Packing" },
       {
         name: "description",
-        content:
-          "Camera-driven AI invoice verification, job-work fabric tracker, QC, and payment gate for Aarupadai Export, Karur.",
+        content: "Stitching, checking, and packing workflows for Aarupadai Export, Karur.",
       },
       { property: "og:title", content: "Aarupadai Export" },
       {
         property: "og:description",
-        content: "AI-powered textile ERP and invoice verification gatekeeper.",
+        content: "Stitching, checking, and packing workflows for Aarupadai Export.",
       },
       { property: "og:type", content: "website" },
     ],
@@ -137,14 +133,8 @@ function RootComponent() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <I18nProvider>
-          <ErpStoreProvider>
-            <AuthProvider>
-              <Outlet />
-              <Toaster position="top-right" richColors />
-            </AuthProvider>
-          </ErpStoreProvider>
-        </I18nProvider>
+        <Outlet />
+        <Toaster position="top-right" richColors />
       </QueryClientProvider>
     </ErrorBoundary>
   );

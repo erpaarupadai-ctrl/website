@@ -10,39 +10,16 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CheckingRouteImport } from './routes/checking'
-import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as DesignRouteImport } from './routes/design'
-import { Route as FabricTrackerRouteImport } from './routes/fabric-tracker'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PackingRouteImport } from './routes/packing'
-import { Route as PaymentsRouteImport } from './routes/payments'
-import { Route as PendingRouteImport } from './routes/pending'
-import { Route as QcRouteImport } from './routes/qc'
-import { Route as ReceiveRouteImport } from './routes/receive'
-import { Route as ReportsRouteImport } from './routes/reports'
-import { Route as ScanRouteImport } from './routes/scan'
-import { Route as VendorsRouteImport } from './routes/vendors'
-import { Route as BillsIndexRouteImport } from './routes/bills/index'
-import { Route as BillsBillIdRouteImport } from './routes/bills/$billId'
-import { Route as PurchaseOrdersIndexRouteImport } from './routes/purchase-orders/index'
-import { Route as PurchaseOrdersPoIdRouteImport } from './routes/purchase-orders/$poId'
 import { Route as StitchingIndexRouteImport } from './routes/stitching/index'
 import { Route as StitchingJobOrderRouteImport } from './routes/stitching/job-order'
 import { Route as StitchingJobOrderIssueStatusRouteImport } from './routes/stitching/job-order-issue-status'
 import { Route as StitchingStitchingRouteImport } from './routes/stitching/stitching'
-import { Route as VerifyCodeRouteImport } from './routes/verify/$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckingRoute = CheckingRouteImport.update({
@@ -50,89 +27,9 @@ const CheckingRoute = CheckingRouteImport.update({
   path: '/checking',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DesignRoute = DesignRouteImport.update({
-  id: '/design',
-  path: '/design',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FabricTrackerRoute = FabricTrackerRouteImport.update({
-  id: '/fabric-tracker',
-  path: '/fabric-tracker',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NotificationsRoute = NotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PackingRoute = PackingRouteImport.update({
   id: '/packing',
   path: '/packing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PaymentsRoute = PaymentsRouteImport.update({
-  id: '/payments',
-  path: '/payments',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PendingRoute = PendingRouteImport.update({
-  id: '/pending',
-  path: '/pending',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QcRoute = QcRouteImport.update({
-  id: '/qc',
-  path: '/qc',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReceiveRoute = ReceiveRouteImport.update({
-  id: '/receive',
-  path: '/receive',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReportsRoute = ReportsRouteImport.update({
-  id: '/reports',
-  path: '/reports',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScanRoute = ScanRouteImport.update({
-  id: '/scan',
-  path: '/scan',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VendorsRoute = VendorsRouteImport.update({
-  id: '/vendors',
-  path: '/vendors',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BillsIndexRoute = BillsIndexRouteImport.update({
-  id: '/bills/',
-  path: '/bills/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BillsBillIdRoute = BillsBillIdRouteImport.update({
-  id: '/bills/$billId',
-  path: '/bills/$billId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PurchaseOrdersIndexRoute = PurchaseOrdersIndexRouteImport.update({
-  id: '/purchase-orders/',
-  path: '/purchase-orders/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PurchaseOrdersPoIdRoute = PurchaseOrdersPoIdRouteImport.update({
-  id: '/purchase-orders/$poId',
-  path: '/purchase-orders/$poId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StitchingIndexRoute = StitchingIndexRouteImport.update({
@@ -156,203 +53,72 @@ const StitchingStitchingRoute = StitchingStitchingRouteImport.update({
   path: '/stitching/stitching',
   getParentRoute: () => rootRouteImport,
 } as any)
-const VerifyCodeRoute = VerifyCodeRouteImport.update({
-  id: '/verify/$code',
-  path: '/verify/$code',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/checking': typeof CheckingRoute
-  '/dashboard': typeof DashboardRoute
-  '/design': typeof DesignRoute
-  '/fabric-tracker': typeof FabricTrackerRoute
-  '/login': typeof LoginRoute
-  '/notifications': typeof NotificationsRoute
   '/packing': typeof PackingRoute
-  '/payments': typeof PaymentsRoute
-  '/pending': typeof PendingRoute
-  '/qc': typeof QcRoute
-  '/receive': typeof ReceiveRoute
-  '/reports': typeof ReportsRoute
-  '/scan': typeof ScanRoute
-  '/vendors': typeof VendorsRoute
-  '/bills/$billId': typeof BillsBillIdRoute
-  '/purchase-orders/$poId': typeof PurchaseOrdersPoIdRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
-  '/verify/$code': typeof VerifyCodeRoute
-  '/bills/': typeof BillsIndexRoute
-  '/purchase-orders/': typeof PurchaseOrdersIndexRoute
   '/stitching/': typeof StitchingIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/checking': typeof CheckingRoute
-  '/dashboard': typeof DashboardRoute
-  '/design': typeof DesignRoute
-  '/fabric-tracker': typeof FabricTrackerRoute
-  '/login': typeof LoginRoute
-  '/notifications': typeof NotificationsRoute
   '/packing': typeof PackingRoute
-  '/payments': typeof PaymentsRoute
-  '/pending': typeof PendingRoute
-  '/qc': typeof QcRoute
-  '/receive': typeof ReceiveRoute
-  '/reports': typeof ReportsRoute
-  '/scan': typeof ScanRoute
-  '/vendors': typeof VendorsRoute
-  '/bills/$billId': typeof BillsBillIdRoute
-  '/purchase-orders/$poId': typeof PurchaseOrdersPoIdRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
-  '/verify/$code': typeof VerifyCodeRoute
-  '/bills': typeof BillsIndexRoute
-  '/purchase-orders': typeof PurchaseOrdersIndexRoute
   '/stitching': typeof StitchingIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
   '/checking': typeof CheckingRoute
-  '/dashboard': typeof DashboardRoute
-  '/design': typeof DesignRoute
-  '/fabric-tracker': typeof FabricTrackerRoute
-  '/login': typeof LoginRoute
-  '/notifications': typeof NotificationsRoute
   '/packing': typeof PackingRoute
-  '/payments': typeof PaymentsRoute
-  '/pending': typeof PendingRoute
-  '/qc': typeof QcRoute
-  '/receive': typeof ReceiveRoute
-  '/reports': typeof ReportsRoute
-  '/scan': typeof ScanRoute
-  '/vendors': typeof VendorsRoute
-  '/bills/$billId': typeof BillsBillIdRoute
-  '/purchase-orders/$poId': typeof PurchaseOrdersPoIdRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
-  '/verify/$code': typeof VerifyCodeRoute
-  '/bills/': typeof BillsIndexRoute
-  '/purchase-orders/': typeof PurchaseOrdersIndexRoute
   '/stitching/': typeof StitchingIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/admin'
     | '/checking'
-    | '/dashboard'
-    | '/design'
-    | '/fabric-tracker'
-    | '/login'
-    | '/notifications'
     | '/packing'
-    | '/payments'
-    | '/pending'
-    | '/qc'
-    | '/receive'
-    | '/reports'
-    | '/scan'
-    | '/vendors'
-    | '/bills/$billId'
-    | '/purchase-orders/$poId'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
     | '/stitching/stitching'
-    | '/verify/$code'
-    | '/bills/'
-    | '/purchase-orders/'
     | '/stitching/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
     | '/checking'
-    | '/dashboard'
-    | '/design'
-    | '/fabric-tracker'
-    | '/login'
-    | '/notifications'
     | '/packing'
-    | '/payments'
-    | '/pending'
-    | '/qc'
-    | '/receive'
-    | '/reports'
-    | '/scan'
-    | '/vendors'
-    | '/bills/$billId'
-    | '/purchase-orders/$poId'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
     | '/stitching/stitching'
-    | '/verify/$code'
-    | '/bills'
-    | '/purchase-orders'
     | '/stitching'
   id:
     | '__root__'
     | '/'
-    | '/admin'
     | '/checking'
-    | '/dashboard'
-    | '/design'
-    | '/fabric-tracker'
-    | '/login'
-    | '/notifications'
     | '/packing'
-    | '/payments'
-    | '/pending'
-    | '/qc'
-    | '/receive'
-    | '/reports'
-    | '/scan'
-    | '/vendors'
-    | '/bills/$billId'
-    | '/purchase-orders/$poId'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
     | '/stitching/stitching'
-    | '/verify/$code'
-    | '/bills/'
-    | '/purchase-orders/'
     | '/stitching/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
   CheckingRoute: typeof CheckingRoute
-  DashboardRoute: typeof DashboardRoute
-  DesignRoute: typeof DesignRoute
-  FabricTrackerRoute: typeof FabricTrackerRoute
-  LoginRoute: typeof LoginRoute
-  NotificationsRoute: typeof NotificationsRoute
   PackingRoute: typeof PackingRoute
-  PaymentsRoute: typeof PaymentsRoute
-  PendingRoute: typeof PendingRoute
-  QcRoute: typeof QcRoute
-  ReceiveRoute: typeof ReceiveRoute
-  ReportsRoute: typeof ReportsRoute
-  ScanRoute: typeof ScanRoute
-  VendorsRoute: typeof VendorsRoute
-  BillsBillIdRoute: typeof BillsBillIdRoute
-  PurchaseOrdersPoIdRoute: typeof PurchaseOrdersPoIdRoute
   StitchingJobOrderRoute: typeof StitchingJobOrderRoute
   StitchingJobOrderIssueStatusRoute: typeof StitchingJobOrderIssueStatusRoute
   StitchingStitchingRoute: typeof StitchingStitchingRoute
-  VerifyCodeRoute: typeof VerifyCodeRoute
-  BillsIndexRoute: typeof BillsIndexRoute
-  PurchaseOrdersIndexRoute: typeof PurchaseOrdersIndexRoute
   StitchingIndexRoute: typeof StitchingIndexRoute
 }
 
@@ -365,13 +131,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/checking': {
       id: '/checking'
       path: '/checking'
@@ -379,123 +138,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/design': {
-      id: '/design'
-      path: '/design'
-      fullPath: '/design'
-      preLoaderRoute: typeof DesignRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/fabric-tracker': {
-      id: '/fabric-tracker'
-      path: '/fabric-tracker'
-      fullPath: '/fabric-tracker'
-      preLoaderRoute: typeof FabricTrackerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/notifications': {
-      id: '/notifications'
-      path: '/notifications'
-      fullPath: '/notifications'
-      preLoaderRoute: typeof NotificationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/packing': {
       id: '/packing'
       path: '/packing'
       fullPath: '/packing'
       preLoaderRoute: typeof PackingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/payments': {
-      id: '/payments'
-      path: '/payments'
-      fullPath: '/payments'
-      preLoaderRoute: typeof PaymentsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pending': {
-      id: '/pending'
-      path: '/pending'
-      fullPath: '/pending'
-      preLoaderRoute: typeof PendingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/qc': {
-      id: '/qc'
-      path: '/qc'
-      fullPath: '/qc'
-      preLoaderRoute: typeof QcRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/receive': {
-      id: '/receive'
-      path: '/receive'
-      fullPath: '/receive'
-      preLoaderRoute: typeof ReceiveRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reports': {
-      id: '/reports'
-      path: '/reports'
-      fullPath: '/reports'
-      preLoaderRoute: typeof ReportsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/scan': {
-      id: '/scan'
-      path: '/scan'
-      fullPath: '/scan'
-      preLoaderRoute: typeof ScanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/vendors': {
-      id: '/vendors'
-      path: '/vendors'
-      fullPath: '/vendors'
-      preLoaderRoute: typeof VendorsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/bills/': {
-      id: '/bills/'
-      path: '/bills'
-      fullPath: '/bills/'
-      preLoaderRoute: typeof BillsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/bills/$billId': {
-      id: '/bills/$billId'
-      path: '/bills/$billId'
-      fullPath: '/bills/$billId'
-      preLoaderRoute: typeof BillsBillIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/purchase-orders/': {
-      id: '/purchase-orders/'
-      path: '/purchase-orders'
-      fullPath: '/purchase-orders/'
-      preLoaderRoute: typeof PurchaseOrdersIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/purchase-orders/$poId': {
-      id: '/purchase-orders/$poId'
-      path: '/purchase-orders/$poId'
-      fullPath: '/purchase-orders/$poId'
-      preLoaderRoute: typeof PurchaseOrdersPoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stitching/': {
@@ -526,41 +173,16 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StitchingStitchingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/verify/$code': {
-      id: '/verify/$code'
-      path: '/verify/$code'
-      fullPath: '/verify/$code'
-      preLoaderRoute: typeof VerifyCodeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
   CheckingRoute: CheckingRoute,
-  DashboardRoute: DashboardRoute,
-  DesignRoute: DesignRoute,
-  FabricTrackerRoute: FabricTrackerRoute,
-  LoginRoute: LoginRoute,
-  NotificationsRoute: NotificationsRoute,
   PackingRoute: PackingRoute,
-  PaymentsRoute: PaymentsRoute,
-  PendingRoute: PendingRoute,
-  QcRoute: QcRoute,
-  ReceiveRoute: ReceiveRoute,
-  ReportsRoute: ReportsRoute,
-  ScanRoute: ScanRoute,
-  VendorsRoute: VendorsRoute,
-  BillsBillIdRoute: BillsBillIdRoute,
-  PurchaseOrdersPoIdRoute: PurchaseOrdersPoIdRoute,
   StitchingJobOrderRoute: StitchingJobOrderRoute,
   StitchingJobOrderIssueStatusRoute: StitchingJobOrderIssueStatusRoute,
   StitchingStitchingRoute: StitchingStitchingRoute,
-  VerifyCodeRoute: VerifyCodeRoute,
-  BillsIndexRoute: BillsIndexRoute,
-  PurchaseOrdersIndexRoute: PurchaseOrdersIndexRoute,
   StitchingIndexRoute: StitchingIndexRoute,
 }
 export const routeTree = rootRouteImport
