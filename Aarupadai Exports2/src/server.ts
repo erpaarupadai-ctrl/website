@@ -13,8 +13,8 @@ type D1Statement = {
   run: () => Promise<unknown>;
 };
 type D1Database = { prepare: (query: string) => D1Statement };
+type D1Environment = { STITCHING_JOB_ORDERS_DB?: D1Database };
 type ArticleTable = "articles" | "requirements" | "stock";
-type StitchingDatabase = D1Database;
 const ARTICLE_TABLES: Record<ArticleTable, { sql: string; primaryKey: string; columns: string[] }> = {
   articles: {
     sql: "articles",
@@ -40,10 +40,16 @@ function jsonResponse(value: unknown, status = 200): Response {
   });
 }
 
+function stitchingDatabase(env: unknown): D1Database | undefined {
+  const requestDatabase = (env as D1Environment | undefined)?.STITCHING_JOB_ORDERS_DB;
+  const workerDatabase = (globalThis as typeof globalThis & { __env__?: D1Environment }).__env__?.STITCHING_JOB_ORDERS_DB;
+  return requestDatabase ?? workerDatabase;
+}
+
 async function handleArticlesApi(request: Request, env: unknown): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/articles")) return null;
-  const db = (env as { STITCHING_JOB_ORDERS_DB?: D1Database } | undefined)?.STITCHING_JOB_ORDERS_DB;
+  const db = stitchingDatabase(env);
   if (!db) return jsonResponse({ error: "The Articles D1 binding is unavailable." }, 503);
 
   try {
@@ -117,7 +123,7 @@ function orderFromRow(row: Record<string, unknown>): Record<string, unknown> {
 async function handleStitchingApi(request: Request, env: unknown): Promise<Response | null> {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/stitching/")) return null;
-  const db = (env as { STITCHING_JOB_ORDERS_DB?: StitchingDatabase } | undefined)?.STITCHING_JOB_ORDERS_DB;
+  const db = stitchingDatabase(env);
   if (!db) return jsonResponse({ error: "The Stitching D1 binding is unavailable." }, 503);
 
   try {
