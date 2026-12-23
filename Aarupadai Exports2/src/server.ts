@@ -134,10 +134,22 @@ async function handleStitchingApi(request: Request, env: unknown): Promise<Respo
     if (url.pathname === "/api/stitching/job-orders" && request.method === "POST") {
       const order = (await request.json()) as Record<string, unknown>;
       const columns = Object.values(ORDER_FIELDS);
+      const quantity = Number(order["itemCount"]);
+      const quantityUnit = String(order["quantityUnit"] ?? "").trim().toLowerCase();
+      const missing: string[] = [];
+      if (!String(order["jobOrderNumber"] ?? "").trim()) missing.push("job order number");
+      if (!String(order["unitName"] ?? "").trim()) missing.push("vendor name");
+      if (!String(order["articleNumber"] ?? "").trim()) missing.push("article number");
+      if (!Number.isFinite(quantity) || quantity <= 0) missing.push("quantity (must be greater than zero)");
+      if (!["pieces", "meters"].includes(quantityUnit)) missing.push("quantity unit");
+      if (missing.length) return jsonResponse({ error: `Please provide ${missing.join(", ")}.` }, 400);
+
+      // Keep form values numeric when JSON clients send numeric strings and
+      // supply safe defaults for older forms that omit optional timestamps.
+      order["itemCount"] = quantity;
+      order["quantityUnit"] = quantityUnit;
+      order["createdAt"] = String(order["createdAt"] || new Date().toISOString());
       const values = Object.keys(ORDER_FIELDS).map((key) => order[key] ?? (key === "issueStatus" ? "not_issued" : key === "issuedAt" || key === "voucherNumber" ? null : ""));
-      if (!order["jobOrderNumber"] || !order["createdAt"] || !order["unitName"] || !order["articleNumber"] || !order["itemCount"] || !["pieces", "meters"].includes(String(order["quantityUnit"]))) {
-        return jsonResponse({ error: "Job order number, vendor, article, quantity, and quantity unit are required." }, 400);
-      }
       const updates = columns.slice(1).map((column) => `${column} = excluded.${column}`).join(", ");
       await db.prepare(`INSERT INTO stitching_job_orders (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")}) ON CONFLICT(job_order_number) DO UPDATE SET ${updates}`).bind(...values).run();
       return jsonResponse({ ok: true }, 201);

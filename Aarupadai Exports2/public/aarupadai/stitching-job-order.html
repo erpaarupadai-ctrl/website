@@ -63,11 +63,11 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
     </section>
     <p class="err" id="error" role="alert"></p>
     <p class="success" id="success" role="status"></p>
-    <div class="actions"><button id="clear" type="reset">Clear form</button><button class="pri" type="submit">Save &amp; Export PDF</button></div>
+    <div class="actions"><button id="clear" type="reset">Clear form</button><button id="print_order" type="button">Print</button><button class="pri" type="submit">Save</button></div>
   </form>
   <p class="footer">Job orders are saved to the Stitching database and can be reviewed from any device.</p>
 </main>
-<script src="/aarupadai/stitching-db.js"></script>
+<script src="/aarupadai/stitching-db.js?v=20261224-local-fallback"></script>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
@@ -77,7 +77,7 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
   function money(value){return "₹"+Number(value||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
   function updateQuantityLabels(){var meters=$("cutting").value==="without_cutting";$("item_count_label").textContent="No. of pieces";$("rate_label").textContent="Rate per piece (₹)";$("cutting_unit_hint").textContent=meters?"meters":"pieces"}
   function updateAmount(){var base=(Number($("item_count").value)||0)*(Number($("rate").value)||0),withGst=$("bill").value==="with_gst";$("gst_percent_wrap").classList.toggle("hide",!withGst);$("gst_percent").required=withGst;var gst=withGst?base*(Number($("gst_percent").value)||0)/100:0;$("total_amount").textContent=money(base+gst);}
-  function exportPdf(order){
+  function exportPdf(order,printNow){
     if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("PDF library unavailable");
     var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),blue=[23,58,138],navy=[22,43,108],ink=[23,18,15],muted=[95,101,115],left=14,right=196,y=15;
     function label(text,x,top,color){var c=color||muted;doc.setFont("helvetica","bold");doc.setFontSize(7);doc.setTextColor(c[0],c[1],c[2]);doc.text(String(text).toUpperCase(),x,top)}
@@ -129,25 +129,26 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
     y+=12;sectionTitle("Payment Condition",y);y+=5;detail("",order.paymentCondition,left,y,178,8);
     y+=12;sectionTitle("Comments",y);y+=5;detail("",order.comments||"-",left,y,178,8);
     var footerY=Math.min(y+4,280);doc.setDrawColor(160,170,196);doc.setLineWidth(.25);doc.line(143,footerY,196,footerY);doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(muted[0],muted[1],muted[2]);doc.text("Authorized signature",169.5,footerY+4,{align:"center"});
-    doc.save("Stitching-Job-Order-"+order.jobOrderNumber+".pdf");
+    if(printNow){doc.autoPrint();doc.output("dataurlnewwindow")}else{doc.save("Stitching-Job-Order-"+order.jobOrderNumber+".pdf")}
   }
+  function orderFromForm(form){var count=Number(form.get("itemCount")),rate=Number(form.get("ratePerPiece"));return {
+    jobOrderNumber:jobOrderNumber,createdAt:createdAt.toISOString(),
+    unitName:String(form.get("unitName")||"").trim(),gst:String(form.get("gst")||"").trim(),pan:String(form.get("pan")||"").trim(),
+    address:String(form.get("address")||"").trim(),phone:String(form.get("phone")||"").trim(),referredPersonName:String(form.get("referredPersonName")||"").trim(),
+    piNumber:String(form.get("piNumber")||"PI-").trim(),purchaseOrderNumber:String(form.get("purchaseOrderNumber")||"").trim(),articleNumber:String(form.get("articleNumber")||"").trim(),size:String(form.get("size")||"").trim(),articleName:String(form.get("articleName")||"").trim(),color:String(form.get("color")||"").trim(),quantityUnit:String(form.get("cutting")==="without_cutting"?"meters":"pieces"),itemCount:count,weightKg:Number(form.get("weightKg")),ratePerPiece:rate,gstPercent:Number(form.get("gstPercent")||5),
+    cutting:String(form.get("cutting")),thread:String(form.get("thread")),bill:String(form.get("bill")),transportation:String(form.get("transportation")),completionDate:String(form.get("completionDate")||""),paymentCondition:String(form.get("paymentCondition")||"").trim(),comments:String(form.get("comments")||"").trim(),issueStatus:"not_issued",issuedAt:null
+  }}
   $("item_count").addEventListener("input",updateAmount);$("rate").addEventListener("input",updateAmount);$("gst_percent").addEventListener("input",updateAmount);$("bill").addEventListener("change",updateAmount);$("cutting").addEventListener("change",updateQuantityLabels);updateQuantityLabels();updateAmount();
   $("job_form").addEventListener("reset",function(){setTimeout(function(){refreshIdentity();updateQuantityLabels();updateAmount();$("error").style.display="none";$("success").style.display="none";document.querySelector('button[type="submit"]').disabled=false},0)});
   $("job_form").addEventListener("submit",async function(event){
     event.preventDefault();$("error").style.display="none";$("success").style.display="none";
-    var form=new FormData(event.currentTarget),count=Number(form.get("itemCount")),rate=Number(form.get("ratePerPiece"));
-    var order={
-      jobOrderNumber:jobOrderNumber,createdAt:createdAt.toISOString(),
-      unitName:String(form.get("unitName")||"").trim(),gst:String(form.get("gst")||"").trim(),pan:String(form.get("pan")||"").trim(),
-      address:String(form.get("address")||"").trim(),phone:String(form.get("phone")||"").trim(),referredPersonName:String(form.get("referredPersonName")||"").trim(),
-      piNumber:String(form.get("piNumber")||"PI-").trim(),purchaseOrderNumber:String(form.get("purchaseOrderNumber")||"").trim(),articleNumber:String(form.get("articleNumber")||"").trim(),size:String(form.get("size")||"").trim(),articleName:String(form.get("articleName")||"").trim(),color:String(form.get("color")||"").trim(),quantityUnit:String(form.get("cutting")==="without_cutting"?"meters":"pieces"),itemCount:count,weightKg:Number(form.get("weightKg")),ratePerPiece:rate,gstPercent:Number(form.get("gstPercent")||5),
-      cutting:String(form.get("cutting")),thread:String(form.get("thread")),bill:String(form.get("bill")),transportation:String(form.get("transportation")),completionDate:String(form.get("completionDate")||""),paymentCondition:String(form.get("paymentCondition")||"").trim(),comments:String(form.get("comments")||"").trim(),issueStatus:"not_issued",issuedAt:null
-    };
-    try{await window.StitchingDB.ready;await window.StitchingDB.saveOrder(order)}
+    var order=orderFromForm(new FormData(event.currentTarget));
+    var savedLocally=false;
+    try{await window.StitchingDB.ready;var saveResult=await window.StitchingDB.saveOrder(order);savedLocally=!!(saveResult&&saveResult.localOnly)}
     catch(err){$("error").textContent=err.message||"Could not save this job order to the database. Check the connection and try again.";$("error").style.display="block";return}
-    try{exportPdf(order);$("success").innerHTML="Saved and exported <strong>"+jobOrderNumber+"</strong>. <a href=\"/stitching\">Return to Stitching</a>";$("success").style.display="block";document.querySelector('button[type="submit"]').disabled=true}
-    catch(err){$("error").textContent="Job order was saved, but the PDF could not be exported. Try saving and exporting again.";$("error").style.display="block"}
+    $("success").innerHTML=(savedLocally?"Saved in this browser: ":"Saved to the Stitching database: ")+"<strong>"+jobOrderNumber+"</strong>. <a href=\"/stitching\">Return to Stitching</a>";$("success").style.display="block";document.querySelector('button[type="submit"]').disabled=true
   });
+  $("print_order").addEventListener("click",function(){var form=$("job_form");if(!form.reportValidity())return;try{exportPdf(orderFromForm(new FormData(form)),true)}catch(err){$("error").textContent="Could not open the print view. Check that pop-ups are allowed for this page.";$("error").style.display="block"}});
   var audio=null;
   document.addEventListener("click",function(e){if(!e.target.closest("button"))return;try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume();var osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;osc.type="sine";osc.frequency.setValueAtTime(620,now);osc.frequency.exponentialRampToValueAtTime(460,now+.045);gain.gain.setValueAtTime(.018,now);gain.gain.exponentialRampToValueAtTime(.001,now+.05);osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+.05)}catch(err){}});
 })();
