@@ -26,10 +26,10 @@ type StitchingSection = "overview" | "job-order" | "delivery" | "voucher";
 export const Route = createFileRoute("/stitching/")({
   validateSearch: (search: Record<string, unknown>) => ({
     section:
-      search.section === "job-order" || search.section === "delivery" || search.section === "voucher"
-        ? search.section
+      search["section"] === "job-order" || search["section"] === "delivery" || search["section"] === "voucher"
+        ? search["section"]
         : "overview",
-    jobOrder: typeof search.jobOrder === "string" ? search.jobOrder : "",
+    jobOrder: typeof search["jobOrder"] === "string" ? search["jobOrder"] : "",
   }),
   head: () => ({ meta: [{ title: "Stitching | Aarupadai Exports" }] }),
   component: StitchingPage,
@@ -154,7 +154,7 @@ function StitchingPage() {
             <div className="bg-white">
               <iframe
                 key={`${section}-${jobOrder}`}
-                title={`Stitching ${activeSection.label}`}
+                title={`Stitching ${activeSection?.label ?? section}`}
                 src={sectionSrc(section, jobOrder)}
                 className="block h-screen min-h-screen w-full border-0 bg-white"
               />
@@ -166,7 +166,7 @@ function StitchingPage() {
   );
 }
 
-function sectionSrc(section: StitchingSection, jobOrder: string) {
+function sectionSrc(section: string, jobOrder: string) {
   if (section === "job-order") return "/aarupadai/stitching-job-order.html";
   if (section === "delivery") return "/aarupadai/stitching-job-order-issue-status.html";
   if (section === "voucher") {

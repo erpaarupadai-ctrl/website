@@ -59,7 +59,7 @@
       <div class="grid">
         <div><label for="consumption_value">Consumption value</label><input id="consumption_value" type="number" min="0.01" step="0.01" placeholder="For example: 0.1"></div>
       </div>
-      <div class="result"><div><strong>Calculation steps</strong></div><div id="piece_calculation">1. Add the meter entries to get the total.<br>2. Divide the entered meter total by the consumption value.</div><output id="piece_estimate">Add meter entries and enter a consumption value.</output></div>
+      <div class="result"><div><strong>Calculation steps</strong></div><div id="piece_calculation">1. Add the meter entries to get the total.<br>2. Multiply the entered meter total by the consumption value.</div><output id="piece_estimate">Add meter entries and enter a consumption value.</output></div>
     </section>
     <section class="card">
       <h2 class="sec"><span id="tag_layer_num" class="num">4</span> Wash care</h2>
@@ -122,10 +122,10 @@
   function updateEstimate(){
     if(!activeOrder||activeOrder.quantityUnit!=="meters")return;
     var consumption=Number($("consumption_value").value),entered=totalMeters();
-    $("piece_calculation").innerHTML="1. Total entered meters = <strong>"+entered.toLocaleString("en-IN",{maximumFractionDigits:2})+" meters</strong><br>2. "+entered.toLocaleString("en-IN",{maximumFractionDigits:2})+" ÷ "+(consumption>0?consumption.toLocaleString("en-IN",{maximumFractionDigits:2}):"consumption value")+" = estimated pieces";
+    $("piece_calculation").innerHTML="1. Total entered meters = <strong>"+entered.toLocaleString("en-IN",{maximumFractionDigits:2})+" meters</strong><br>2. "+entered.toLocaleString("en-IN",{maximumFractionDigits:2})+" × "+(consumption>0?consumption.toLocaleString("en-IN",{maximumFractionDigits:2}):"consumption value")+" = estimated pieces";
     if(!(consumption>0)){$("piece_estimate").textContent="Enter a consumption value to see the estimate.";return}
-    var estimate=entered/consumption;
-    $("piece_estimate").textContent=entered.toLocaleString("en-IN",{maximumFractionDigits:2})+" ÷ "+consumption.toLocaleString("en-IN",{maximumFractionDigits:2})+" = "+estimate.toLocaleString("en-IN",{maximumFractionDigits:2})+" pieces";
+    var estimate=entered*consumption;
+    $("piece_estimate").textContent=entered.toLocaleString("en-IN",{maximumFractionDigits:2})+" × "+consumption.toLocaleString("en-IN",{maximumFractionDigits:2})+" = "+estimate.toLocaleString("en-IN",{maximumFractionDigits:2})+" pieces";
   }
   function fillVoucher(orderNumber){
     var order=readOrders().find(function(item){return String(item.jobOrderNumber)===String(orderNumber)});
@@ -158,7 +158,7 @@
     section("Job order and vendor",[["Job order number",voucher.jobOrderNumber],["Vendor name",voucher.vendorName],["Phone number",voucher.phone]]);
     section("Article issued",[["PI number",voucher.piNumber],["Article",voucher.articleNumber],["Color",voucher.color],["Size",voucher.size],["Quantity",voucher.quantity+" "+voucher.quantityUnit],["Weight",""+voucher.weightKg+" kg"]]);
     if(voucher.quantityUnit==="meters")section("Expected meters",[["Expected meters",Number(voucher.quantity).toLocaleString("en-IN")+" meters"]].concat(voucher.meterEntries.map(function(entry,index){return ["Entry "+(index+1)+" — "+new Date(entry.date+"T00:00:00").toLocaleDateString("en-IN"),entry.meters.toLocaleString("en-IN")+" meters"]})).concat([["Total meters entered",Number(voucher.meterTotal||0).toLocaleString("en-IN")+" meters"]]));
-    if(voucher.quantityUnit==="meters")section("Systematic piece calculation",[["Calculation","Meters entered ÷ consumption value"],["Meters entered",Number(voucher.meterTotal||0).toLocaleString("en-IN")],["Consumption value",String(voucher.consumptionValue)],["Estimated pieces",Number(voucher.estimatedPieces||0).toLocaleString("en-IN")]]);
+    if(voucher.quantityUnit==="meters")section("Systematic piece calculation",[["Calculation","Meters entered × consumption value"],["Meters entered",Number(voucher.meterTotal||0).toLocaleString("en-IN")],["Consumption value",String(voucher.consumptionValue)],["Estimated pieces",Number(voucher.estimatedPieces||0).toLocaleString("en-IN")] ]);
     section("Wash care",[["Wash care 1",voucher.washTag1],["Wash care 2",voucher.washTag2||"Not provided"]]);
     if(voucher.additionalComponents)section("Additional components",[["Details",voucher.additionalComponents]]);
     doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(100);doc.text("Authorized signature",155,280,{align:"center"});doc.line(132,276,182,276);
@@ -172,7 +172,7 @@
     if(!$("wash_tag_1").value.trim()){$("error").textContent="Enter Wash care 1 before saving the voucher.";$("error").style.display="block";return}
     var issuedAt=new Date().toISOString(),stamp=Date.now(),voucherNumber="SV-"+new Date().getFullYear()+"-"+String(stamp).slice(-6);
     var consumptionValue=activeOrder.quantityUnit==="meters"?Number($("consumption_value").value):null;
-    var voucher={voucherNumber:voucherNumber,jobOrderNumber:activeOrder.jobOrderNumber,issuedAt:issuedAt,vendorName:activeOrder.unitName||"",phone:activeOrder.phone||"",piNumber:activeOrder.piNumber||"",articleNumber:activeOrder.articleNumber||"",color:activeOrder.color||"",size:activeOrder.size||"",quantity:Number(activeOrder.itemCount||0),quantityUnit:activeOrder.quantityUnit==="meters"?"meters":"pieces",meterEntries:meterEntries.map(function(entry){return {date:entry.date,meters:entry.meters}}),meterTotal:totalMeters(),weightKg:Number(activeOrder.weightKg||0),consumptionValue:consumptionValue,estimatedPieces:consumptionValue?totalMeters()/consumptionValue:null,washTag1:$("wash_tag_1").value.trim(),washTag2:$("wash_tag_2").value.trim(),additionalComponents:$("additional_components").value.trim()};
+    var voucher={voucherNumber:voucherNumber,jobOrderNumber:activeOrder.jobOrderNumber,issuedAt:issuedAt,vendorName:activeOrder.unitName||"",phone:activeOrder.phone||"",piNumber:activeOrder.piNumber||"",articleNumber:activeOrder.articleNumber||"",color:activeOrder.color||"",size:activeOrder.size||"",quantity:Number(activeOrder.itemCount||0),quantityUnit:activeOrder.quantityUnit==="meters"?"meters":"pieces",meterEntries:meterEntries.map(function(entry){return {date:entry.date,meters:entry.meters}}),meterTotal:totalMeters(),weightKg:Number(activeOrder.weightKg||0),consumptionValue:consumptionValue,estimatedPieces:consumptionValue?totalMeters()*consumptionValue:null,washTag1:$("wash_tag_1").value.trim(),washTag2:$("wash_tag_2").value.trim(),additionalComponents:$("additional_components").value.trim()};
     try{
       var vouchers=JSON.parse(localStorage.getItem(VOUCHERS_KEY)||"[]");if(!Array.isArray(vouchers))vouchers=[];
       vouchers=vouchers.filter(function(item){return item.voucherNumber!==voucherNumber});localStorage.setItem(VOUCHERS_KEY,JSON.stringify([voucher].concat(vouchers)));

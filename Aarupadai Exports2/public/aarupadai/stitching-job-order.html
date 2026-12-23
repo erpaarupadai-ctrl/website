@@ -75,7 +75,7 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
   function refreshIdentity(){createdAt=new Date();var datePart=String(createdAt.getFullYear())+String(createdAt.getMonth()+1).padStart(2,"0")+String(createdAt.getDate()).padStart(2,"0");jobOrderNumber="JO-"+datePart+"-"+String(Date.now()).slice(-6);}
   refreshIdentity();
   function money(value){return "₹"+Number(value||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
-  function updateQuantityLabels(){var meters=$("cutting").value==="without_cutting";$("item_count_label").textContent="No. of pieces";$("rate_label").textContent=meters?"Rate per meter (₹)":"Rate per piece (₹)";$("cutting_unit_hint").textContent=meters?"meters":"pieces"}
+  function updateQuantityLabels(){var meters=$("cutting").value==="without_cutting";$("item_count_label").textContent="No. of pieces";$("rate_label").textContent="Rate per piece (₹)";$("cutting_unit_hint").textContent=meters?"meters":"pieces"}
   function updateAmount(){var base=(Number($("item_count").value)||0)*(Number($("rate").value)||0),withGst=$("bill").value==="with_gst";$("gst_percent_wrap").classList.toggle("hide",!withGst);$("gst_percent").required=withGst;var gst=withGst?base*(Number($("gst_percent").value)||0)/100:0;$("total_amount").textContent=money(base+gst);}
   function exportPdf(order){
     if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("PDF library unavailable");

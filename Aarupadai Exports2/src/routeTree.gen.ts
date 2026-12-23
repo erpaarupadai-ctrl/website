@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ArticleRouteImport } from './routes/article'
 import { Route as CheckingRouteImport } from './routes/checking'
 import { Route as PackingRouteImport } from './routes/packing'
 import { Route as StitchingIndexRouteImport } from './routes/stitching/index'
@@ -20,6 +21,11 @@ import { Route as StitchingStitchingRouteImport } from './routes/stitching/stitc
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticleRoute = ArticleRouteImport.update({
+  id: '/article',
+  path: '/article',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckingRoute = CheckingRouteImport.update({
@@ -56,6 +62,7 @@ const StitchingStitchingRoute = StitchingStitchingRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/article': typeof ArticleRoute
   '/checking': typeof CheckingRoute
   '/packing': typeof PackingRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
@@ -65,6 +72,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/article': typeof ArticleRoute
   '/checking': typeof CheckingRoute
   '/packing': typeof PackingRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
@@ -75,6 +83,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/article': typeof ArticleRoute
   '/checking': typeof CheckingRoute
   '/packing': typeof PackingRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
@@ -86,6 +95,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/article'
     | '/checking'
     | '/packing'
     | '/stitching/job-order'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/article'
     | '/checking'
     | '/packing'
     | '/stitching/job-order'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/article'
     | '/checking'
     | '/packing'
     | '/stitching/job-order'
@@ -114,6 +126,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ArticleRoute: typeof ArticleRoute
   CheckingRoute: typeof CheckingRoute
   PackingRoute: typeof PackingRoute
   StitchingJobOrderRoute: typeof StitchingJobOrderRoute
@@ -129,6 +142,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/article': {
+      id: '/article'
+      path: '/article'
+      fullPath: '/article'
+      preLoaderRoute: typeof ArticleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checking': {
@@ -178,6 +198,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ArticleRoute: ArticleRoute,
   CheckingRoute: CheckingRoute,
   PackingRoute: PackingRoute,
   StitchingJobOrderRoute: StitchingJobOrderRoute,

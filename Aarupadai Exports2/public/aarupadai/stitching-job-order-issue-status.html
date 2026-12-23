@@ -30,7 +30,7 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
     <h2>All job orders</h2>
     <p id="error" class="error" role="alert"></p>
     <div class="table-wrap"><table>
-      <thead><tr><th>Job order number</th><th>Purchase order</th><th>Article</th><th>Color</th><th>Quantity</th><th>Issue status</th></tr></thead>
+      <thead><tr><th>Job order number</th><th>Purchase order</th><th>Article</th><th>Color</th><th>Quantity (pieces)</th><th>Remaining pieces</th><th>Issue status</th></tr></thead>
       <tbody id="results"></tbody>
     </table></div>
     <div id="empty" class="empty">No job orders have been created yet.</div>
@@ -50,6 +50,17 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
   function readOrders(){try{var value=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(value)?value:[]}catch(err){return null}}
   function normalized(value){return String(value||"").trim().toLocaleLowerCase()}
   function cell(row,value,className){var td=document.createElement("td");td.textContent=String(value==null?"":value);if(className)td.className=className;row.appendChild(td);return td}
+  function orderQuantities(order){
+    var quantity=Number(order.itemCount)||0;
+    if(order.quantityUnit!=="meters")return {pieces:quantity,meters:null,remaining:order.issueStatus==="issued"?0:quantity};
+    var vouchers=[];try{var parsed=JSON.parse(localStorage.getItem("ae_stitching_piece_issued_vouchers_v1")||"[]");if(Array.isArray(parsed))vouchers=parsed}catch(err){}
+    var voucher=vouchers.find(function(item){return String(item.jobOrderNumber)===String(order.jobOrderNumber)});
+    var consumption=Number((voucher&&voucher.consumptionValue)||order.consumptionValue)||0;
+    if(!(consumption>0))return {pieces:null,meters:quantity,remaining:null};
+    var pieces=quantity*consumption,issuedMeters=voucher?Number(voucher.meterTotal)||0:0;
+    if(voucher&&!issuedMeters&&Array.isArray(voucher.meterEntries))issuedMeters=voucher.meterEntries.reduce(function(total,entry){return total+(Number(entry.meters)||0)},0);
+    return {pieces:pieces,meters:quantity,remaining:Math.max(0,pieces-issuedMeters*consumption)};
+  }
   function formatDate(value){var date=new Date(value);return Number.isNaN(date.getTime())?"":date.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}
   function render(){
     results.replaceChildren();error.style.display="none";
@@ -60,7 +71,7 @@ input:focus,button:focus-visible{outline-color:#173a8a}th{background:#102a70}.bt
     var matches=orders.concat(demoOrders.filter(function(order){return storedNumbers.indexOf(order.jobOrderNumber)===-1}).map(function(order){return Object.assign({},order,{isDemo:true})})).filter(function(order){return (!po||normalized(order.purchaseOrderNumber).includes(po))&&(!article||normalized(order.articleNumber).includes(article))&&(!color||normalized(order.color).includes(color))});
     empty.textContent=matches.length?"":"No job orders match these filters.";empty.style.display=matches.length?"none":"block";
     matches.forEach(function(order){
-      var row=document.createElement("tr");row.dataset.jobOrder=String(order.jobOrderNumber);row.tabIndex=0;row.setAttribute("role","link");row.setAttribute("aria-label","View job order "+order.jobOrderNumber);if(order.isDemo)row.dataset.demo="true";row.style.cursor="pointer";cell(row,order.jobOrderNumber);cell(row,order.purchaseOrderNumber||"—");cell(row,(order.articleNumber||"")+(order.articleName?" · "+order.articleName:""));cell(row,order.color||"—");cell(row,String(order.itemCount||0)+" "+(order.quantityUnit==="meters"?"meters":"pieces"));
+      var row=document.createElement("tr");row.dataset.jobOrder=String(order.jobOrderNumber);row.tabIndex=0;row.setAttribute("role","link");row.setAttribute("aria-label","View job order "+order.jobOrderNumber);if(order.isDemo)row.dataset.demo="true";row.style.cursor="pointer";cell(row,order.jobOrderNumber);cell(row,order.purchaseOrderNumber||"—");cell(row,(order.articleNumber||"")+(order.articleName?" · "+order.articleName:""));cell(row,order.color||"—");var amounts=orderQuantities(order),quantityCell=cell(row,"");quantityCell.textContent=amounts.pieces===null?"� pieces":amounts.pieces.toLocaleString("en-IN",{maximumFractionDigits:2})+" pieces";if(amounts.meters!==null){var meterNote=document.createElement("small");meterNote.className="issued-date";meterNote.textContent=amounts.meters.toLocaleString("en-IN",{maximumFractionDigits:2})+" meters";quantityCell.appendChild(meterNote)}cell(row,amounts.remaining===null?"�":amounts.remaining.toLocaleString("en-IN",{maximumFractionDigits:2}));
       var status=cell(row,"");
       if(order.issueStatus==="issued"){
         status.className="status";status.appendChild(document.createTextNode("Issued"));
