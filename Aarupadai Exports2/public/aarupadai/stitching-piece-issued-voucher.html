@@ -8,11 +8,17 @@
 <style>
 :root{--bg:#fff;--ink:#173A8A;--mute:#5B6B8A;--line:#dce5ff;--blue:#173a8a;--soft:#f5f7ff;color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:980px;margin:0 auto;padding:18px 16px 48px}.hero{background:#173a8a;color:#fff;border-radius:16px;padding:22px 20px;margin-bottom:16px}.hero-row{display:flex;align-items:center;justify-content:space-between;gap:16px}.hero h1{font-size:25px;line-height:1.2;margin:0;font-weight:800}.hero p{margin:7px 0 0;color:#e5edff;font-size:14px}.hero a{color:#fff;font-size:14px;font-weight:650;text-decoration:none;white-space:nowrap}.card{background:#fff;border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:14px;padding:18px;margin-bottom:14px}.sec{margin:0 0 14px;font-size:16px;color:var(--blue);display:flex;align-items:center;gap:10px}.num{display:inline-flex;width:27px;height:27px;align-items:center;justify-content:center;border-radius:9px;background:#edf1ff;color:#102a70;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:13px}.wide{grid-column:1/-1}label{display:block;font-size:13px;color:#274984;margin-bottom:5px;font-weight:550}input,select{width:100%;font:inherit;font-size:15px;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}input[readonly]{background:var(--soft);font-weight:600}.hide{display:none!important}.hint{font-size:13px;color:var(--mute);margin:10px 0 0}.calculation{border:1px solid #cbd7ff;background:var(--soft);padding:14px;border-radius:12px}.result{display:block;margin-top:10px;color:#102a70;font-size:17px;font-weight:750}.actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}.btn{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 15px;text-decoration:none}.btn:hover{border-color:#102a70}.btn.pri{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:650}.btn.pri:hover{background:#102a70}.btn:disabled{opacity:.55;cursor:default}.err,.success{display:none;margin:0 0 12px;padding:11px 13px;border-radius:9px;font-size:14px}.err{background:#E8EFFF;color:#173A8A}.success{background:#EDF1FF;color:#173A8A}.success a{color:#173A8A;font-weight:700}.footer{color:var(--mute);font-size:12px;margin-top:14px;text-align:center}@media(max-width:560px){main{padding:12px}.hero{padding:18px 16px}.hero h1{font-size:22px}.card{padding:15px}.actions .btn{flex:1;text-align:center}}
+.components-card{background:linear-gradient(135deg,#fff 0%,#f8faff 100%)}
+#additional_components{display:block;width:100%;min-height:160px;padding:14px 16px;resize:vertical;border:1px solid #cbd7ff;border-radius:12px;background:linear-gradient(145deg,#fff 0%,#f7f9ff 100%);line-height:1.6;box-shadow:inset 0 1px 2px rgba(23,58,138,.04);transition:border-color .15s,box-shadow .15s}
+#additional_components::placeholder{color:#7d8ba8}
+#additional_components:focus{border-color:#6f8fe0;box-shadow:0 0 0 4px rgba(23,58,138,.08);outline:none}
+.components-hint{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:#5b6b8a;font-size:13px}
+.components-hint::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#6d8ce0;box-shadow:0 0 0 3px #e8eeff}
 </style>
 </head>
 <body>
 <main>
-  <header class="hero"><div class="hero-row"><div><h1>Stitching Piece Issued Voucher</h1><p>Confirm issued material and save the voucher against its job order.</p></div><a href="/stitching/job-order-issue-status">Stitching Delivery</a></div></header>
+  <p><a class="btn" href="/stitching/job-order-issue-status">← Back to Stitching Delivery</a></p>
   <div id="picker_card" class="card hide">
     <label for="job_picker">Choose a job order</label>
     <select id="job_picker"><option value="">Select a saved job order</option></select>
@@ -43,18 +49,17 @@
       <div class="grid">
         <div><label for="expected_meters">Expected meters</label><input id="expected_meters" readonly></div>
         <div class="wide">
-          <table style="width:100%;border-collapse:collapse;margin-top:4px" aria-label="Meter entries"><thead><tr><th style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Date</th><th style="text-align:right;padding:9px;border-bottom:1px solid var(--line)">Meters</th></tr></thead><tbody id="meter_entries"></tbody><tfoot><tr><th style="text-align:left;padding:9px;border-top:1px solid var(--line)">Total meters</th><th id="meter_total" style="text-align:right;padding:9px;border-top:1px solid var(--line)">0 meters</th></tr></tfoot></table>
-          <button id="add_meter" class="btn pri" type="button" style="margin-top:10px">Add meters</button>
+          <table style="width:100%;border-collapse:collapse;margin-top:4px" aria-label="Meter entries"><thead><tr><th style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Meters</th><th style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Date</th></tr></thead><tbody id="meter_entries"></tbody><tfoot><tr><th style="text-align:left;padding:9px;border-top:1px solid var(--line)">Total meters</th><th id="meter_total" style="text-align:right;padding:9px;border-top:1px solid var(--line)">0 meters</th></tr></tfoot></table>
         </div>
       </div>
     </section>
     <section id="piece_calc_section" class="card hide">
       <h2 class="sec"><span class="num">4</span> Systematic piece calculation</h2>
-      <p class="hint" style="margin-top:0;margin-bottom:12px">Enter the consumption value. The job order's meter quantity is divided by this value to estimate total pieces.</p>
+      <p class="hint" style="margin-top:0;margin-bottom:12px">Enter the consumption value to estimate pieces from the meters entered above.</p>
       <div class="grid">
         <div><label for="consumption_value">Consumption value</label><input id="consumption_value" type="number" min="0.01" step="0.01" placeholder="For example: 0.1"></div>
       </div>
-      <output id="piece_estimate" class="result">Estimated pieces: enter a consumption value</output>
+      <div class="result"><div><strong>Calculation steps</strong></div><div id="piece_calculation">1. Add the meter entries to get the total.<br>2. Divide the entered meter total by the consumption value.</div><output id="piece_estimate">Add meter entries and enter a consumption value.</output></div>
     </section>
     <section class="card">
       <h2 class="sec"><span id="tag_layer_num" class="num">4</span> Wash care</h2>
@@ -63,11 +68,17 @@
         <div><label for="wash_tag_2">Wash care 2 (optional)</label><input id="wash_tag_2" placeholder="Enter second wash care if needed"></div>
       </div>
     </section>
+    <section class="card components-card">
+      <h2 class="sec"><span id="components_layer_num" class="num">5</span> Additional components</h2>
+      <div class="grid">
+        <div class="wide"><label for="additional_components">Additional components or notes <span style="font-weight:400;color:#5B6B8A">(optional)</span></label><p class="components-hint">Add any materials, instructions, or other details for this voucher.</p><textarea id="additional_components" maxlength="500" placeholder="For example: attach care label, include spare buttons, or note a special instruction…"></textarea></div>
+      </div>
+    </section>
     <p id="error" class="err" role="alert"></p>
     <p id="success" class="success" role="status"></p>
     <div class="actions">
       <a class="btn" href="/stitching/job-order-issue-status">Cancel</a>
-      <button class="btn pri" type="submit">Save &amp; Export PDF</button>
+      <button class="btn pri" type="submit">Issue job order</button>
     </div>
   </form>
   <p class="footer">Vouchers and issue status are saved in this browser's local storage.</p>
@@ -97,20 +108,24 @@
     $("weight").value=Number(order.weightKg||0).toLocaleString("en-IN",{maximumFractionDigits:2});
     $("piece_calc_section").classList.toggle("hide",!meters);
     $("tag_layer_num").textContent=meters?"5":"3";
+    $("components_layer_num").textContent=meters?"6":"4";
     form.classList.remove("hide");updateEstimate();
   }
-  function renderMeterEntries(){
-    var body=$("meter_entries");body.innerHTML="";
-    if(!meterEntries.length){var row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=2;cell.className="hint";cell.style.padding="10px";cell.textContent="No meter entries added yet.";row.appendChild(cell);body.appendChild(row)}
-    meterEntries.forEach(function(entry){var row=document.createElement("tr"),date=document.createElement("td"),meters=document.createElement("td");date.style.cssText="padding:9px;border-bottom:1px solid var(--line)";meters.style.cssText="padding:9px;text-align:right;border-bottom:1px solid var(--line)";date.textContent=new Date(entry.date).toLocaleDateString("en-IN");meters.textContent=entry.meters.toLocaleString("en-IN",{maximumFractionDigits:2});row.appendChild(date);row.appendChild(meters);body.appendChild(row)});
-    $("meter_total").textContent=meterEntries.reduce(function(total,entry){return total+entry.meters},0).toLocaleString("en-IN",{maximumFractionDigits:2})+" meters";
+  function totalMeters(){return meterEntries.reduce(function(total,entry){return total+entry.meters},0)}
+  function renderMeterEntries(focusInput){
+    var body=$("meter_entries");body.replaceChildren();
+    meterEntries.forEach(function(entry){var row=document.createElement("tr"),meters=document.createElement("td"),date=document.createElement("td");meters.style.cssText="padding:7px 9px;border-bottom:1px solid var(--line)";date.style.cssText="padding:7px 9px;border-bottom:1px solid var(--line)";var meterInput=document.createElement("input");meterInput.type="number";meterInput.value=entry.meters;meterInput.readOnly=true;meterInput.setAttribute("aria-label","Meters entered");var dateInput=document.createElement("input");dateInput.type="date";dateInput.value=entry.date;dateInput.readOnly=true;dateInput.setAttribute("aria-label","Entry date");meters.appendChild(meterInput);date.appendChild(dateInput);row.appendChild(meters);row.appendChild(date);body.appendChild(row)});
+    var row=document.createElement("tr"),metersCell=document.createElement("td"),dateCell=document.createElement("td"),meterInput=document.createElement("input"),dateInput=document.createElement("input");metersCell.style.cssText="padding:7px 9px;border-bottom:1px solid var(--line)";dateCell.style.cssText="padding:7px 9px;border-bottom:1px solid var(--line)";meterInput.type="number";meterInput.min="0.01";meterInput.step="0.01";meterInput.max=Math.max(0,Number(activeOrder.itemCount||0)-totalMeters()).toFixed(2);meterInput.placeholder="Enter meters";meterInput.setAttribute("aria-label","Meters for new entry");dateInput.type="date";dateInput.value=new Date().toISOString().slice(0,10);dateInput.setAttribute("aria-label","Date for new entry");metersCell.appendChild(meterInput);dateCell.appendChild(dateInput);row.appendChild(metersCell);row.appendChild(dateCell);body.appendChild(row);
+    meterInput.addEventListener("keydown",function(event){if(event.key!=="Enter")return;event.preventDefault();var value=Number(meterInput.value),remaining=Number(activeOrder.itemCount||0)-totalMeters();if(!(value>0)||!Number.isFinite(value)){meterInput.focus();return}if(value>remaining+0.000001){$("error").textContent="Meters entered cannot exceed the remaining expected amount of "+remaining.toLocaleString("en-IN",{maximumFractionDigits:2})+" meters.";$("error").style.display="block";meterInput.focus();return}$("error").style.display="none";meterEntries.push({date:dateInput.value||new Date().toISOString().slice(0,10),meters:value});renderMeterEntries(true)});
+    $("meter_total").textContent=totalMeters().toLocaleString("en-IN",{maximumFractionDigits:2})+" meters";updateEstimate();if(focusInput)body.querySelector('input[type="number"]:not([readonly])').focus();
   }
   function updateEstimate(){
     if(!activeOrder||activeOrder.quantityUnit!=="meters")return;
-    var consumption=Number($("consumption_value").value);
-    if(!(consumption>0)){$("piece_estimate").textContent="Estimated pieces: enter a consumption value";return}
-    var estimate=Number(activeOrder.itemCount||0)/consumption;
-    $("piece_estimate").textContent="Estimated pieces: "+estimate.toLocaleString("en-IN",{maximumFractionDigits:2})+" pieces";
+    var consumption=Number($("consumption_value").value),entered=totalMeters();
+    $("piece_calculation").innerHTML="1. Total entered meters = <strong>"+entered.toLocaleString("en-IN",{maximumFractionDigits:2})+" meters</strong><br>2. "+entered.toLocaleString("en-IN",{maximumFractionDigits:2})+" ÷ "+(consumption>0?consumption.toLocaleString("en-IN",{maximumFractionDigits:2}):"consumption value")+" = estimated pieces";
+    if(!(consumption>0)){$("piece_estimate").textContent="Enter a consumption value to see the estimate.";return}
+    var estimate=entered/consumption;
+    $("piece_estimate").textContent=entered.toLocaleString("en-IN",{maximumFractionDigits:2})+" ÷ "+consumption.toLocaleString("en-IN",{maximumFractionDigits:2})+" = "+estimate.toLocaleString("en-IN",{maximumFractionDigits:2})+" pieces";
   }
   function fillVoucher(orderNumber){
     var order=readOrders().find(function(item){return String(item.jobOrderNumber)===String(orderNumber)});
@@ -128,7 +143,6 @@
     }else{$("error").textContent="No saved job orders were found in this browser. Create a job order first.";$("error").style.display="block"}
   }
   $("consumption_value").addEventListener("input",updateEstimate);
-  $("add_meter").addEventListener("click",function(){var answer=window.prompt("Enter meters:");if(answer===null)return;var value=Number(answer);if(!(value>0)||!Number.isFinite(value)){$("error").textContent="Enter a meter value greater than zero.";$("error").style.display="block";return}$("error").style.display="none";meterEntries.push({date:new Date().toISOString(),meters:value});renderMeterEntries()});
   function makePdf(voucher){
     if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("PDF library unavailable");
     var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),blue=[23,58,138],navy=[22,43,108],y=18;
@@ -137,26 +151,28 @@
     y+=5;doc.setDrawColor(blue[0],blue[1],blue[2]);doc.setLineWidth(.6);doc.line(14,y,196,y);y+=8;
     function section(title,rows){
       doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(blue[0],blue[1],blue[2]);doc.text(title.toUpperCase(),14,y);y+=3;
-      rows.forEach(function(row,index){var height=8;if(index%2===0){doc.setFillColor(247,249,255);doc.rect(14,y,182,height,"F")}doc.setDrawColor(220,228,248);doc.rect(14,y,182,height);doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(91,107,138);doc.text(row[0],17,y+5.2);doc.setFont("helvetica",index===rows.length-1?"bold":"normal");doc.setFontSize(9);doc.setTextColor(23,58,138);doc.text(String(row[1]||"-"),75,y+5.2);y+=height});
+      rows.forEach(function(row,index){doc.setFont("helvetica","normal");doc.setFontSize(9);var lines=doc.splitTextToSize(String(row[1]||"-"),116),height=Math.max(8,lines.length*4+4);if(index%2===0){doc.setFillColor(247,249,255);doc.rect(14,y,182,height,"F")}doc.setDrawColor(220,228,248);doc.rect(14,y,182,height);doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(91,107,138);doc.text(row[0],17,y+5.2);doc.setFont("helvetica",index===rows.length-1?"bold":"normal");doc.setFontSize(9);doc.setTextColor(23,58,138);doc.text(lines,75,y+5.2);y+=height});
       y+=7;
     }
     section("Voucher details",[["Voucher number",voucher.voucherNumber],["Issued at",new Date(voucher.issuedAt).toLocaleString("en-IN")]]);
     section("Job order and vendor",[["Job order number",voucher.jobOrderNumber],["Vendor name",voucher.vendorName],["Phone number",voucher.phone]]);
     section("Article issued",[["PI number",voucher.piNumber],["Article",voucher.articleNumber],["Color",voucher.color],["Size",voucher.size],["Quantity",voucher.quantity+" "+voucher.quantityUnit],["Weight",""+voucher.weightKg+" kg"]]);
-    if(voucher.quantityUnit==="meters")section("Expected meters",[["Expected meters",Number(voucher.quantity).toLocaleString("en-IN")+" meters"]].concat(voucher.meterEntries.map(function(entry,index){return ["Entry "+(index+1)+" — "+new Date(entry.date).toLocaleDateString("en-IN"),entry.meters.toLocaleString("en-IN")+" meters"]})).concat([["Total meters",Number(voucher.meterEntries.reduce(function(total,entry){return total+entry.meters},0)).toLocaleString("en-IN")+" meters"]]));
-    if(voucher.quantityUnit==="meters")section("Systematic piece calculation",[["Consumption value",String(voucher.consumptionValue)],["Estimated pieces",Number(voucher.estimatedPieces||0).toLocaleString("en-IN")]]);
+    if(voucher.quantityUnit==="meters")section("Expected meters",[["Expected meters",Number(voucher.quantity).toLocaleString("en-IN")+" meters"]].concat(voucher.meterEntries.map(function(entry,index){return ["Entry "+(index+1)+" — "+new Date(entry.date+"T00:00:00").toLocaleDateString("en-IN"),entry.meters.toLocaleString("en-IN")+" meters"]})).concat([["Total meters entered",Number(voucher.meterTotal||0).toLocaleString("en-IN")+" meters"]]));
+    if(voucher.quantityUnit==="meters")section("Systematic piece calculation",[["Calculation","Meters entered ÷ consumption value"],["Meters entered",Number(voucher.meterTotal||0).toLocaleString("en-IN")],["Consumption value",String(voucher.consumptionValue)],["Estimated pieces",Number(voucher.estimatedPieces||0).toLocaleString("en-IN")]]);
     section("Wash care",[["Wash care 1",voucher.washTag1],["Wash care 2",voucher.washTag2||"Not provided"]]);
+    if(voucher.additionalComponents)section("Additional components",[["Details",voucher.additionalComponents]]);
     doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(100);doc.text("Authorized signature",155,280,{align:"center"});doc.line(132,276,182,276);
     doc.save("Stitching-Piece-Issued-"+voucher.voucherNumber+".pdf");
   }
   form.addEventListener("submit",function(event){
     event.preventDefault();$("error").style.display="none";$("success").style.display="none";
     if(!activeOrder)return;
+    if(activeOrder.quantityUnit==="meters"&&!(totalMeters()>0)){$("error").textContent="Enter at least one meter amount in the table.";$("error").style.display="block";return}
     if(activeOrder.quantityUnit==="meters"&&!(Number($("consumption_value").value)>0)){$("error").textContent="Enter a consumption value greater than zero.";$("error").style.display="block";return}
     if(!$("wash_tag_1").value.trim()){$("error").textContent="Enter Wash care 1 before saving the voucher.";$("error").style.display="block";return}
     var issuedAt=new Date().toISOString(),stamp=Date.now(),voucherNumber="SV-"+new Date().getFullYear()+"-"+String(stamp).slice(-6);
     var consumptionValue=activeOrder.quantityUnit==="meters"?Number($("consumption_value").value):null;
-    var voucher={voucherNumber:voucherNumber,jobOrderNumber:activeOrder.jobOrderNumber,issuedAt:issuedAt,vendorName:activeOrder.unitName||"",phone:activeOrder.phone||"",piNumber:activeOrder.piNumber||"",articleNumber:activeOrder.articleNumber||"",color:activeOrder.color||"",size:activeOrder.size||"",quantity:Number(activeOrder.itemCount||0),quantityUnit:activeOrder.quantityUnit==="meters"?"meters":"pieces",meterEntries:meterEntries.map(function(entry){return {date:entry.date,meters:entry.meters}}),weightKg:Number(activeOrder.weightKg||0),consumptionValue:consumptionValue,estimatedPieces:consumptionValue?Number(activeOrder.itemCount||0)/consumptionValue:null,washTag1:$("wash_tag_1").value.trim(),washTag2:$("wash_tag_2").value.trim()};
+    var voucher={voucherNumber:voucherNumber,jobOrderNumber:activeOrder.jobOrderNumber,issuedAt:issuedAt,vendorName:activeOrder.unitName||"",phone:activeOrder.phone||"",piNumber:activeOrder.piNumber||"",articleNumber:activeOrder.articleNumber||"",color:activeOrder.color||"",size:activeOrder.size||"",quantity:Number(activeOrder.itemCount||0),quantityUnit:activeOrder.quantityUnit==="meters"?"meters":"pieces",meterEntries:meterEntries.map(function(entry){return {date:entry.date,meters:entry.meters}}),meterTotal:totalMeters(),weightKg:Number(activeOrder.weightKg||0),consumptionValue:consumptionValue,estimatedPieces:consumptionValue?totalMeters()/consumptionValue:null,washTag1:$("wash_tag_1").value.trim(),washTag2:$("wash_tag_2").value.trim(),additionalComponents:$("additional_components").value.trim()};
     try{
       var vouchers=JSON.parse(localStorage.getItem(VOUCHERS_KEY)||"[]");if(!Array.isArray(vouchers))vouchers=[];
       vouchers=vouchers.filter(function(item){return item.voucherNumber!==voucherNumber});localStorage.setItem(VOUCHERS_KEY,JSON.stringify([voucher].concat(vouchers)));

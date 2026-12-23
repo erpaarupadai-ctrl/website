@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   FilePlus2,
   FileText,
   LayoutDashboard,
   PackageCheck,
-  PanelLeftClose,
-  PanelLeftOpen,
   Scissors,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -89,7 +89,6 @@ const SECTIONS: {
   { id: "overview", label: "Overview", description: "Orders and activity", icon: LayoutDashboard },
   { id: "job-order", label: "Create job order", description: "Send work to a unit", icon: FilePlus2 },
   { id: "delivery", label: "Stitching delivery", description: "Review and issue work", icon: ClipboardList },
-  { id: "voucher", label: "Piece issued voucher", description: "Record pieces issued", icon: PackageCheck },
 ];
 
 function StitchingPage() {
@@ -109,16 +108,15 @@ function StitchingPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <header className="flex h-[68px] items-center gap-3 border-b border-[#DCE5FF] px-4 sm:px-7">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173A8A] text-sm font-bold text-white">AE</div>
-        <h1 className="text-xl font-semibold tracking-wide text-[#173A8A]">Aarupadai Exports</h1>
-      </header>
-
-      <div className="grid min-h-[calc(100vh-68px)] transition-[grid-template-columns]" style={{ gridTemplateColumns: `${collapsed ? 68 : 250}px minmax(0, 1fr)` }}>
+      <div className="relative grid min-h-screen transition-[grid-template-columns]" style={{ gridTemplateColumns: `${collapsed ? 68 : 250}px minmax(0, 1fr)` }}>
         <aside className="border-r border-[#DCE5FF] bg-white p-3">
-          <button type="button" aria-label={collapsed ? "Expand section menu" : "Shrink section menu"} title={collapsed ? "Expand menu" : "Shrink menu"} onClick={() => setCollapsed((value) => !value)} className="mb-3 flex h-10 w-full items-center justify-center rounded-lg text-[#173A8A] hover:bg-[#F1F5FF]">
-            {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
-          </button>
+          <div className={`mb-3 flex items-center gap-2 ${collapsed ? "h-[88px] flex-col justify-center" : "h-[68px] px-2"}`}>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#173A8A] text-sm font-bold text-white">AE</div>
+            {!collapsed && <h1 className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-normal text-[#173A8A]">Aarupadai Exports</h1>}
+            <button type="button" aria-label={collapsed ? "Expand section menu" : "Shrink section menu"} title={collapsed ? "Expand menu" : "Shrink menu"} onClick={() => setCollapsed((value) => !value)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#405579] hover:bg-[#F1F5FF] hover:text-[#173A8A]">
+              {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+            </button>
+          </div>
           <nav aria-label="Stitching sections" className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
             {SECTIONS.map((item) => {
               const Icon = item.icon;
@@ -149,7 +147,7 @@ function StitchingPage() {
           </nav>
         </aside>
 
-        <section className="min-w-0 px-4 py-5 sm:px-7">
+        <section className="min-w-0 overflow-x-hidden">
           {section === "overview" ? (
             <Overview orders={orders} issuedCount={issuedCount} onOpen={openSection} />
           ) : (
@@ -158,7 +156,7 @@ function StitchingPage() {
                 key={`${section}-${jobOrder}`}
                 title={`Stitching ${activeSection.label}`}
                 src={sectionSrc(section, jobOrder)}
-                className="block h-[min(82vh,1000px)] min-h-[620px] w-full border-0 bg-white"
+                className="block h-screen min-h-screen w-full border-0 bg-white"
               />
             </div>
           )}
@@ -187,19 +185,24 @@ function Overview({
   onOpen: (section: StitchingSection) => void;
 }) {
   const stats = [
-    { label: "Open job orders", value: String(MOCK_ORDERS.length), icon: FileText, tone: "text-[#B8C8FF]" },
-    { label: "Work issued", value: String(issuedCount), icon: PackageCheck, tone: "text-[#A9BFFF]" },
-    { label: "Awaiting issue", value: String(MOCK_ORDERS.length - issuedCount), icon: ClipboardList, tone: "text-[#DCE6FF]" },
+    { label: "Open job orders", value: String(MOCK_ORDERS.length), icon: FileText },
+    { label: "Work issued", value: String(issuedCount), icon: PackageCheck },
+    { label: "Awaiting issue", value: String(MOCK_ORDERS.length - issuedCount), icon: ClipboardList },
   ];
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-3">
-        {stats.map(({ label, value, icon: Icon, tone }) => (
-          <Card key={label} className="glass border-[#DCE5FF]">
-            <CardContent className="flex items-center justify-between p-4">
-              <div><p className="text-sm text-[#5B6B8A]">{label}</p><p className="mt-1 text-2xl font-semibold text-[#173A8A]">{value}</p></div>
-              <Icon className={`h-5 w-5 ${tone}`} />
+    <div className="mx-auto w-full max-w-[1500px] space-y-6 p-5 sm:p-8">
+      <header className="mb-1">
+        <p className="text-sm font-medium text-[#5B6B8A]">Stitching</p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[#173A8A]">Overview</h2>
+        <p className="mt-1 text-sm text-[#5B6B8A]">Track job orders and get to your next task.</p>
+      </header>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {stats.map(({ label, value, icon: Icon }) => (
+          <Card key={label} className="rounded-2xl border-[#DCE5FF] bg-white shadow-sm">
+            <CardContent className="flex items-center justify-between p-5">
+              <div><p className="text-sm font-medium text-[#5B6B8A]">{label}</p><p className="mt-2 text-3xl font-semibold leading-none text-[#173A8A]">{value}</p></div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F1F5FF]"><Icon className="h-5 w-5 text-[#3459A6]" /></div>
             </CardContent>
           </Card>
         ))}
@@ -208,7 +211,7 @@ function Overview({
       <Card className="glass border-[#DCE5FF]">
         <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#A9BFFF]">Start a workflow</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#526DAA]">Quick actions</p>
             <h2 className="mt-1 text-lg font-medium text-[#173A8A]">What would you like to do?</h2>
             <p className="mt-1 text-sm text-[#5B6B8A]">Each section keeps the existing stitching form and workflow.</p>
           </div>
@@ -223,7 +226,7 @@ function Overview({
         <CardContent className="p-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE5FF] px-5 py-4">
             <div><h2 className="font-medium text-[#173A8A]">Sample job orders</h2><p className="mt-1 text-xs text-[#5B6B8A]">Mock data for preview · not saved to your account</p></div>
-            <Button variant="ghost" className="text-[#B8C8FF] hover:bg-[#F4F7FF] hover:text-[#173A8A]" onClick={() => onOpen("delivery")}>
+            <Button variant="ghost" className="text-[#3459A6] hover:bg-[#F4F7FF] hover:text-[#173A8A]" onClick={() => onOpen("delivery")}>
               Open delivery <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
@@ -235,7 +238,7 @@ function Overview({
               <tbody>
                 {MOCK_ORDERS.map((order) => (
                   <tr key={order.jobOrderNumber} className="border-b border-[#E8EDFA] last:border-0">
-                    <td className="px-5 py-3 font-medium text-[#B8C8FF]">{order.jobOrderNumber}</td>
+                    <td className="px-5 py-3 font-medium text-[#3459A6]">{order.jobOrderNumber}</td>
                     <td className="px-4 py-3"><span className="block text-[#173A8A]">{order.unitName}</span><span className="text-xs text-[#5B6B8A]">{order.articleNumber} · {order.articleName}</span></td>
                     <td className="px-4 py-3 text-[#405579]">{order.purchaseOrderNumber}</td>
                     <td className="px-4 py-3 text-right text-[#405579]">{order.itemCount} {order.quantityUnit}</td>
@@ -265,19 +268,13 @@ function Overview({
         </Card>
       )}
 
-      <Card className="glass border-[#DCE5FF]">
-        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div><p className="font-medium text-[#173A8A]">Piece issue vouchers</p><p className="mt-1 text-sm text-[#173A8A]/50">Open the voucher section to choose an order or continue from a delivery issue.</p></div>
-          <Button variant="outline" className="border-[#DCE5FF] bg-[#F4F7FF] text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("voucher")}><PackageCheck className="h-4 w-4" /> Open vouchers</Button>
-        </CardContent>
-      </Card>
     </div>
   );
 }
 
 function StatusPill({ issued }: { issued: boolean }) {
   return (
-    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${issued ? "bg-[#173A8A]/25 text-[#A9BFFF]" : "bg-[#173A8A]/25 text-[#DCE6FF]"}`}>
+    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${issued ? "bg-[#EAF6EF] text-[#287344]" : "bg-[#FFF4DB] text-[#805A00]"}`}>
       {issued ? "Issued" : "Awaiting issue"}
     </span>
   );
