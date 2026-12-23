@@ -14,19 +14,19 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatINR, formatDateTimeIST } from "@/lib/format";
+import { formatINR } from "@/lib/format";
 import {
   formatJobOrderAmount,
   readStitchingJobOrders,
   type StitchingJobOrder,
 } from "@/features/stitching/job-orders";
 
-type StitchingSection = "overview" | "job-order" | "delivery" | "voucher";
+type StitchingSection = "overview" | "job-order" | "delivery" | "received" | "voucher";
 
 export const Route = createFileRoute("/stitching/")({
   validateSearch: (search: Record<string, unknown>) => ({
     section:
-      search["section"] === "job-order" || search["section"] === "delivery" || search["section"] === "voucher"
+      search["section"] === "job-order" || search["section"] === "delivery" || search["section"] === "received" || search["section"] === "voucher"
         ? search["section"]
         : "overview",
     jobOrder: typeof search["jobOrder"] === "string" ? search["jobOrder"] : "",
@@ -34,51 +34,6 @@ export const Route = createFileRoute("/stitching/")({
   head: () => ({ meta: [{ title: "Stitching | Aarupadai Exports" }] }),
   component: StitchingPage,
 });
-
-const MOCK_ORDERS = [
-  {
-    jobOrderNumber: "DEMO-JO-0001",
-    purchaseOrderNumber: "DEMO-PO-1001",
-    unitName: "Demo Stitching Unit",
-    articleNumber: "ART-501",
-    articleName: "Demo Cotton Shirt",
-    itemCount: 120,
-    quantityUnit: "pieces",
-    issueStatus: "not_issued",
-    createdAt: "2026-12-20T09:20:00+05:30",
-    ratePerPiece: 2,
-    bill: "without_gst",
-    gstPercent: 5,
-  },
-  {
-    jobOrderNumber: "DEMO-JO-0002",
-    purchaseOrderNumber: "DEMO-PO-1001",
-    unitName: "Demo Stitching Unit",
-    articleNumber: "ART-501",
-    articleName: "Demo Cotton Shirt",
-    itemCount: 80,
-    quantityUnit: "meters",
-    issueStatus: "not_issued",
-    createdAt: "2026-12-19T14:10:00+05:30",
-    ratePerPiece: 4,
-    bill: "without_gst",
-    gstPercent: 5,
-  },
-  {
-    jobOrderNumber: "DEMO-JO-0003",
-    purchaseOrderNumber: "DEMO-PO-1002",
-    unitName: "Demo Stitching Unit",
-    articleNumber: "ART-502",
-    articleName: "Demo Black Trousers",
-    itemCount: 210,
-    quantityUnit: "pieces",
-    issueStatus: "not_issued",
-    createdAt: "2026-12-18T11:45:00+05:30",
-    ratePerPiece: 3,
-    bill: "with_gst",
-    gstPercent: 5,
-  },
-];
 
 const SECTIONS: {
   id: StitchingSection;
@@ -88,7 +43,8 @@ const SECTIONS: {
 }[] = [
   { id: "overview", label: "Overview", description: "Orders and activity", icon: LayoutDashboard },
   { id: "job-order", label: "Create job order", description: "Send work to a unit", icon: FilePlus2 },
-  { id: "delivery", label: "Stitching delivery", description: "Review and issue work", icon: ClipboardList },
+  { id: "delivery", label: "Stitching Issued", description: "Record work issued", icon: ClipboardList },
+  { id: "received", label: "Stitching Received", description: "Record work delivered", icon: PackageCheck },
 ];
 
 function StitchingPage() {
@@ -97,14 +53,16 @@ function StitchingPage() {
   const { section, jobOrder } = Route.useSearch();
   const navigate = Route.useNavigate();
 
-  useEffect(() => setOrders(readStitchingJobOrders()), []);
+  useEffect(() => {
+    void readStitchingJobOrders().then(setOrders).catch((error: unknown) => console.error(error));
+  }, []);
 
   const openSection = (next: StitchingSection) => {
     void navigate({ search: { section: next, jobOrder: next === "voucher" ? jobOrder : "" } });
   };
 
   const activeSection = SECTIONS.find((item) => item.id === section) ?? SECTIONS[0];
-  const issuedCount = MOCK_ORDERS.filter((order) => order.issueStatus === "issued").length;
+  const issuedCount = orders.filter((order) => order.issueStatus === "issued").length;
 
   return (
     <div className="min-h-screen bg-white">
@@ -168,7 +126,12 @@ function StitchingPage() {
 
 function sectionSrc(section: string, jobOrder: string) {
   if (section === "job-order") return "/aarupadai/stitching-job-order.html";
-  if (section === "delivery") return "/aarupadai/stitching-job-order-issue-status.html";
+  if (section === "delivery") return "/aarupadai/stitching-job-order-issue-status.html?mode=issued";
+  if (section === "received") {
+    return jobOrder
+      ? `/aarupadai/stitching-job-order-received.html?jobOrder=${encodeURIComponent(jobOrder)}`
+      : "/aarupadai/stitching-job-order-issue-status.html?mode=received";
+  }
   if (section === "voucher") {
     return `/aarupadai/stitching-piece-issued-voucher.html${jobOrder ? `?jobOrder=${encodeURIComponent(jobOrder)}` : ""}`;
   }
@@ -185,9 +148,9 @@ function Overview({
   onOpen: (section: StitchingSection) => void;
 }) {
   const stats = [
-    { label: "Open job orders", value: String(MOCK_ORDERS.length), icon: FileText },
+    { label: "Open job orders", value: String(orders.length), icon: FileText },
     { label: "Work issued", value: String(issuedCount), icon: PackageCheck },
-    { label: "Awaiting issue", value: String(MOCK_ORDERS.length - issuedCount), icon: ClipboardList },
+    { label: "Awaiting issue", value: String(orders.length - issuedCount), icon: ClipboardList },
   ];
 
   return (
@@ -217,7 +180,8 @@ function Overview({
           </div>
           <div className="flex flex-wrap gap-2">
             <Button className="bg-[#173A8A] hover:bg-[#102A70]" onClick={() => onOpen("job-order")}><Scissors className="h-4 w-4" /> New job order</Button>
-            <Button variant="outline" className="border-[#DCE5FF] bg-[#F4F7FF] text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("delivery")}><ClipboardList className="h-4 w-4" /> Stitching delivery</Button>
+            <Button variant="outline" className="border-[#DCE5FF] bg-[#F4F7FF] text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("delivery")}><ClipboardList className="h-4 w-4" /> Stitching Issued</Button>
+            <Button variant="outline" className="border-[#DCE5FF] bg-[#F4F7FF] text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("received")}><PackageCheck className="h-4 w-4" /> Stitching Received</Button>
           </div>
         </CardContent>
       </Card>
@@ -225,7 +189,7 @@ function Overview({
       <Card className="glass border-[#DCE5FF]">
         <CardContent className="p-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE5FF] px-5 py-4">
-            <div><h2 className="font-medium text-[#173A8A]">Sample job orders</h2><p className="mt-1 text-xs text-[#5B6B8A]">Mock data for preview · not saved to your account</p></div>
+            <div><h2 className="font-medium text-[#173A8A]">Job orders</h2><p className="mt-1 text-xs text-[#5B6B8A]">Job orders saved in the Stitching database</p></div>
             <Button variant="ghost" className="text-[#3459A6] hover:bg-[#F4F7FF] hover:text-[#173A8A]" onClick={() => onOpen("delivery")}>
               Open delivery <ArrowRight className="h-4 w-4" />
             </Button>
@@ -236,7 +200,7 @@ function Overview({
                 <tr className="border-b border-[#E8EDFA]"><th className="px-5 py-3 font-medium">Job order</th><th className="px-4 py-3 font-medium">Unit / article</th><th className="px-4 py-3 font-medium">PO</th><th className="px-4 py-3 text-right font-medium">Quantity</th><th className="px-4 py-3 text-right font-medium">Amount</th><th className="px-5 py-3 font-medium">Status</th></tr>
               </thead>
               <tbody>
-                {MOCK_ORDERS.map((order) => (
+                {orders.map((order) => (
                   <tr key={order.jobOrderNumber} className="border-b border-[#E8EDFA] last:border-0">
                     <td className="px-5 py-3 font-medium text-[#3459A6]">{order.jobOrderNumber}</td>
                     <td className="px-4 py-3"><span className="block text-[#173A8A]">{order.unitName}</span><span className="text-xs text-[#5B6B8A]">{order.articleNumber} · {order.articleName}</span></td>
@@ -251,22 +215,6 @@ function Overview({
           </div>
         </CardContent>
       </Card>
-
-      {orders.length > 0 && (
-        <Card className="glass border-[#DCE5FF]">
-          <CardContent className="p-0">
-            <div className="border-b border-[#DCE5FF] px-5 py-4"><h2 className="font-medium text-[#173A8A]">Saved on this device</h2><p className="mt-1 text-xs text-[#5B6B8A]">Orders created with the existing job order form</p></div>
-            <div className="divide-y divide-white/5">
-              {orders.map((order) => (
-                <div key={order.jobOrderNumber} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div><p className="font-medium text-[#B8C8FF]">{order.jobOrderNumber}</p><p className="mt-1 text-sm text-[#173A8A]">{order.unitName} · {order.articleName}</p><p className="mt-1 text-xs text-[#5B6B8A]">{order.purchaseOrderNumber} · {formatDateTimeIST(order.createdAt)}</p></div>
-                  <div className="flex items-center justify-between gap-4 sm:justify-end"><div className="text-right"><p className="text-sm font-medium text-[#173A8A]">{formatINR(formatJobOrderAmount(order))}</p><p className="text-xs text-[#5B6B8A]">{order.itemCount} {order.quantityUnit}</p></div><Button size="sm" variant="outline" className="border-[#DCE5FF] bg-[#F4F7FF] text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("delivery")}>Open delivery <ArrowRight className="h-3.5 w-3.5" /></Button></div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
     </div>
   );

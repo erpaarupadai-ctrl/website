@@ -41,15 +41,14 @@
         <div><label for="color">Color</label><input id="color" readonly></div>
         <div><label for="size">Size</label><input id="size" readonly></div>
         <div><label for="quantity">Job order quantity total</label><input id="quantity" readonly></div>
-        <div><label for="weight">Weight (kg)</label><input id="weight" readonly></div>
       </div>
     </section>
-    <section id="expected_meters_section" class="card hide">
-      <h2 class="sec"><span class="num">3</span> Expected meters</h2>
+    <section id="expected_meters_section" class="card">
+      <h2 class="sec"><span class="num">3</span> Weight and meters received</h2>
       <div class="grid">
-        <div><label for="expected_meters">Expected meters</label><input id="expected_meters" readonly></div>
-        <div class="wide">
-          <table style="width:100%;border-collapse:collapse;margin-top:4px" aria-label="Meter entries"><thead><tr><th style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Meters</th><th style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Date</th></tr></thead><tbody id="meter_entries"></tbody><tfoot><tr><th style="text-align:left;padding:9px;border-top:1px solid var(--line)">Total meters</th><th id="meter_total" style="text-align:right;padding:9px;border-top:1px solid var(--line)">0 meters</th></tr></tfoot></table>
+        <div><label for="weight">Weight (kg)</label><input id="weight" readonly></div>
+        <div id="meter_receipt_wrap" class="wide hide">
+          <table style="width:100%;border-collapse:collapse;margin-top:4px" aria-label="Meter entries"><thead><tr><th style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Meters</th><th style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Date</th></tr></thead><tbody id="meter_entries"></tbody><tfoot><tr><th style="text-align:left;padding:9px;border-top:1px solid var(--line)">Balance meters to receive</th><th id="meter_balance" style="text-align:right;padding:9px;border-top:1px solid var(--line)">0 meters</th></tr></tfoot></table>
         </div>
       </div>
     </section>
@@ -83,13 +82,13 @@
   </form>
   <p class="footer">Vouchers and issue status are saved in this browser's local storage.</p>
 </main>
+<script src="/aarupadai/stitching-db.js"></script>
 <script>
-(function(){
-  var ORDERS_KEY="ae_stitching_job_orders_v1",VOUCHERS_KEY="ae_stitching_piece_issued_vouchers_v1";
+(async function(){
   var $=function(id){return document.getElementById(id)};
-  var query=new URLSearchParams(location.search),requestedJob=query.get("jobOrder"),activeOrder=null,meterEntries=[];
+  var query=new URLSearchParams(location.search),requestedJob=query.get("jobOrder"),activeOrder=null,meterEntries=[],dbOrders=[];
   var form=$("voucher_form"),pickerCard=$("picker_card"),picker=$("job_picker");
-  function readOrders(){try{var v=JSON.parse(localStorage.getItem(ORDERS_KEY)||"[]");return Array.isArray(v)?v:[]}catch(err){return []}}
+  function readOrders(){return dbOrders}
   function fill(order){
     activeOrder=order;
     $("job_number").value=order.jobOrderNumber||"";
@@ -102,8 +101,7 @@
     var meters=order.quantityUnit==="meters";
     $("quantity").value=Number(order.itemCount||0).toLocaleString("en-IN")+" "+(meters?"meters":"pieces");
     meterEntries=[];
-    $("expected_meters_section").classList.toggle("hide",!meters);
-    $("expected_meters").value=meters?Number(order.itemCount||0).toLocaleString("en-IN",{maximumFractionDigits:2})+" meters":"";
+    $("meter_receipt_wrap").classList.toggle("hide",!meters);
     renderMeterEntries();
     $("weight").value=Number(order.weightKg||0).toLocaleString("en-IN",{maximumFractionDigits:2});
     $("piece_calc_section").classList.toggle("hide",!meters);
@@ -117,7 +115,7 @@
     meterEntries.forEach(function(entry){var row=document.createElement("tr"),meters=document.createElement("td"),date=document.createElement("td");meters.style.cssText="padding:7px 9px;border-bottom:1px solid var(--line)";date.style.cssText="padding:7px 9px;border-bottom:1px solid var(--line)";var meterInput=document.createElement("input");meterInput.type="number";meterInput.value=entry.meters;meterInput.readOnly=true;meterInput.setAttribute("aria-label","Meters entered");var dateInput=document.createElement("input");dateInput.type="date";dateInput.value=entry.date;dateInput.readOnly=true;dateInput.setAttribute("aria-label","Entry date");meters.appendChild(meterInput);date.appendChild(dateInput);row.appendChild(meters);row.appendChild(date);body.appendChild(row)});
     var row=document.createElement("tr"),metersCell=document.createElement("td"),dateCell=document.createElement("td"),meterInput=document.createElement("input"),dateInput=document.createElement("input");metersCell.style.cssText="padding:7px 9px;border-bottom:1px solid var(--line)";dateCell.style.cssText="padding:7px 9px;border-bottom:1px solid var(--line)";meterInput.type="number";meterInput.min="0.01";meterInput.step="0.01";meterInput.max=Math.max(0,Number(activeOrder.itemCount||0)-totalMeters()).toFixed(2);meterInput.placeholder="Enter meters";meterInput.setAttribute("aria-label","Meters for new entry");dateInput.type="date";dateInput.value=new Date().toISOString().slice(0,10);dateInput.setAttribute("aria-label","Date for new entry");metersCell.appendChild(meterInput);dateCell.appendChild(dateInput);row.appendChild(metersCell);row.appendChild(dateCell);body.appendChild(row);
     meterInput.addEventListener("keydown",function(event){if(event.key!=="Enter")return;event.preventDefault();var value=Number(meterInput.value),remaining=Number(activeOrder.itemCount||0)-totalMeters();if(!(value>0)||!Number.isFinite(value)){meterInput.focus();return}if(value>remaining+0.000001){$("error").textContent="Meters entered cannot exceed the remaining expected amount of "+remaining.toLocaleString("en-IN",{maximumFractionDigits:2})+" meters.";$("error").style.display="block";meterInput.focus();return}$("error").style.display="none";meterEntries.push({date:dateInput.value||new Date().toISOString().slice(0,10),meters:value});renderMeterEntries(true)});
-    $("meter_total").textContent=totalMeters().toLocaleString("en-IN",{maximumFractionDigits:2})+" meters";updateEstimate();if(focusInput)body.querySelector('input[type="number"]:not([readonly])').focus();
+    $("meter_balance").textContent=Math.max(0,Number(activeOrder.itemCount||0)-totalMeters()).toLocaleString("en-IN",{maximumFractionDigits:2})+" meters";updateEstimate();if(focusInput)body.querySelector('input[type="number"]:not([readonly])').focus();
   }
   function updateEstimate(){
     if(!activeOrder||activeOrder.quantityUnit!=="meters")return;
@@ -132,15 +130,16 @@
     if(order){pickerCard.classList.add("hide");fill(order);return true}
     return false;
   }
+  try{await window.StitchingDB.ready;dbOrders=await window.StitchingDB.listOrders()}catch(err){$("error").textContent=err.message||"Could not load job orders from the database.";$("error").style.display="block";return}
   if(requestedJob){
-    if(!fillVoucher(requestedJob)){$("error").textContent="The selected job order was not found in this browser's local storage.";$("error").style.display="block"}
+    if(!fillVoucher(requestedJob)){$("error").textContent="The selected job order was not found in the database.";$("error").style.display="block"}
   }else{
     var orders=readOrders();
     if(orders.length){
       orders.forEach(function(order){var option=document.createElement("option");option.value=order.jobOrderNumber;option.textContent=order.jobOrderNumber+" - "+(order.unitName||"Stitching unit")+" - "+(order.articleNumber||"Article");picker.appendChild(option)});
       pickerCard.classList.remove("hide");
       picker.addEventListener("change",function(){if(picker.value)fillVoucher(picker.value)});
-    }else{$("error").textContent="No saved job orders were found in this browser. Create a job order first.";$("error").style.display="block"}
+    }else{$("error").textContent="No saved job orders were found in the database. Create a job order first.";$("error").style.display="block"}
   }
   $("consumption_value").addEventListener("input",updateEstimate);
   function makePdf(voucher){
@@ -164,7 +163,7 @@
     doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(100);doc.text("Authorized signature",155,280,{align:"center"});doc.line(132,276,182,276);
     doc.save("Stitching-Piece-Issued-"+voucher.voucherNumber+".pdf");
   }
-  form.addEventListener("submit",function(event){
+  form.addEventListener("submit",async function(event){
     event.preventDefault();$("error").style.display="none";$("success").style.display="none";
     if(!activeOrder)return;
     if(activeOrder.quantityUnit==="meters"&&!(totalMeters()>0)){$("error").textContent="Enter at least one meter amount in the table.";$("error").style.display="block";return}
@@ -173,13 +172,7 @@
     var issuedAt=new Date().toISOString(),stamp=Date.now(),voucherNumber="SV-"+new Date().getFullYear()+"-"+String(stamp).slice(-6);
     var consumptionValue=activeOrder.quantityUnit==="meters"?Number($("consumption_value").value):null;
     var voucher={voucherNumber:voucherNumber,jobOrderNumber:activeOrder.jobOrderNumber,issuedAt:issuedAt,vendorName:activeOrder.unitName||"",phone:activeOrder.phone||"",piNumber:activeOrder.piNumber||"",articleNumber:activeOrder.articleNumber||"",color:activeOrder.color||"",size:activeOrder.size||"",quantity:Number(activeOrder.itemCount||0),quantityUnit:activeOrder.quantityUnit==="meters"?"meters":"pieces",meterEntries:meterEntries.map(function(entry){return {date:entry.date,meters:entry.meters}}),meterTotal:totalMeters(),weightKg:Number(activeOrder.weightKg||0),consumptionValue:consumptionValue,estimatedPieces:consumptionValue?totalMeters()*consumptionValue:null,washTag1:$("wash_tag_1").value.trim(),washTag2:$("wash_tag_2").value.trim(),additionalComponents:$("additional_components").value.trim()};
-    try{
-      var vouchers=JSON.parse(localStorage.getItem(VOUCHERS_KEY)||"[]");if(!Array.isArray(vouchers))vouchers=[];
-      vouchers=vouchers.filter(function(item){return item.voucherNumber!==voucherNumber});localStorage.setItem(VOUCHERS_KEY,JSON.stringify([voucher].concat(vouchers)));
-      var orders=readOrders(),found=false;orders=orders.map(function(order){if(String(order.jobOrderNumber)===String(activeOrder.jobOrderNumber)){found=true;return Object.assign({},order,{issueStatus:"issued",issuedAt:issuedAt,voucherNumber:voucherNumber})}return order});
-      if(!found)throw new Error("Job order disappeared from local storage");
-      localStorage.setItem(ORDERS_KEY,JSON.stringify(orders));
-    }catch(err){$("error").textContent="Could not save the voucher in local storage. Check browser storage and try again.";$("error").style.display="block";return}
+    try{await window.StitchingDB.saveVoucher(voucher)}catch(err){$("error").textContent=err.message||"Could not save the voucher to the database.";$("error").style.display="block";return}
     try{makePdf(voucher);$("success").innerHTML="Voucher saved and exported: <strong>"+voucherNumber+"</strong>. <a href=\"/stitching/job-order-issue-status\">Return to Stitching Delivery</a>";$("success").style.display="block";form.querySelector('button[type="submit"]').disabled=true}
     catch(err){$("error").textContent="Voucher was saved, but the PDF could not be exported. Try again to export it.";$("error").style.display="block"}
   });

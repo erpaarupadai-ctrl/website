@@ -1,5 +1,3 @@
-export const STITCHING_JOB_ORDERS_KEY = "ae_stitching_job_orders_v1";
-
 export type StitchingJobOrder = {
   jobOrderNumber: string;
   createdAt: string;
@@ -35,41 +33,53 @@ export type StitchingJobOrder = {
   issuedAt?: string | null;
 };
 
-export function readStitchingJobOrders(): StitchingJobOrder[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const value: unknown = JSON.parse(window.localStorage.getItem(STITCHING_JOB_ORDERS_KEY) ?? "[]");
-    type StoredJobOrder = Omit<StitchingJobOrder, "thread" | "piNumber" | "bill" | "gstPercent" | "quantityUnit" | "completionDate" | "weightKg"> & {
-      referenceNumber?: string;
-      piNumber?: string;
-      thread: StitchingJobOrder["thread"] | "stitcher_sign" | "company";
-      bill?: StitchingJobOrder["bill"];
-      gstPercent?: number;
-      quantityUnit?: "meters" | "pieces";
-      completionDate?: string;
-      weightKg?: number;
-    };
-    return Array.isArray(value)
-      ? (value as StoredJobOrder[]).map((order) => ({
-          ...order,
-          referredPersonName: order.referredPersonName ?? order.referenceNumber ?? "",
-          piNumber: !order.piNumber || order.piNumber === "PI" ? "PI-" : order.piNumber,
-          thread: order.thread === "stitcher_sign" ? "stitching_side" : order.thread === "company" ? "company_side" : order.thread,
-          bill: order.bill ?? "without_gst",
-          gstPercent: order.gstPercent ?? 5,
-          quantityUnit: order.quantityUnit ?? "pieces",
-          completionDate: order.completionDate ?? "",
-          weightKg: order.weightKg ?? 0,
-        }))
-      : [];
-  } catch {
-    return [];
+async function migrateLegacyStitchingData(): Promise<void> {
+  const legacyStorage = window.localStorage;
+  const readLegacy = (key: string): unknown => {
+    try {
+      return JSON.parse(legacyStorage.getItem(key) ?? "[]") as unknown;
+    } catch {
+      return [];
+    }
+  };
+  const legacyOrders = readLegacy("ae_stitching_job_orders_v1");
+  const legacyVouchers = readLegacy("ae_stitching_piece_issued_vouchers_v1");
+  const legacyReceived = readLegacy("ae_stitching_job_order_deliveries_v1");
+  const groups = [
+    ["/api/stitching/job-orders", Array.isArray(legacyOrders) ? legacyOrders : []],
+    ["/api/stitching/vouchers", Array.isArray(legacyVouchers) ? legacyVouchers : []],
+    ["/api/stitching/received", Array.isArray(legacyReceived) ? legacyReceived : []],
+  ] as const;
+  if (groups.every(([, records]) => records.length === 0)) return;
+  for (const [url, records] of groups) {
+    for (const record of records) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(record),
+      });
+      if (!response.ok) throw new Error("Could not migrate existing stitching records to the database.");
+    }
   }
+  legacyStorage.removeItem("ae_stitching_job_orders_v1");
+  legacyStorage.removeItem("ae_stitching_piece_issued_vouchers_v1");
+  legacyStorage.removeItem("ae_stitching_job_order_deliveries_v1");
 }
 
-export function writeStitchingJobOrder(order: StitchingJobOrder): void {
-  const orders = readStitchingJobOrders().filter((saved) => saved.jobOrderNumber !== order.jobOrderNumber);
-  window.localStorage.setItem(STITCHING_JOB_ORDERS_KEY, JSON.stringify([order, ...orders]));
+export async function readStitchingJobOrders(): Promise<StitchingJobOrder[]> {
+  await migrateLegacyStitchingData();
+  const response = await fetch("/api/stitching/job-orders", { cache: "no-store" });
+  if (!response.ok) throw new Error("Could not load stitching job orders from the database.");
+  return (await response.json()) as StitchingJobOrder[];
+}
+
+export async function writeStitchingJobOrder(order: StitchingJobOrder): Promise<void> {
+  const response = await fetch("/api/stitching/job-orders", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(order),
+  });
+  if (!response.ok) throw new Error("Could not save stitching job order to the database.");
 }
 
 export function formatJobOrderAmount(order: StitchingJobOrder): number {

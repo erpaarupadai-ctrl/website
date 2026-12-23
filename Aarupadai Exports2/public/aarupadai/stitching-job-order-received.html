@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stitching Received | Aarupadai Exports</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--ink:#173A8A;--mute:#5B6B8A;--line:#DCE5FF;--soft:#F5F7FF;box-sizing:border-box;color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:1500px;margin:auto;padding:20px 24px 48px}.back{display:inline-block;margin-bottom:16px;border:1px solid var(--line);border-radius:9px;padding:8px 12px;color:var(--ink);text-decoration:none}.card{border:1px solid var(--line);border-top:3px solid var(--ink);border-radius:14px;padding:18px;margin-bottom:14px}.card h1,.card h2{margin:0 0 14px;font-size:19px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:13px}label{display:block;margin-bottom:5px;color:#274984;font-size:13px;font-weight:600}input,textarea{width:100%;font:inherit;font-size:15px;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}input[readonly]{background:var(--soft);font-weight:600}input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}.table-wrap{overflow-x:auto}table{width:100%;min-width:850px;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:middle}th{background:#102A70;color:#fff;font-size:13px}td input{min-width:110px}.btn{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:9px 14px;background:#fff;color:var(--ink)}.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:650}.btn:disabled{opacity:.55;cursor:default}.row-actions{display:flex;justify-content:flex-end;margin-top:12px}.toggle-row{display:flex;align-items:center;gap:10px}.toggle-row input{width:18px;height:18px}.returned-fields{margin-top:14px}.error{display:none;padding:10px 12px;border-radius:8px;background:#FFF0F0;color:#9B2525}.empty{padding:16px;color:var(--mute);text-align:center}.hint{margin:4px 0 14px;color:var(--mute);font-size:13px}.hide{display:none!important}@media(max-width:560px){main{padding:12px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/stitching/?section=received">← Back to Stitching Received</a>
+  <section class="card">
+    <h1>Job order details</h1>
+    <div class="grid">
+      <div><label for="job_number">Job order number</label><input id="job_number" readonly></div>
+      <div><label for="pi_number">PI number</label><input id="pi_number" readonly></div>
+      <div><label for="article">Article</label><input id="article" readonly></div>
+      <div><label for="color">Color</label><input id="color" readonly></div>
+      <div><label for="size">Size</label><input id="size" readonly></div>
+      <div><label for="quantity">Job order quantity</label><input id="quantity" readonly></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Delivered pieces</h2>
+    <p class="hint">Enter the delivery details in the last row. Press Enter in Bill No. or use Add row to save it.</p>
+    <p id="error" class="error" role="alert"></p>
+    <div class="table-wrap"><table aria-label="Received delivery entries">
+      <thead><tr><th>Date</th><th>DC No.</th><th>No. of pcs</th><th>Weight (kg)</th><th>Bill No.</th></tr></thead>
+      <tbody id="deliveries"></tbody>
+    </table></div>
+    <div class="row-actions"><button id="add_row" class="btn primary" type="button">Add row</button></div>
+  </section>
+  <section class="card">
+    <h2>Returned items</h2>
+    <label class="toggle-row"><input id="returned_toggle" type="checkbox"> Returned items</label>
+    <div id="returned_fields" class="returned-fields grid hide">
+      <div><label for="returned_pieces">No. of pieces</label><input id="returned_pieces" type="number" min="1" step="1" placeholder="Enter returned pieces"></div>
+      <div><label for="returned_reason">Reason</label><textarea id="returned_reason" rows="3" placeholder="Describe the damage or reason for return"></textarea></div>
+    </div>
+  </section>
+</main>
+<script src="/aarupadai/stitching-db.js"></script>
+<script>
+(async function(){
+  var jobOrderNumber=new URLSearchParams(location.search).get("jobOrder"),allOrders=[],allReceived=[];
+  var $=function(id){return document.getElementById(id)};
+  var activeOrder=null,record=null;
+  function readOrders(){return allOrders}
+  function readAll(){return allReceived}
+  async function saveRecord(){await window.StitchingDB.saveReceived(record);var index=allReceived.findIndex(function(item){return String(item.jobOrderNumber)===String(jobOrderNumber)});if(index<0)allReceived.push(record);else allReceived[index]=record}
+  function formatDate(value){var date=new Date(value+"T00:00:00");return Number.isNaN(date.getTime())?value:date.toLocaleDateString("en-IN")}
+  function render(focusInput){
+    var body=$("deliveries");body.replaceChildren();
+    record.deliveries.forEach(function(entry){var row=document.createElement("tr");[formatDate(entry.date),entry.dcNumber,Number(entry.pieces).toLocaleString("en-IN"),Number(entry.weightKg).toLocaleString("en-IN",{maximumFractionDigits:2}),entry.billNumber].forEach(function(value){var td=document.createElement("td");td.textContent=value;row.appendChild(td)});body.appendChild(row)});
+    var row=document.createElement("tr"),fields=[{key:"date",type:"date",label:"Date",value:new Date().toISOString().slice(0,10)},{key:"dcNumber",type:"text",label:"DC No.",placeholder:"Enter DC number"},{key:"pieces",type:"number",label:"No. of pcs",placeholder:"Enter pieces",min:"1",step:"1"},{key:"weightKg",type:"number",label:"Weight (kg)",placeholder:"Enter weight",min:"0",step:"0.01"},{key:"billNumber",type:"text",label:"Bill No.",placeholder:"Enter bill number"}],inputs={};
+    fields.forEach(function(field,index){var td=document.createElement("td"),input=document.createElement("input");input.type=field.type;input.setAttribute("aria-label",field.label);input.placeholder=field.placeholder||"";input.value=field.value||"";if(field.min)input.min=field.min;if(field.step)input.step=field.step;td.appendChild(input);row.appendChild(td);inputs[field.key]=input;if(index===fields.length-1)input.addEventListener("keydown",function(event){if(event.key==="Enter"){event.preventDefault();addDelivery(inputs)}})});body.appendChild(row);if(focusInput)inputs.date.focus();
+  }
+  async function addDelivery(inputs){
+    var row=inputs||Object.fromEntries(Array.from($("deliveries").querySelectorAll("tr:last-child input")).map(function(input,index){return [ ["date","dcNumber","pieces","weightKg","billNumber"][index], input ]}));
+    var date=row.date.value,dcNumber=row.dcNumber.value.trim(),pieces=Number(row.pieces.value),weightKg=Number(row.weightKg.value),billNumber=row.billNumber.value.trim();
+    if(!date||!dcNumber||!(pieces>0)||!Number.isFinite(weightKg)||!billNumber){$("error").textContent="Enter the date, DC number, piece count, weight, and bill number.";$("error").style.display="block";return}
+    $("error").style.display="none";record.deliveries.push({date:date,dcNumber:dcNumber,pieces:pieces,weightKg:weightKg,billNumber:billNumber});try{await saveRecord();render(true)}catch(err){record.deliveries.pop();$("error").textContent=err.message||"Could not save the delivery to the database.";$("error").style.display="block"}
+  }
+  try{await window.StitchingDB.ready;var results=await Promise.all([window.StitchingDB.listOrders(),window.StitchingDB.listReceived()]);allOrders=results[0];allReceived=results[1]}catch(err){$("error").textContent=err.message||"Could not load stitching details from the database.";$("error").style.display="block";$("add_row").disabled=true;return}
+  activeOrder=readOrders().find(function(order){return String(order.jobOrderNumber)===String(jobOrderNumber)});
+  if(!activeOrder){$("error").textContent="This job order could not be found in the database.";$("error").style.display="block";$("add_row").disabled=true;return}
+  $("job_number").value=activeOrder.jobOrderNumber||"";$("pi_number").value=activeOrder.piNumber||"";$("article").value=(activeOrder.articleNumber||"")+(activeOrder.articleName?" - "+activeOrder.articleName:"");$("color").value=activeOrder.color||"";$("size").value=activeOrder.size||"";$("quantity").value=Number(activeOrder.itemCount||0).toLocaleString("en-IN")+" "+(activeOrder.quantityUnit==="meters"?"meters":"pieces");
+  record=readAll().find(function(item){return String(item.jobOrderNumber)===String(jobOrderNumber)})||{jobOrderNumber:jobOrderNumber,deliveries:[],returnedItems:false,returnedPieces:0,returnedReason:""};if(!Array.isArray(record.deliveries))record.deliveries=[];
+  $("returned_toggle").checked=Boolean(record.returnedItems);$("returned_fields").classList.toggle("hide",!record.returnedItems);$("returned_pieces").value=record.returnedPieces||"";$("returned_reason").value=record.returnedReason||"";
+  $("returned_toggle").addEventListener("change",function(){record.returnedItems=$("returned_toggle").checked;$("returned_fields").classList.toggle("hide",!record.returnedItems);saveRecord().catch(function(err){$("error").textContent=err.message||"Could not save returned items.";$("error").style.display="block"})});
+  $("returned_pieces").addEventListener("change",function(){record.returnedPieces=Number(this.value)||0;saveRecord().catch(function(err){$("error").textContent=err.message||"Could not save returned items.";$("error").style.display="block"})});$("returned_reason").addEventListener("change",function(){record.returnedReason=this.value.trim();saveRecord().catch(function(err){$("error").textContent=err.message||"Could not save returned items.";$("error").style.display="block"})});
+  $("add_row").addEventListener("click",function(){addDelivery()});render();
+})();
+</script>
+</body>
+</html>
