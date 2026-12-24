@@ -1,8 +1,8 @@
 name = "aarupadai-exports"
-compatibility_date = "2026-12-23"
+compatibility_date = "2026-12-21"
 
 [[d1_databases]]
 binding = "STITCHING_JOB_ORDERS_DB"
 database_name = "aarupadai-stitching-job-orders"
 database_id = "bc9c3ead-98cb-42af-8782-2cbf3730ebe3"
-migrations_dir = "migrations"
+migrations_dir = "backend/db/migrations"

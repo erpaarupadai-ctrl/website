@@ -1,13 +1,13 @@
 {
-  "name": "Aarupadai Export",
+  "name": "Aarupadai Exports",
   "short_name": "Aarupadai",
-  "description": "AI-powered textile ERP, job-work tracker, and zero-typing invoice verification gatekeeper.",
-  "start_url": "/receive",
+  "description": "Stitching, checking, packing, and article workflows for Aarupadai Exports.",
+  "start_url": "/checking",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0B0B0D",
-  "theme_color": "#E65100",
+  "background_color": "#FFFFFF",
+  "theme_color": "#173A8A",
   "icons": [
     {
       "src": "/icons/icon.svg",
@@ -18,16 +18,28 @@
   ],
   "shortcuts": [
     {
-      "name": "Receive Bill (Camera)",
-      "short_name": "Receive Bill",
-      "url": "/receive",
-      "description": "Photograph supplier bills and challans for instant AI verification"
+      "name": "Stitching",
+      "short_name": "Stitching",
+      "url": "/stitching",
+      "description": "Create and track stitching job orders, issues, and deliveries"
     },
     {
-      "name": "QC Queue",
-      "short_name": "QC",
-      "url": "/qc",
-      "description": "Inspect accepted fabric lots"
+      "name": "Checking Sheets",
+      "short_name": "Checking",
+      "url": "/checking",
+      "description": "Record shift checking entries and export PDF reports"
+    },
+    {
+      "name": "Packing",
+      "short_name": "Packing",
+      "url": "/packing",
+      "description": "Record daily packing entries and export PDF reports"
+    },
+    {
+      "name": "Articles",
+      "short_name": "Articles",
+      "url": "/articles",
+      "description": "Manage articles, material requirements, and stock"
     }
   ]
 }

@@ -5,7 +5,6 @@
     "ae_stitching_job_order_deliveries_v1",
   ];
   var localOrderKey = "ae_stitching_local_job_orders_v1";
-  var mockOrderKey = "ae_stitching_mock_job_orders_v1";
   var localVoucherKey = "ae_stitching_local_vouchers_v1";
   var localReceivedKey = "ae_stitching_local_received_v1";
 
@@ -19,19 +18,20 @@
     (primary || []).concat(extra || []).forEach(function (item) { if (item && item.jobOrderNumber) rows.set(String(item.jobOrderNumber), item); });
     return Array.from(rows.values());
   }
-  function seedMockOrders() {
-    if (localStorage.getItem(mockOrderKey) !== null) return;
-    var common = { createdAt: "2026-12-24T09:00:00+05:30", unitName: "Local Demo Stitching Unit", gst: "", pan: "", address: "Sample address, Karur", phone: "9876543210", referredPersonName: "Demo", purchaseOrderNumber: "", size: "M", weightKg: 0, ratePerPiece: 2, gstPercent: 5, cutting: "with_cutting", thread: "stitching_side", bill: "without_gst", transportation: "company_both_sides", completionDate: "2027-01-15", paymentCondition: "On completion", comments: "Browser-local sample data", issueStatus: "not_issued", issuedAt: null, voucherNumber: null };
-    writeLocal(mockOrderKey, [
-      Object.assign({}, common, { jobOrderNumber: "LOCAL-DEMO-PIECES-001", piNumber: "PI-LOCAL-001", articleNumber: "ART-LOCAL-501", articleName: "Demo Cotton Shirt", size: "M", color: "Navy Blue", quantityUnit: "pieces", itemCount: 120 }),
-      Object.assign({}, common, { jobOrderNumber: "LOCAL-DEMO-METERS-001", piNumber: "PI-LOCAL-002", articleNumber: "ART-LOCAL-502", articleName: "Demo Black Trousers", size: "Free Size", color: "Black", quantityUnit: "meters", itemCount: 80, cutting: "without_cutting" }),
-    ]);
+  function isDatabaseUnavailable(error) {
+    if (!error) return false;
+    var status = error.status;
+    return status === undefined || status === 502 || status === 503 || status === 504;
   }
 
   async function request(path, options) {
     var response = await fetch(path, Object.assign({ cache: "no-store" }, options || {}));
     var payload = await response.json().catch(function () { return {}; });
-    if (!response.ok) throw new Error(payload.error || "Could not access the Stitching database.");
+    if (!response.ok) {
+      var err = new Error(payload.error || "Could not access the Stitching database.");
+      err.status = response.status;
+      throw err;
+    }
     return payload;
   }
 
@@ -64,15 +64,15 @@
     }
   }
 
-  seedMockOrders();
+  try { localStorage.removeItem("ae_stitching_mock_job_orders_v1"); } catch (e) {}
   var ready = migrateLegacy();
   window.StitchingDB = {
     ready: ready,
-    listOrders: async function () { await ready; var remote = []; try { remote = await request("/api/stitching/job-orders"); } catch (error) { console.warn("Using browser-local Stitching orders because D1 could not be reached.", error); } return mergeByJobNumber(mergeByJobNumber(mergeByJobNumber(remote, readLocal(legacyKeys[0])), readLocal(localOrderKey)), readLocal(mockOrderKey)); },
-    saveOrder: async function (order) { await ready; try { return await post("/api/stitching/job-orders", order); } catch (error) { writeLocal(localOrderKey, mergeByJobNumber(readLocal(localOrderKey), [order])); return { ok: true, localOnly: true, message: error.message }; } },
+    listOrders: async function () { await ready; var remote = []; try { remote = await request("/api/stitching/job-orders"); } catch (error) { console.warn("Using browser-local Stitching orders because D1 could not be reached.", error); } return mergeByJobNumber(mergeByJobNumber(remote, readLocal(legacyKeys[0])), readLocal(localOrderKey)); },
+    saveOrder: async function (order) { await ready; try { return await post("/api/stitching/job-orders", order); } catch (error) { if (!isDatabaseUnavailable(error)) throw error; writeLocal(localOrderKey, mergeByJobNumber(readLocal(localOrderKey), [order])); return { ok: true, localOnly: true, message: error.message }; } },
     listVouchers: async function () { await ready; try { return mergeByJobNumber(mergeByJobNumber(await request("/api/stitching/vouchers"), readLocal(legacyKeys[1])), readLocal(localVoucherKey)); } catch (error) { return mergeByJobNumber(readLocal(legacyKeys[1]), readLocal(localVoucherKey)); } },
-    saveVoucher: async function (voucher) { await ready; try { return await post("/api/stitching/vouchers", voucher); } catch (error) { writeLocal(localVoucherKey, mergeByJobNumber(readLocal(localVoucherKey), [voucher])); return { ok: true, localOnly: true, message: error.message }; } },
+    saveVoucher: async function (voucher) { await ready; try { return await post("/api/stitching/vouchers", voucher); } catch (error) { if (!isDatabaseUnavailable(error)) throw error; writeLocal(localVoucherKey, mergeByJobNumber(readLocal(localVoucherKey), [voucher])); return { ok: true, localOnly: true, message: error.message }; } },
     listReceived: async function () { await ready; try { return mergeByJobNumber(mergeByJobNumber(await request("/api/stitching/received"), readLocal(legacyKeys[2])), readLocal(localReceivedKey)); } catch (error) { return mergeByJobNumber(readLocal(legacyKeys[2]), readLocal(localReceivedKey)); } },
-    saveReceived: async function (record) { await ready; try { return await post("/api/stitching/received", record); } catch (error) { writeLocal(localReceivedKey, mergeByJobNumber(readLocal(localReceivedKey), [record])); return { ok: true, localOnly: true, message: error.message }; } },
+    saveReceived: async function (record) { await ready; try { return await post("/api/stitching/received", record); } catch (error) { if (!isDatabaseUnavailable(error)) throw error; writeLocal(localReceivedKey, mergeByJobNumber(readLocal(localReceivedKey), [record])); return { ok: true, localOnly: true, message: error.message }; } },
   };
 })();

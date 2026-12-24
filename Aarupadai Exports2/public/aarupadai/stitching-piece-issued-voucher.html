@@ -14,11 +14,12 @@
 #additional_components:focus{border-color:#6f8fe0;box-shadow:0 0 0 4px rgba(23,58,138,.08);outline:none}
 .components-hint{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:#5b6b8a;font-size:13px}
 .components-hint::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#6d8ce0;box-shadow:0 0 0 3px #e8eeff}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 </style>
 </head>
 <body>
 <main>
-  <p><a class="btn" href="/stitching/job-order-issue-status">← Back to Stitching Delivery</a></p>
+  <p><a class="btn" href="/stitching/issued" target="_top">← Back to Stitching Delivery</a></p>
   <div id="picker_card" class="card hide">
     <label for="job_picker">Choose a job order</label>
     <select id="job_picker"><option value="">Select a saved job order</option></select>
@@ -26,7 +27,7 @@
   </div>
   <form id="voucher_form" class="hide" autocomplete="off">
     <section class="card">
-      <h2 class="sec"><span class="num">1</span> Job order and vendor</h2>
+      <h2 class="sec">Job order and vendor</h2>
       <div class="grid">
         <div><label for="job_number">Job order number</label><input id="job_number" readonly></div>
         <div><label for="vendor_name">Vendor name</label><input id="vendor_name" readonly></div>
@@ -34,7 +35,7 @@
       </div>
     </section>
     <section class="card">
-      <h2 class="sec"><span class="num">2</span> Issued article details</h2>
+      <h2 class="sec">Issued article details</h2>
       <div class="grid">
         <div><label for="pi">PI number</label><input id="pi" readonly></div>
         <div><label for="article">Article</label><input id="article" readonly></div>
@@ -44,7 +45,7 @@
       </div>
     </section>
     <section id="expected_meters_section" class="card">
-      <h2 class="sec"><span class="num">3</span> Issued quantity and weight</h2>
+      <h2 class="sec">Issued quantity and weight</h2>
       <div class="grid">
         <div id="meter_receipt_wrap" class="wide">
           <table style="width:100%;border-collapse:collapse;margin-top:4px" aria-label="Issued quantity and weight entries"><thead><tr><th id="quantity_entry_header" style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Quantity</th><th style="text-align:left;padding:9px;border-bottom:1px solid var(--line)">Weight (kg)</th></tr></thead><tbody id="meter_entries"></tbody><tfoot><tr><th id="quantity_balance_label" style="text-align:left;padding:9px;border-top:1px solid var(--line)">Balance quantity</th><th id="meter_balance" style="text-align:right;padding:9px;border-top:1px solid var(--line)">0</th></tr></tfoot></table>
@@ -53,7 +54,7 @@
       </div>
     </section>
     <section id="piece_calc_section" class="card hide">
-      <h2 class="sec"><span class="num">4</span> Systematic piece calculation</h2>
+      <h2 class="sec">Systematic piece calculation</h2>
       <p class="hint" style="margin-top:0;margin-bottom:12px">Enter the consumption value to estimate pieces from the meters entered above.</p>
       <div class="grid">
         <div><label for="consumption_value">Consumption value</label><input id="consumption_value" type="number" min="0.01" step="0.01" placeholder="For example: 0.1"></div>
@@ -61,14 +62,14 @@
       <div class="result"><div><strong>Calculation steps</strong></div><div id="piece_calculation">1. Add the meter entries to get the total.<br>2. Multiply the entered meter total by the consumption value.</div><output id="piece_estimate">Add meter entries and enter a consumption value.</output></div>
     </section>
     <section class="card">
-      <h2 class="sec"><span id="tag_layer_num" class="num">4</span> Wash care</h2>
+      <h2 class="sec">Wash care</h2>
       <div class="grid">
         <div><label for="wash_tag_1">Wash care 1</label><input id="wash_tag_1" required placeholder="Enter first wash care"></div>
         <div><label for="wash_tag_2">Wash care 2 (optional)</label><input id="wash_tag_2" placeholder="Enter second wash care if needed"></div>
       </div>
     </section>
     <section class="card components-card">
-      <h2 class="sec"><span id="components_layer_num" class="num">5</span> Additional components</h2>
+      <h2 class="sec">Additional components</h2>
       <div class="grid">
         <div class="wide"><label for="additional_components">Additional components or notes <span style="font-weight:400;color:#5B6B8A">(optional)</span></label><p class="components-hint">Add any materials, instructions, or other details for this voucher.</p><textarea id="additional_components" maxlength="500" placeholder="For example: attach care label, include spare buttons, or note a special instruction…"></textarea></div>
       </div>
@@ -76,7 +77,7 @@
     <p id="error" class="err" role="alert"></p>
     <p id="success" class="success" role="status"></p>
     <div class="actions">
-      <a class="btn" href="/stitching/job-order-issue-status">Cancel</a>
+      <a class="btn" href="/stitching/issued" target="_top">Cancel</a>
       <button class="btn pri" type="submit">Issue job order</button>
     </div>
   </form>
@@ -104,10 +105,8 @@
     $("quantity_entry_header").textContent=meters?"Meters":"Pieces";
     $("quantity_balance_label").textContent=meters?"Balance meters to issue":"Balance pieces to issue";
     renderMeterEntries();
-    $("weight").value=Number(order.weightKg||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+    if($("weight"))$("weight").value=Number(order.weightKg||0).toLocaleString("en-IN",{maximumFractionDigits:2});
     $("piece_calc_section").classList.toggle("hide",!meters);
-    $("tag_layer_num").textContent=meters?"5":"3";
-    $("components_layer_num").textContent=meters?"6":"4";
     form.classList.remove("hide");updateEstimate();
   }
   function totalMeters(){return meterEntries.reduce(function(total,entry){return total+(Number(entry.quantity)||0)},0)}
@@ -176,7 +175,7 @@
     var consumptionValue=activeOrder.quantityUnit==="meters"?Number($("consumption_value").value):null;
     var voucher={voucherNumber:voucherNumber,jobOrderNumber:activeOrder.jobOrderNumber,issuedAt:issuedAt,vendorName:activeOrder.unitName||"",phone:activeOrder.phone||"",piNumber:activeOrder.piNumber||"",articleNumber:activeOrder.articleNumber||"",color:activeOrder.color||"",size:activeOrder.size||"",quantity:Number(activeOrder.itemCount||0),quantityUnit:activeOrder.quantityUnit==="meters"?"meters":"pieces",quantityEntries:meterEntries.map(function(entry){return {date:entry.date,quantity:entry.quantity,weightKg:entry.weightKg}}),quantityTotal:totalMeters(),meterEntries:activeOrder.quantityUnit==="meters"?meterEntries.map(function(entry){return {date:entry.date,meters:entry.quantity,weightKg:entry.weightKg}}):[],meterTotal:activeOrder.quantityUnit==="meters"?totalMeters():0,weightKg:meterEntries.reduce(function(total,entry){return total+entry.weightKg},0),consumptionValue:consumptionValue,estimatedPieces:consumptionValue?totalMeters()*consumptionValue:null,washTag1:$("wash_tag_1").value.trim(),washTag2:$("wash_tag_2").value.trim(),additionalComponents:$("additional_components").value.trim()};
     try{await window.StitchingDB.saveVoucher(voucher)}catch(err){$("error").textContent=err.message||"Could not save the voucher to the database.";$("error").style.display="block";return}
-    try{makePdf(voucher);$("success").innerHTML="Voucher saved and exported: <strong>"+voucherNumber+"</strong>. <a href=\"/stitching/job-order-issue-status\">Return to Stitching Delivery</a>";$("success").style.display="block";form.querySelector('button[type="submit"]').disabled=true}
+    try{makePdf(voucher);$("success").innerHTML="Voucher saved and exported: <strong>"+voucherNumber+"</strong>. <a href=\"/stitching/issued\" target=\"_top\">Return to Stitching Delivery</a>";$("success").style.display="block";form.querySelector('button[type="submit"]').disabled=true}
     catch(err){$("error").textContent="Voucher was saved, but the PDF could not be exported. Try again to export it.";$("error").style.display="block"}
   });
 })();

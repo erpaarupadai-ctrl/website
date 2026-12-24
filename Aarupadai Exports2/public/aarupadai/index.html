@@ -50,6 +50,7 @@ tfoot td{font-weight:700;border-bottom:none}
 .hero{background:#173a8a;box-shadow:none}
 .hero .sub{color:#e5edff}
 button:hover{border-color:#102a70}button.pri:hover,.tabs button.on:hover{background:#102a70;border-color:#102a70}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 </style>
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/jspdf-autotable-3.8.2.min.js"></script>
@@ -141,10 +142,14 @@ document.addEventListener("click",function(e){
     osc.connect(gain);gain.connect(uiAudio.destination);osc.start(now);osc.stop(now+.05);
   }catch(err){}
 });
-/* Keep checking, packing, and selected-tab data in this browser across refreshes. */
+/* Keep checking, packing, and selected-tab data synced with D1 and cached in this browser. */
 function ld(k){try{var r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){return null}}
-function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-function rm(k){try{localStorage.removeItem(k)}catch(e){}}
+var syncTimers={};
+function apiEndpointForKey(k){if(k==="qc-shift-v1")return "/api/checking/shift";if(k==="pack-day-v1")return "/api/packing/day";return null}
+function scheduleRemoteSave(k,v){var ep=apiEndpointForKey(k);if(!ep||!window.fetch)return;clearTimeout(syncTimers[k]);syncTimers[k]=setTimeout(function(){fetch(ep,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(v)}).catch(function(err){console.warn("Could not sync "+k+" to backend.",err)})},250)}
+function remoteDelete(k){var ep=apiEndpointForKey(k);if(!ep||!window.fetch)return;clearTimeout(syncTimers[k]);fetch(ep,{method:"DELETE"}).catch(function(err){console.warn("Could not clear "+k+" on backend.",err)})}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}scheduleRemoteSave(k,v)}
+function rm(k){try{localStorage.removeItem(k)}catch(e){}remoteDelete(k)}
 function inr(n){return(n<0?"-":"")+"₹"+Math.abs(n).toLocaleString("en-IN",{maximumFractionDigits:2})}
 function rs(n){return(n<0?"-":"")+"Rs. "+Math.abs(n).toLocaleString("en-IN",{maximumFractionDigits:2})}
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -275,11 +280,32 @@ $("p_report").onclick=function(){
   y=doc.T({startY:y+8,head:[["Name of person","Amount to pay"]],body:rows,columnStyles:{1:{halign:"right"}}});
   var all=[];P.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.pi,e.art,e.n,e.price||0,e.n*(e.price||0)])})});all.sort(function(a,b){return a[0]-b[0]});
   if(all.length)doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Packs","Price / pack","Amount"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[2]),String(r[3]),String(r[4]),rs(r[5]),rs(r[6])]}),columnStyles:{4:{halign:"right"},5:{halign:"right"},6:{halign:"right"}}});
-  var artCounts={};all.forEach(function(r){artCounts[r[3]]=(artCounts[r[3]]||0)+r[4]});var batch=Object.keys(artCounts).sort().map(function(a){return[a,String(artCounts[a])]});if(batch.length)doc.T({startY:doc.lastAutoTable.finalY+8,head:[["Article no.","No. of pieces"]],body:batch,columnStyles:{1:{halign:"right"}}});
+  var artCounts={};all.forEach(function(r){artCounts[r[3]]=(artCounts[r[3]]||0)+r[4]});var batch=Object.keys(artCounts).sort().map(function(a){return[a,String(artCounts[a])]});if(batch.length)doc.T({startY:doc.lastAutoTable.finalY+8,head:[["Article no.","No. of packs"]],body:batch,columnStyles:{1:{halign:"right"}}});
   out(doc,"Aarupadai-Packing-Report","p_err");
 };
 
 show();pRender();if(pageMode==="checking"||pageMode==="packing"){document.querySelector(".tabs").classList.add("hide");$("pg_chk").classList.toggle("hide",pageMode!=="checking");$("pg_pck").classList.toggle("hide",pageMode!=="packing");$("page_sub").textContent=pageMode==="checking"?"Checking sheets":"Packing";}else tab(ld("aa-tab")==="pck"?"pck":"chk");
+(async function hydrateFromBackend(){
+  if(!window.fetch)return;
+  try{
+    var res=await Promise.all([
+      fetch("/api/checking/shift",{cache:"no-store"}),
+      fetch("/api/packing/day",{cache:"no-store"})
+    ]);
+    if(res[0].ok){
+      var remoteShift=await res[0].json();
+      if(remoteShift&&remoteShift.setup){S=remoteShift;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}show()}
+      else if(S&&S.setup){scheduleRemoteSave(KEY,S)}
+    }
+    if(res[1].ok){
+      var remoteDay=await res[1].json();
+      var hasRemote=remoteDay&&(remoteDay.lead||(Array.isArray(remoteDay.people)&&remoteDay.people.length>0));
+      var hasLocal=P&&(P.lead||(Array.isArray(P.people)&&P.people.length>0));
+      if(hasRemote){P=remoteDay;try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}pRender()}
+      else if(hasLocal){scheduleRemoteSave(PK,P)}
+    }
+  }catch(err){console.warn("Using local browser cache because backend API could not be reached.",err)}
+})();
 </script>
 </body>
 </html>

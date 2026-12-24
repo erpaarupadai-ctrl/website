@@ -11,12 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArticleRouteImport } from './routes/article'
+import { Route as ArticlesRouteImport } from './routes/articles'
 import { Route as CheckingRouteImport } from './routes/checking'
 import { Route as PackingRouteImport } from './routes/packing'
 import { Route as StitchingIndexRouteImport } from './routes/stitching/index'
+import { Route as StitchingIssuedRouteImport } from './routes/stitching/issued'
 import { Route as StitchingJobOrderRouteImport } from './routes/stitching/job-order'
 import { Route as StitchingJobOrderIssueStatusRouteImport } from './routes/stitching/job-order-issue-status'
+import { Route as StitchingReceivedRouteImport } from './routes/stitching/received'
 import { Route as StitchingStitchingRouteImport } from './routes/stitching/stitching'
+import { Route as StitchingVoucherRouteImport } from './routes/stitching/voucher'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -26,6 +30,11 @@ const IndexRoute = IndexRouteImport.update({
 const ArticleRoute = ArticleRouteImport.update({
   id: '/article',
   path: '/article',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticlesRoute = ArticlesRouteImport.update({
+  id: '/articles',
+  path: '/articles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckingRoute = CheckingRouteImport.update({
@@ -43,6 +52,11 @@ const StitchingIndexRoute = StitchingIndexRouteImport.update({
   path: '/stitching/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StitchingIssuedRoute = StitchingIssuedRouteImport.update({
+  id: '/stitching/issued',
+  path: '/stitching/issued',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StitchingJobOrderRoute = StitchingJobOrderRouteImport.update({
   id: '/stitching/job-order',
   path: '/stitching/job-order',
@@ -54,41 +68,63 @@ const StitchingJobOrderIssueStatusRoute =
     path: '/stitching/job-order-issue-status',
     getParentRoute: () => rootRouteImport,
   } as any)
+const StitchingReceivedRoute = StitchingReceivedRouteImport.update({
+  id: '/stitching/received',
+  path: '/stitching/received',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StitchingStitchingRoute = StitchingStitchingRouteImport.update({
   id: '/stitching/stitching',
   path: '/stitching/stitching',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StitchingVoucherRoute = StitchingVoucherRouteImport.update({
+  id: '/stitching/voucher',
+  path: '/stitching/voucher',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/article': typeof ArticleRoute
+  '/articles': typeof ArticlesRoute
   '/checking': typeof CheckingRoute
   '/packing': typeof PackingRoute
+  '/stitching/issued': typeof StitchingIssuedRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
+  '/stitching/received': typeof StitchingReceivedRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
+  '/stitching/voucher': typeof StitchingVoucherRoute
   '/stitching/': typeof StitchingIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/article': typeof ArticleRoute
+  '/articles': typeof ArticlesRoute
   '/checking': typeof CheckingRoute
   '/packing': typeof PackingRoute
+  '/stitching/issued': typeof StitchingIssuedRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
+  '/stitching/received': typeof StitchingReceivedRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
+  '/stitching/voucher': typeof StitchingVoucherRoute
   '/stitching': typeof StitchingIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/article': typeof ArticleRoute
+  '/articles': typeof ArticlesRoute
   '/checking': typeof CheckingRoute
   '/packing': typeof PackingRoute
+  '/stitching/issued': typeof StitchingIssuedRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
+  '/stitching/received': typeof StitchingReceivedRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
+  '/stitching/voucher': typeof StitchingVoucherRoute
   '/stitching/': typeof StitchingIndexRoute
 }
 export interface FileRouteTypes {
@@ -96,42 +132,58 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/article'
+    | '/articles'
     | '/checking'
     | '/packing'
+    | '/stitching/issued'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
+    | '/stitching/received'
     | '/stitching/stitching'
+    | '/stitching/voucher'
     | '/stitching/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/article'
+    | '/articles'
     | '/checking'
     | '/packing'
+    | '/stitching/issued'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
+    | '/stitching/received'
     | '/stitching/stitching'
+    | '/stitching/voucher'
     | '/stitching'
   id:
     | '__root__'
     | '/'
     | '/article'
+    | '/articles'
     | '/checking'
     | '/packing'
+    | '/stitching/issued'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
+    | '/stitching/received'
     | '/stitching/stitching'
+    | '/stitching/voucher'
     | '/stitching/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArticleRoute: typeof ArticleRoute
+  ArticlesRoute: typeof ArticlesRoute
   CheckingRoute: typeof CheckingRoute
   PackingRoute: typeof PackingRoute
+  StitchingIssuedRoute: typeof StitchingIssuedRoute
   StitchingJobOrderRoute: typeof StitchingJobOrderRoute
   StitchingJobOrderIssueStatusRoute: typeof StitchingJobOrderIssueStatusRoute
+  StitchingReceivedRoute: typeof StitchingReceivedRoute
   StitchingStitchingRoute: typeof StitchingStitchingRoute
+  StitchingVoucherRoute: typeof StitchingVoucherRoute
   StitchingIndexRoute: typeof StitchingIndexRoute
 }
 
@@ -149,6 +201,13 @@ declare module '@tanstack/react-router' {
       path: '/article'
       fullPath: '/article'
       preLoaderRoute: typeof ArticleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/articles': {
+      id: '/articles'
+      path: '/articles'
+      fullPath: '/articles'
+      preLoaderRoute: typeof ArticlesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checking': {
@@ -172,6 +231,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StitchingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stitching/issued': {
+      id: '/stitching/issued'
+      path: '/stitching/issued'
+      fullPath: '/stitching/issued'
+      preLoaderRoute: typeof StitchingIssuedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stitching/job-order': {
       id: '/stitching/job-order'
       path: '/stitching/job-order'
@@ -186,11 +252,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StitchingJobOrderIssueStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stitching/received': {
+      id: '/stitching/received'
+      path: '/stitching/received'
+      fullPath: '/stitching/received'
+      preLoaderRoute: typeof StitchingReceivedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stitching/stitching': {
       id: '/stitching/stitching'
       path: '/stitching/stitching'
       fullPath: '/stitching/stitching'
       preLoaderRoute: typeof StitchingStitchingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stitching/voucher': {
+      id: '/stitching/voucher'
+      path: '/stitching/voucher'
+      fullPath: '/stitching/voucher'
+      preLoaderRoute: typeof StitchingVoucherRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -199,11 +279,15 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArticleRoute: ArticleRoute,
+  ArticlesRoute: ArticlesRoute,
   CheckingRoute: CheckingRoute,
   PackingRoute: PackingRoute,
+  StitchingIssuedRoute: StitchingIssuedRoute,
   StitchingJobOrderRoute: StitchingJobOrderRoute,
   StitchingJobOrderIssueStatusRoute: StitchingJobOrderIssueStatusRoute,
+  StitchingReceivedRoute: StitchingReceivedRoute,
   StitchingStitchingRoute: StitchingStitchingRoute,
+  StitchingVoucherRoute: StitchingVoucherRoute,
   StitchingIndexRoute: StitchingIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -46,7 +46,8 @@ process.once("SIGTERM", stop);
 
 try {
   await build();
-  const worker = start(node, [wrangler, "dev", ".output/server/index.mjs", "--config", ".output/server/wrangler.json", "--remote", "--port", port, "--show-interactive-dev-session", "false"]);
+  const modeArgs = process.env.WRANGLER_REMOTE === "true" ? ["--remote"] : ["--persist-to", ".wrangler/state"];
+  const worker = start(node, [wrangler, "dev", ".output/server/index.mjs", "--config", ".output/server/wrangler.json", ...modeArgs, "--port", port, "--show-interactive-dev-session", "false"]);
   await waitForWorker(worker);
 } catch (error) {
   console.error(error);

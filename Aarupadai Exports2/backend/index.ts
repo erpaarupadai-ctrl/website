@@ -1,0 +1,24 @@
+import { handleArticlesApi } from "./routes/articles.api";
+import { handleCheckingApi } from "./routes/checking.api";
+import { handleHealthApi } from "./routes/health.api";
+import { handlePackingApi } from "./routes/packing.api";
+import { handleStitchingApi } from "./routes/stitching.api";
+
+export async function handleBackendApi(request: Request, env: unknown): Promise<Response | null> {
+  const healthResponse = await handleHealthApi(request, env);
+  if (healthResponse) return healthResponse;
+
+  const articlesResponse = await handleArticlesApi(request, env);
+  if (articlesResponse) return articlesResponse;
+
+  const stitchingResponse = await handleStitchingApi(request, env);
+  if (stitchingResponse) return stitchingResponse;
+
+  const checkingResponse = await handleCheckingApi(request, env);
+  if (checkingResponse) return checkingResponse;
+
+  const packingResponse = await handlePackingApi(request, env);
+  if (packingResponse) return packingResponse;
+
+  return null;
+}

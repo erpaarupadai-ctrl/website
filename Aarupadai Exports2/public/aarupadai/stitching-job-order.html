@@ -14,13 +14,14 @@
 .hero{background:#173a8a;box-shadow:none}.hero p{color:#e5edff}
 .num{background:#edf1ff;color:#102a70}input:focus,select:focus,textarea:focus,button:focus-visible{outline-color:#173a8a}.amount{border-color:#cbd7ff;background:#f5f7ff}
 button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#173a8a}button.pri:hover{background:#102a70}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 </style>
 </head>
 <body>
 <main>
   <form id="job_form" autocomplete="off">
     <section class="card">
-      <h2 class="sec"><span class="num">2</span> Vendor details</h2>
+      <h2 class="sec">Vendor details</h2>
       <div class="grid">
         <div><label for="unit_name">Unit name</label><input id="unit_name" name="unitName" required></div>
         <div><label for="gst">GST number (optional)</label><input id="gst" name="gst"></div>
@@ -31,7 +32,7 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
       </div>
     </section>
     <section class="card">
-      <h2 class="sec"><span class="num">3</span> Purchase and article details</h2>
+      <h2 class="sec">Purchase and article details</h2>
       <div class="grid">
         <div><label for="pi_number">PI number</label><input id="pi_number" name="piNumber" value="PI-" required></div>
         <div><label for="article_number">Article number</label><input id="article_number" name="articleNumber" required></div>
@@ -47,7 +48,7 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
       </div>
     </section>
     <section class="card">
-      <h2 class="sec"><span class="num">4</span> Conditions</h2>
+      <h2 class="sec">Conditions</h2>
       <div class="grid">
         <div><label for="thread">Thread</label><select id="thread" name="thread" required><option value="stitching_side">Stitching side</option><option value="company_side">Company side</option></select></div>
         <div><label for="transportation">Transportation</label><select id="transportation" name="transportation" required><option value="company_both_sides">Both sides — company</option><option value="stitching_both_sides">Both sides — stitching side</option><option value="company_sends_stitching_receives">Sending — company; receiving — stitching side</option><option value="stitching_sends_company_receives">Sending — stitching side; receiving — company</option></select></div>
@@ -55,7 +56,7 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
       </div>
     </section>
     <section class="card">
-      <h2 class="sec"><span class="num">5</span> Payment and comments</h2>
+      <h2 class="sec">Payment and comments</h2>
       <div class="grid">
         <div class="wide"><label for="payment">Payment condition</label><input id="payment" name="paymentCondition" placeholder="Enter payment terms" required></div>
         <div class="wide"><label for="comments">Comments</label><textarea id="comments" name="comments" placeholder="Optional notes"></textarea></div>
@@ -146,7 +147,7 @@ button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#17
     var savedLocally=false;
     try{await window.StitchingDB.ready;var saveResult=await window.StitchingDB.saveOrder(order);savedLocally=!!(saveResult&&saveResult.localOnly)}
     catch(err){$("error").textContent=err.message||"Could not save this job order to the database. Check the connection and try again.";$("error").style.display="block";return}
-    $("success").innerHTML=(savedLocally?"Saved in this browser: ":"Saved to the Stitching database: ")+"<strong>"+jobOrderNumber+"</strong>. <a href=\"/stitching\">Return to Stitching</a>";$("success").style.display="block";document.querySelector('button[type="submit"]').disabled=true
+    $("success").innerHTML=(savedLocally?"Saved in this browser: ":"Saved to the Stitching database: ")+"<strong>"+jobOrderNumber+"</strong>. <a href=\"/stitching\" target=\"_top\">Return to Stitching</a>";$("success").style.display="block";document.querySelector('button[type="submit"]').disabled=true
   });
   $("print_order").addEventListener("click",function(){var form=$("job_form");if(!form.reportValidity())return;try{exportPdf(orderFromForm(new FormData(form)),true)}catch(err){$("error").textContent="Could not open the print view. Check that pop-ups are allowed for this page.";$("error").style.display="block"}});
   var audio=null;

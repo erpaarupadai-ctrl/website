@@ -1,0 +1,322 @@
+import { describe, expect, it } from "vitest";
+import { handleBackendApi } from "../backend";
+import type { D1Database, D1Statement } from "@backend/db/d1";
+import { calculateJobOrderAmount, type StitchingJobOrder } from "@shared/stitching";
+
+function createMockDb(options?: { changes?: number; rows?: Record<string, unknown>[] }): {
+  db: D1Database;
+  queries: Array<{ sql: string; values: unknown[] }>;
+} {
+  const queries: Array<{ sql: string; values: unknown[] }> = [];
+  const changes = options?.changes ?? 1;
+  const rows = options?.rows ?? [];
+
+  const db: D1Database = {
+    prepare(sql: string): D1Statement {
+      let bound: unknown[] = [];
+      const stmt: D1Statement = {
+        bind(...values: unknown[]) {
+          bound = values;
+          return stmt;
+        },
+        async all<T>() {
+          queries.push({ sql, values: bound });
+          return { results: rows as T[] };
+        },
+        async first<T>() {
+          queries.push({ sql, values: bound });
+          return (rows[0] as T | undefined) ?? null;
+        },
+        async run() {
+          queries.push({ sql, values: bound });
+          return { meta: { changes } };
+        },
+      };
+      return stmt;
+    },
+  };
+
+  return { db, queries };
+}
+
+describe("Shared stitching helpers", () => {
+  const baseOrder: StitchingJobOrder = {
+    jobOrderNumber: "JO-1",
+    createdAt: "2026-12-24T00:00:00.000Z",
+    unitName: "Unit A",
+    gst: "",
+    pan: "",
+    address: "Karur",
+    phone: "9876543210",
+    referredPersonName: "Ref",
+    piNumber: "PI-1",
+    purchaseOrderNumber: "PO-1",
+    articleNumber: "ART-1",
+    articleName: "Shirt",
+    size: "M",
+    color: "Navy",
+    quantityUnit: "pieces",
+    itemCount: 100,
+    weightKg: 10,
+    ratePerPiece: 5,
+    gstPercent: 5,
+    cutting: "with_cutting",
+    thread: "stitching_side",
+    bill: "without_gst",
+    transportation: "company_both_sides",
+    completionDate: "",
+    paymentCondition: "On completion",
+    comments: "",
+  };
+
+  it("calculates order total with and without GST", () => {
+    expect(calculateJobOrderAmount(baseOrder)).toBe(500);
+    expect(calculateJobOrderAmount({ ...baseOrder, bill: "with_gst", gstPercent: 12 })).toBe(560);
+  });
+});
+
+describe("Backend API dispatcher", () => {
+  it("returns null for non-API requests", async () => {
+    const { db } = createMockDb();
+    const env = { STITCHING_JOB_ORDERS_DB: db };
+    expect(await handleBackendApi(new Request("http://localhost/checking"), env)).toBeNull();
+    expect(await handleBackendApi(new Request("http://localhost/api/articles-other"), env)).toBeNull();
+  });
+
+  it("allows optional empty article fields and rejects missing required fields", async () => {
+    const { db } = createMockDb();
+    const env = { STITCHING_JOB_ORDERS_DB: db };
+
+    const okRes = await handleBackendApi(
+      new Request("http://localhost/api/articles/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          article_no: "ART-9",
+          article_name: "Test Fabric",
+          category: "",
+          fabric_type: "",
+        }),
+      }),
+      env,
+    );
+    expect(okRes?.status).toBe(201);
+
+    const badRes = await handleBackendApi(
+      new Request("http://localhost/api/articles/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ article_no: "ART-9", article_name: "" }),
+      }),
+      env,
+    );
+    expect(badRes?.status).toBe(400);
+  });
+
+  it("rejects negative numeric fields and returns 404 when updating/deleting missing rows", async () => {
+    const { db } = createMockDb({ changes: 0 });
+    const env = { STITCHING_JOB_ORDERS_DB: db };
+
+    const negRes = await handleBackendApi(
+      new Request("http://localhost/api/articles/requirements", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ req_id: "R-9", article_no: "ART-1", product: "Tag", rate: -1 }),
+      }),
+      env,
+    );
+    expect(negRes?.status).toBe(400);
+
+    const putRes = await handleBackendApi(
+      new Request("http://localhost/api/articles/articles/MISSING", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ article_name: "Updated" }),
+      }),
+      env,
+    );
+    expect(putRes?.status).toBe(404);
+
+    const delRes = await handleBackendApi(
+      new Request("http://localhost/api/articles/articles/MISSING", { method: "DELETE" }),
+      env,
+    );
+    expect(delRes?.status).toBe(404);
+  });
+
+  it("preserves issued status on job order upsert and validates voucher URL/body IDs", async () => {
+    const { db, queries } = createMockDb({ rows: [] });
+    const env = { STITCHING_JOB_ORDERS_DB: db };
+
+    const upsertRes = await handleBackendApi(
+      new Request("http://localhost/api/stitching/job-orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jobOrderNumber: "JO-100",
+          unitName: "Unit",
+          articleNumber: "ART-1",
+          itemCount: 10,
+          quantityUnit: "pieces",
+        }),
+      }),
+      env,
+    );
+    expect(upsertRes?.status).toBe(201);
+    expect(queries[0]?.sql).toContain("stitching_job_orders.issue_status = 'issued'");
+    expect(queries[0]?.sql).toContain("COALESCE(excluded.voucher_number");
+
+    const mismatchRes = await handleBackendApi(
+      new Request("http://localhost/api/stitching/vouchers/URL-ID", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jobOrderNumber: "BODY-ID" }),
+      }),
+      env,
+    );
+    expect(mismatchRes?.status).toBe(400);
+
+    const missingVoucher = await handleBackendApi(
+      new Request("http://localhost/api/stitching/vouchers/UNKNOWN"),
+      env,
+    );
+    expect(missingVoucher?.status).toBe(404);
+  });
+
+  it("returns null for unset issuedAt and voucherNumber in job order list", async () => {
+    const { db } = createMockDb({
+      rows: [
+        {
+          job_order_number: "JO-1",
+          created_at: "2026-12-24T00:00:00Z",
+          unit_name: "Unit",
+          article_number: "ART-1",
+          quantity_unit: "pieces",
+          item_count: 5,
+        },
+      ],
+    });
+    const res = await handleBackendApi(new Request("http://localhost/api/stitching/job-orders"), {
+      STITCHING_JOB_ORDERS_DB: db,
+    });
+    const body = (await res?.json()) as StitchingJobOrder[];
+    expect(body[0]?.issueStatus).toBe("not_issued");
+    expect(body[0]?.issuedAt).toBeNull();
+    expect(body[0]?.voucherNumber).toBeNull();
+  });
+
+  it("serves health check and reports 503 when D1 binding is missing", async () => {
+    const { db } = createMockDb({ rows: [{ ok: 1 }] });
+    const okRes = await handleBackendApi(new Request("http://localhost/api/health"), {
+      STITCHING_JOB_ORDERS_DB: db,
+    });
+    expect(okRes?.status).toBe(200);
+    const okBody = (await okRes?.json()) as { ok: boolean; db: string };
+    expect(okBody.ok).toBe(true);
+    expect(okBody.db).toBe("connected");
+
+    const downRes = await handleBackendApi(new Request("http://localhost/api/health"), {});
+    expect(downRes?.status).toBe(503);
+  });
+
+  it("supports GET single article and GET/PUT/DELETE single job order and voucher reset", async () => {
+    const { db, queries } = createMockDb({
+      changes: 1,
+      rows: [{ article_no: "ART-1", article_name: "Polo", category: "Knit", fabric_type: "Cotton" }],
+    });
+    const env = { STITCHING_JOB_ORDERS_DB: db };
+
+    const artRes = await handleBackendApi(new Request("http://localhost/api/articles/articles/ART-1"), env);
+    expect(artRes?.status).toBe(200);
+
+    const artListRes = await handleBackendApi(new Request("http://localhost/api/articles/articles"), env);
+    expect(artListRes?.status).toBe(200);
+
+    const putJoRes = await handleBackendApi(
+      new Request("http://localhost/api/stitching/job-orders/JO-55", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          unitName: "Updated Unit",
+          articleNumber: "ART-1",
+          itemCount: 25,
+          quantityUnit: "meters",
+        }),
+      }),
+      env,
+    );
+    expect(putJoRes?.status).toBe(200);
+
+    const delVoucherRes = await handleBackendApi(
+      new Request("http://localhost/api/stitching/vouchers/JO-55", { method: "DELETE" }),
+      env,
+    );
+    expect(delVoucherRes?.status).toBe(200);
+    expect(queries.some((q) => q.sql.includes("issue_status = 'not_issued'"))).toBe(true);
+
+    const delJoRes = await handleBackendApi(
+      new Request("http://localhost/api/stitching/job-orders/JO-55", { method: "DELETE" }),
+      env,
+    );
+    expect(delJoRes?.status).toBe(200);
+  });
+
+  it("validates and persists checking shifts and packing days", async () => {
+    const { db } = createMockDb({ changes: 1, rows: [] });
+    const env = { STITCHING_JOB_ORDERS_DB: db };
+
+    const badChecking = await handleBackendApi(
+      new Request("http://localhost/api/checking/shift", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ setup: { con: "", count: 0, amt: -1 }, people: [] }),
+      }),
+      env,
+    );
+    expect(badChecking?.status).toBe(400);
+
+    const okChecking = await handleBackendApi(
+      new Request("http://localhost/api/checking/shift", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          setup: { con: "Ravi", lead: "Kumar", shift: "8", amt: 400, count: 2, rate: 1 },
+          people: [{ name: "A", entries: [] }],
+        }),
+      }),
+      env,
+    );
+    expect(okChecking?.status).toBe(200);
+
+    const delChecking = await handleBackendApi(
+      new Request("http://localhost/api/checking/shift", { method: "DELETE" }),
+      env,
+    );
+    expect(delChecking?.status).toBe(200);
+
+    const badPacking = await handleBackendApi(
+      new Request("http://localhost/api/packing/day", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ lead: "Meena", people: "invalid" }),
+      }),
+      env,
+    );
+    expect(badPacking?.status).toBe(400);
+
+    const okPacking = await handleBackendApi(
+      new Request("http://localhost/api/packing/day", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ lead: "Meena", people: [{ name: "P1", entries: [] }] }),
+      }),
+      env,
+    );
+    expect(okPacking?.status).toBe(200);
+
+    const emptyPacking = await handleBackendApi(new Request("http://localhost/api/packing/day"), env);
+    expect(emptyPacking?.status).toBe(200);
+    expect(await emptyPacking?.json()).toEqual({ lead: "", people: [] });
+  });
+});
+

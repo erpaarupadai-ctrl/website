@@ -1,7 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ArticlesPanel } from "./stitching/-articles-panel";
+import { Navigate, createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/article")({
   head: () => ({ meta: [{ title: "Articles | Aarupadai Exports" }] }),
-  component: ArticlesPanel,
+  component: () => <Navigate to="/articles" replace />,
 });

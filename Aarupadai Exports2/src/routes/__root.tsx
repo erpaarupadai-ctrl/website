@@ -10,18 +10,18 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
-import appCss from "../styles.css?url";
-import { ErrorBoundary } from "@/components/common/ErrorBoundary";
-import { Toaster } from "@/components/ui/sonner";
-import { reportLovableError } from "@/lib/lovable-error-reporting";
+import appCss from "@frontend/styles.css?url";
+import { ErrorBoundary } from "@frontend/components/common/ErrorBoundary";
+import { Toaster } from "@frontend/components/ui/sonner";
+import { reportLovableError } from "@frontend/lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
     <div className="app-backdrop flex min-h-screen items-center justify-center px-4">
       <div className="glass-strong max-w-md p-8 text-center">
-        <h1 className="text-7xl font-bold text-[#A9BFFF]">404</h1>
-        <h2 className="mt-4 text-xl font-medium text-white">Page not found</h2>
-        <p className="mt-2 text-sm text-white/70">
+        <h1 className="text-7xl font-bold text-[#173A8A]">404</h1>
+        <h2 className="mt-4 text-xl font-medium text-[#173A8A]">Page not found</h2>
+        <p className="mt-2 text-sm text-[#5B6B8A]">
           The page you&apos;re looking for doesn&apos;t exist or has been moved.
         </p>
         <div className="mt-6">
@@ -47,10 +47,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <div className="app-backdrop flex min-h-screen items-center justify-center px-4">
       <div className="glass-strong max-w-md p-8 text-center">
-        <h1 className="text-xl font-medium tracking-tight text-white">
+        <h1 className="text-xl font-medium tracking-tight text-[#173A8A]">
           This page didn&apos;t load
         </h1>
-        <p className="mt-2 text-sm text-white/70">
+        <p className="mt-2 text-sm text-[#5B6B8A]">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -65,7 +65,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"
+            className="inline-flex items-center justify-center rounded-xl border border-[#DCE5FF] bg-[#F4F7FF] px-4 py-2 text-sm font-medium text-[#173A8A] hover:bg-[#EEF3FF]"
           >
             Go home
           </a>
@@ -115,7 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <head>
         <HeadContent />
       </head>

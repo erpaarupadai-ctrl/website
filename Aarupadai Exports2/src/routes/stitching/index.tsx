@@ -1,229 +1,52 @@
-import { createFileRoute } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  FilePlus2,
-  FileText,
-  LayoutDashboard,
-  PackageCheck,
-  Scissors,
-} from "lucide-react";
-import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { formatINR } from "@/lib/format";
-import {
-  formatJobOrderAmount,
-  readStitchingJobOrders,
-  type StitchingJobOrder,
-} from "@/features/stitching/job-orders";
-
-type StitchingSection = "overview" | "job-order" | "delivery" | "received" | "voucher";
+import { Navigate, createFileRoute } from "@tanstack/react-router";
+import { StitchingWorkspace } from "@frontend/features/stitching/StitchingWorkspace";
+import type { StitchingSection } from "@frontend/features/stitching/config";
 
 export const Route = createFileRoute("/stitching/")({
   validateSearch: (search: Record<string, unknown>) => ({
     section:
-      search["section"] === "job-order" || search["section"] === "delivery" || search["section"] === "received" || search["section"] === "voucher"
-        ? search["section"]
-        : "overview",
+      search["section"] === "job-order" ||
+      search["section"] === "delivery" ||
+      search["section"] === "issued" ||
+      search["section"] === "received" ||
+      search["section"] === "voucher"
+        ? (search["section"] as string)
+        : "",
     jobOrder: typeof search["jobOrder"] === "string" ? search["jobOrder"] : "",
   }),
   head: () => ({ meta: [{ title: "Stitching | Aarupadai Exports" }] }),
-  component: StitchingPage,
+  component: StitchingIndexPage,
 });
 
-const SECTIONS: {
-  id: StitchingSection;
-  label: string;
-  description: string;
-  icon: typeof LayoutDashboard;
-}[] = [
-  { id: "overview", label: "Overview", description: "Orders and activity", icon: LayoutDashboard },
-  { id: "job-order", label: "Create job order", description: "Send work to a unit", icon: FilePlus2 },
-  { id: "delivery", label: "Stitching Issued", description: "Record work issued", icon: ClipboardList },
-  { id: "received", label: "Stitching Received", description: "Record work delivered", icon: PackageCheck },
-];
-
-function StitchingPage() {
-  const [orders, setOrders] = useState<StitchingJobOrder[]>([]);
-  const [collapsed, setCollapsed] = useState(false);
+function StitchingIndexPage() {
   const { section, jobOrder } = Route.useSearch();
   const navigate = Route.useNavigate();
 
-  useEffect(() => {
-    void readStitchingJobOrders().then(setOrders).catch((error: unknown) => console.error(error));
-  }, []);
-
-  const openSection = (next: StitchingSection) => {
-    void navigate({ search: { section: next, jobOrder: next === "voucher" ? jobOrder : "" } });
-  };
-
-  const activeSection = SECTIONS.find((item) => item.id === section) ?? SECTIONS[0];
-  const issuedCount = orders.filter((order) => order.issueStatus === "issued").length;
-
-  return (
-    <div className="min-h-screen bg-white">
-      <div className="relative grid min-h-screen transition-[grid-template-columns]" style={{ gridTemplateColumns: `${collapsed ? 68 : 250}px minmax(0, 1fr)` }}>
-        <aside className="border-r border-[#DCE5FF] bg-white p-3">
-          <div className={`mb-3 flex items-center gap-2 ${collapsed ? "h-[88px] flex-col justify-center" : "h-[68px] px-2"}`}>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#173A8A] text-sm font-bold text-white">AE</div>
-            {!collapsed && <h1 className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-normal text-[#173A8A]">Aarupadai Exports</h1>}
-            <button type="button" aria-label={collapsed ? "Expand section menu" : "Shrink section menu"} title={collapsed ? "Expand menu" : "Shrink menu"} onClick={() => setCollapsed((value) => !value)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#405579] hover:bg-[#F1F5FF] hover:text-[#173A8A]">
-              {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-            </button>
-          </div>
-          <nav aria-label="Stitching sections" className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
-            {SECTIONS.map((item) => {
-              const Icon = item.icon;
-              const active = section === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => openSection(item.id)}
-                  aria-current={active ? "page" : undefined}
-                  title={collapsed ? item.label : undefined}
-                  className={`flex min-w-[48px] items-center gap-3 rounded-lg px-3 py-3 text-left transition lg:min-w-0 ${collapsed ? "justify-center" : ""} ${
-                    active
-                      ? "bg-[#173A8A] text-white"
-                      : "text-[#173A8A] hover:bg-[#F1F5FF] hover:text-[#102A70]"
-                  }`}
-                >
-                  <Icon className={`h-5 w-5 shrink-0 ${active ? "text-[#B8C8FF]" : "text-[#5B6B8A]"}`} />
-                  {!collapsed && <span className="min-w-0">
-                    <span className="block whitespace-nowrap text-sm font-medium">{item.label}</span>
-                    <span className={`mt-0.5 block whitespace-nowrap text-xs ${active ? "text-[#173A8A]/80" : "text-[#5B6B8A]"}`}>
-                      {item.description}
-                    </span>
-                  </span>}
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
-
-        <section className="min-w-0 overflow-x-hidden">
-          {section === "overview" ? (
-            <Overview orders={orders} issuedCount={issuedCount} onOpen={openSection} />
-          ) : (
-            <div className="bg-white">
-              <iframe
-                key={`${section}-${jobOrder}`}
-                title={`Stitching ${activeSection?.label ?? section}`}
-                src={sectionSrc(section, jobOrder)}
-                className="block h-screen min-h-screen w-full border-0 bg-white"
-              />
-            </div>
-          )}
-        </section>
-      </div>
-    </div>
-  );
-}
-
-function sectionSrc(section: string, jobOrder: string) {
-  if (section === "job-order") return "/aarupadai/stitching-job-order.html";
-  if (section === "delivery") return "/aarupadai/stitching-job-order-issue-status.html?mode=issued";
+  // Preserve backward compatibility with old ?section= URLs by redirecting to clean paths.
+  if (section === "job-order") return <Navigate to="/stitching/job-order" replace />;
+  if (section === "delivery" || section === "issued") {
+    return <Navigate to="/stitching/issued" replace />;
+  }
   if (section === "received") {
-    return jobOrder
-      ? `/aarupadai/stitching-job-order-received.html?jobOrder=${encodeURIComponent(jobOrder)}`
-      : "/aarupadai/stitching-job-order-issue-status.html?mode=received";
+    return <Navigate to="/stitching/received" search={{ jobOrder }} replace />;
   }
   if (section === "voucher") {
-    return `/aarupadai/stitching-piece-issued-voucher.html${jobOrder ? `?jobOrder=${encodeURIComponent(jobOrder)}` : ""}`;
+    return <Navigate to="/stitching/voucher" search={{ jobOrder }} replace />;
   }
-  return "about:blank";
-}
-
-function Overview({
-  orders,
-  issuedCount,
-  onOpen,
-}: {
-  orders: StitchingJobOrder[];
-  issuedCount: number;
-  onOpen: (section: StitchingSection) => void;
-}) {
-  const stats = [
-    { label: "Open job orders", value: String(orders.length), icon: FileText },
-    { label: "Work issued", value: String(issuedCount), icon: PackageCheck },
-    { label: "Awaiting issue", value: String(orders.length - issuedCount), icon: ClipboardList },
-  ];
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] space-y-6 p-5 sm:p-8">
-      <header className="mb-1">
-        <p className="text-sm font-medium text-[#5B6B8A]">Stitching</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[#173A8A]">Overview</h2>
-        <p className="mt-1 text-sm text-[#5B6B8A]">Track job orders and get to your next task.</p>
-      </header>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {stats.map(({ label, value, icon: Icon }) => (
-          <Card key={label} className="rounded-2xl border-[#DCE5FF] bg-white shadow-sm">
-            <CardContent className="flex items-center justify-between p-5">
-              <div><p className="text-sm font-medium text-[#5B6B8A]">{label}</p><p className="mt-2 text-3xl font-semibold leading-none text-[#173A8A]">{value}</p></div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F1F5FF]"><Icon className="h-5 w-5 text-[#3459A6]" /></div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <Card className="glass border-[#DCE5FF]">
-        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#526DAA]">Quick actions</p>
-            <h2 className="mt-1 text-lg font-medium text-[#173A8A]">What would you like to do?</h2>
-            <p className="mt-1 text-sm text-[#5B6B8A]">Each section keeps the existing stitching form and workflow.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button className="bg-[#173A8A] hover:bg-[#102A70]" onClick={() => onOpen("job-order")}><Scissors className="h-4 w-4" /> New job order</Button>
-            <Button variant="outline" className="border-[#DCE5FF] bg-[#F4F7FF] text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("delivery")}><ClipboardList className="h-4 w-4" /> Stitching Issued</Button>
-            <Button variant="outline" className="border-[#DCE5FF] bg-[#F4F7FF] text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("received")}><PackageCheck className="h-4 w-4" /> Stitching Received</Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="glass border-[#DCE5FF]">
-        <CardContent className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE5FF] px-5 py-4">
-            <div><h2 className="font-medium text-[#173A8A]">Job orders</h2><p className="mt-1 text-xs text-[#5B6B8A]">Job orders saved in the Stitching database</p></div>
-            <Button variant="ghost" className="text-[#3459A6] hover:bg-[#F4F7FF] hover:text-[#173A8A]" onClick={() => onOpen("delivery")}>
-              Open delivery <ArrowRight className="h-4 w-4" />
-            </Button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[740px] text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-[#5B6B8A]">
-                <tr className="border-b border-[#E8EDFA]"><th className="px-5 py-3 font-medium">Job order</th><th className="px-4 py-3 font-medium">Unit / article</th><th className="px-4 py-3 font-medium">PO</th><th className="px-4 py-3 text-right font-medium">Quantity</th><th className="px-4 py-3 text-right font-medium">Amount</th><th className="px-5 py-3 font-medium">Status</th></tr>
-              </thead>
-              <tbody>
-                {orders.map((order) => (
-                  <tr key={order.jobOrderNumber} className="border-b border-[#E8EDFA] last:border-0">
-                    <td className="px-5 py-3 font-medium text-[#3459A6]">{order.jobOrderNumber}</td>
-                    <td className="px-4 py-3"><span className="block text-[#173A8A]">{order.unitName}</span><span className="text-xs text-[#5B6B8A]">{order.articleNumber} · {order.articleName}</span></td>
-                    <td className="px-4 py-3 text-[#405579]">{order.purchaseOrderNumber}</td>
-                    <td className="px-4 py-3 text-right text-[#405579]">{order.itemCount} {order.quantityUnit}</td>
-                    <td className="px-4 py-3 text-right text-[#405579]">{formatINR(formatJobOrderAmount(order as StitchingJobOrder))}</td>
-                    <td className="px-5 py-3"><StatusPill issued={order.issueStatus === "issued"} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-
-    </div>
-  );
-}
-
-function StatusPill({ issued }: { issued: boolean }) {
-  return (
-    <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${issued ? "bg-[#EAF6EF] text-[#287344]" : "bg-[#FFF4DB] text-[#805A00]"}`}>
-      {issued ? "Issued" : "Awaiting issue"}
-    </span>
+    <StitchingWorkspace
+      section="overview"
+      jobOrder={jobOrder}
+      onNavigate={(next: StitchingSection) => {
+        if (next === "job-order") void navigate({ to: "/stitching/job-order" });
+        else if (next === "delivery") void navigate({ to: "/stitching/issued" });
+        else if (next === "received") {
+          void navigate({ to: "/stitching/received", search: { jobOrder: "" } });
+        } else if (next === "voucher") {
+          void navigate({ to: "/stitching/voucher", search: { jobOrder } });
+        } else void navigate({ to: "/stitching", search: { section: "", jobOrder: "" } });
+      }}
+    />
   );
 }

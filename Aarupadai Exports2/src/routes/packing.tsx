@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PackageCheck } from "lucide-react";
-import { StandaloneDepartmentPanel } from "@/components/layout/StandaloneDepartmentPanel";
+import { StandaloneDepartmentPanel } from "@frontend/components/layout/StandaloneDepartmentPanel";
 
 function PackingPage() {
   return (
