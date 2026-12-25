@@ -26,18 +26,18 @@ export function StitchingWorkspace({
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
+    if (section !== "overview") return;
     void readStitchingJobOrders()
       .then(setOrders)
       .catch((error: unknown) => console.error(error));
-  }, []);
+  }, [section]);
 
   const issuedCount = orders.filter((order) => order.issueStatus === "issued").length;
 
   return (
     <div className="min-h-screen bg-white">
       <div
-        className="relative grid min-h-screen transition-[grid-template-columns]"
-        style={{ gridTemplateColumns: `${collapsed ? 68 : 250}px minmax(0, 1fr)` }}
+        className={`relative grid min-h-screen grid-cols-1 transition-[grid-template-columns] ${collapsed ? "lg:grid-cols-[68px_minmax(0,1fr)]" : "lg:grid-cols-[250px_minmax(0,1fr)]"}`}
       >
         <aside className="flex flex-col border-r border-[#DCE5FF] bg-white p-3">
           <div

@@ -22,6 +22,7 @@ import { Route as StitchingJobOrderIssueStatusRouteImport } from './routes/stitc
 import { Route as StitchingReceivedRouteImport } from './routes/stitching/received'
 import { Route as StitchingStitchingRouteImport } from './routes/stitching/stitching'
 import { Route as StitchingVoucherRouteImport } from './routes/stitching/voucher'
+import { Route as StitchingInventoryIndexRouteImport } from './routes/stitching/inventory.index'
 import { Route as StitchingInventoryArticleNumberRouteImport } from './routes/stitching/inventory.$articleNumber'
 
 const IndexRoute = IndexRouteImport.update({
@@ -90,6 +91,11 @@ const StitchingVoucherRoute = StitchingVoucherRouteImport.update({
   path: '/stitching/voucher',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StitchingInventoryIndexRoute = StitchingInventoryIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StitchingInventoryRoute,
+} as any)
 const StitchingInventoryArticleNumberRoute =
   StitchingInventoryArticleNumberRouteImport.update({
     id: '/$articleNumber',
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/stitching/voucher': typeof StitchingVoucherRoute
   '/stitching/': typeof StitchingIndexRoute
   '/stitching/inventory/$articleNumber': typeof StitchingInventoryArticleNumberRoute
+  '/stitching/inventory/': typeof StitchingInventoryIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -119,7 +126,6 @@ export interface FileRoutesByTo {
   '/articles': typeof ArticlesRoute
   '/checking': typeof CheckingRoute
   '/packing': typeof PackingRoute
-  '/stitching/inventory': typeof StitchingInventoryRouteWithChildren
   '/stitching/issued': typeof StitchingIssuedRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
@@ -128,6 +134,7 @@ export interface FileRoutesByTo {
   '/stitching/voucher': typeof StitchingVoucherRoute
   '/stitching': typeof StitchingIndexRoute
   '/stitching/inventory/$articleNumber': typeof StitchingInventoryArticleNumberRoute
+  '/stitching/inventory': typeof StitchingInventoryIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -145,6 +152,7 @@ export interface FileRoutesById {
   '/stitching/voucher': typeof StitchingVoucherRoute
   '/stitching/': typeof StitchingIndexRoute
   '/stitching/inventory/$articleNumber': typeof StitchingInventoryArticleNumberRoute
+  '/stitching/inventory/': typeof StitchingInventoryIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -163,6 +171,7 @@ export interface FileRouteTypes {
     | '/stitching/voucher'
     | '/stitching/'
     | '/stitching/inventory/$articleNumber'
+    | '/stitching/inventory/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -170,7 +179,6 @@ export interface FileRouteTypes {
     | '/articles'
     | '/checking'
     | '/packing'
-    | '/stitching/inventory'
     | '/stitching/issued'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
@@ -179,6 +187,7 @@ export interface FileRouteTypes {
     | '/stitching/voucher'
     | '/stitching'
     | '/stitching/inventory/$articleNumber'
+    | '/stitching/inventory'
   id:
     | '__root__'
     | '/'
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/stitching/voucher'
     | '/stitching/'
     | '/stitching/inventory/$articleNumber'
+    | '/stitching/inventory/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -306,6 +316,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StitchingVoucherRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stitching/inventory/': {
+      id: '/stitching/inventory/'
+      path: '/'
+      fullPath: '/stitching/inventory/'
+      preLoaderRoute: typeof StitchingInventoryIndexRouteImport
+      parentRoute: typeof StitchingInventoryRoute
+    }
     '/stitching/inventory/$articleNumber': {
       id: '/stitching/inventory/$articleNumber'
       path: '/$articleNumber'
@@ -318,10 +335,12 @@ declare module '@tanstack/react-router' {
 
 interface StitchingInventoryRouteChildren {
   StitchingInventoryArticleNumberRoute: typeof StitchingInventoryArticleNumberRoute
+  StitchingInventoryIndexRoute: typeof StitchingInventoryIndexRoute
 }
 
 const StitchingInventoryRouteChildren: StitchingInventoryRouteChildren = {
   StitchingInventoryArticleNumberRoute: StitchingInventoryArticleNumberRoute,
+  StitchingInventoryIndexRoute: StitchingInventoryIndexRoute,
 }
 
 const StitchingInventoryRouteWithChildren =

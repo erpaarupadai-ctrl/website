@@ -1,11 +1,9 @@
-﻿import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Search } from "lucide-react";
-import { API_PATHS } from "@shared/api";
 import type { ArticleData, ArticleRow } from "@shared/articles";
 import type { StitchingJobOrder } from "@shared/stitching";
 import { Card, CardContent } from "@frontend/components/ui/card";
-import { apiFetch } from "@frontend/api/client";
 
 type QuantityEntry = { date?: string; quantity?: number; weightKg?: number };
 type StitchingVoucher = {
@@ -37,89 +35,53 @@ type InventoryData = {
   received: ReceivedRecord[];
 };
 
-const INVENTORY_CACHE_KEY = "ae_stitching_inventory_cache_v1";
+const demoOrder = (overrides: Partial<StitchingJobOrder>): StitchingJobOrder => ({
+  jobOrderNumber: "JO-DEMO-0001", piNumber: "PI-1212", articleNumber: "123456",
+  articleName: "Classic Cotton Shirt", color: "Navy", size: "12", itemCount: 234,
+  unitName: "Demo Stitching Unit", gst: "", pan: "", address: "Demo address", phone: "", referredPersonName: "",
+  purchaseOrderNumber: "PO-DEMO-001", quantityUnit: "pieces", weightKg: 54, gstPercent: 0,
+  cutting: "with_cutting", thread: "company_side", bill: "without_gst", transportation: "company_both_sides",
+  completionDate: "2026-01-15", paymentCondition: "", comments: "", ratePerPiece: 42,
+  createdAt: "2026-12-10T10:00:00.000Z", issueStatus: "issued",
+  ...overrides,
+});
 
-function localRows<T>(...keys: string[]): T[] {
-  for (const key of keys) {
-    try {
-      const value = JSON.parse(window.localStorage.getItem(key) ?? "null") as unknown;
-      if (Array.isArray(value)) return value as T[];
-    } catch {
-      // Try the next known browser storage key.
-    }
-  }
-  return [];
-}
-
-function cachedInventory(): InventoryData | null {
-  try {
-    const value = JSON.parse(window.localStorage.getItem(INVENTORY_CACHE_KEY) ?? "null") as InventoryData | null;
-    return value && Array.isArray(value.orders) ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-async function loadInventoryData(): Promise<{ data: InventoryData; source: string }> {
-  const [articleResult, orderResult, voucherResult, receivedResult] = await Promise.allSettled([
-    apiFetch<ArticleData>(API_PATHS.articles),
-    apiFetch<StitchingJobOrder[]>(API_PATHS.stitchingJobOrders),
-    apiFetch<StitchingVoucher[]>(API_PATHS.stitchingVouchers),
-    apiFetch<ReceivedRecord[]>(API_PATHS.stitchingReceived),
-  ]);
-  const cached = cachedInventory();
-  const articleData = articleResult.status === "fulfilled"
-    ? articleResult.value
-    : cached?.articleData ?? { articles: [], requirements: [], stock: [] };
-  const orders = orderResult.status === "fulfilled"
-    ? orderResult.value
-    : localRows<StitchingJobOrder>("ae_stitching_local_job_orders_v1", "ae_stitching_job_orders_v1").length
-      ? localRows<StitchingJobOrder>("ae_stitching_local_job_orders_v1", "ae_stitching_job_orders_v1")
-      : cached?.orders ?? [];
-  const vouchers = voucherResult.status === "fulfilled"
-    ? voucherResult.value
-    : localRows<StitchingVoucher>("ae_stitching_local_vouchers_v1", "ae_stitching_piece_issued_vouchers_v1").length
-      ? localRows<StitchingVoucher>("ae_stitching_local_vouchers_v1", "ae_stitching_piece_issued_vouchers_v1")
-      : cached?.vouchers ?? [];
-  const received = receivedResult.status === "fulfilled"
-    ? receivedResult.value
-    : localRows<ReceivedRecord>("ae_stitching_local_received_v1", "ae_stitching_job_order_deliveries_v1").length
-      ? localRows<ReceivedRecord>("ae_stitching_local_received_v1", "ae_stitching_job_order_deliveries_v1")
-      : cached?.received ?? [];
-  const data = { articleData, orders, vouchers, received };
-  const complete = [articleResult, orderResult, voucherResult, receivedResult].every((result) => result.status === "fulfilled");
-  if (complete) {
-    try { window.localStorage.setItem(INVENTORY_CACHE_KEY, JSON.stringify(data)); } catch { /* Cache is optional. */ }
-  }
-  return {
-    data,
-    source: complete
-      ? "Inventory refreshed from the database."
-      : "Database is unavailable. Showing saved browser data where available; reload this page to retry.",
-  };
-}
+const MOCK_INVENTORY_DATA: InventoryData = {
+  articleData: {
+    articles: [
+      { article_no: "123456", article_name: "Classic Cotton Shirt", category: "Shirts", fabric_type: "Cotton" },
+      { article_no: "42262", article_name: "Tote Bag", category: "Bags", fabric_type: "Canvas" },
+      { article_no: "ART-501", article_name: "Demo Cotton Shirt", category: "Shirts", fabric_type: "Cotton" },
+      { article_no: "ART-502", article_name: "Demo Black Trousers", category: "Trousers", fabric_type: "Twill" },
+    ] as ArticleRow[],
+    requirements: [],
+    stock: [
+      { article_no: "123456", colour: "Navy", size: "12" },
+      { article_no: "42262", colour: "Pink", size: "40x30 cm" },
+      { article_no: "ART-501", colour: "Navy Blue", size: "M, Free Size" },
+      { article_no: "ART-502", colour: "Black", size: "M" },
+    ] as ArticleRow[],
+  },
+  orders: [
+    demoOrder({ jobOrderNumber: "JO-DEMO-123456-01", itemCount: 234, unitName: "Demo Unit A", createdAt: "2026-12-10T10:00:00.000Z" }),
+    demoOrder({ jobOrderNumber: "JO-DEMO-123456-02", piNumber: "PI-1313", itemCount: 120, unitName: "Demo Unit B", cutting: "without_cutting", createdAt: "2026-12-18T10:00:00.000Z" }),
+    demoOrder({ jobOrderNumber: "JO-DEMO-42262-01", piNumber: "PI-78", articleNumber: "42262", articleName: "Tote Bag", color: "Pink", size: "40x30 cm", itemCount: 100, unitName: "Demo Bag Unit", cutting: "without_cutting" }),
+    demoOrder({ jobOrderNumber: "JO-DEMO-501-01", articleNumber: "ART-501", articleName: "Demo Cotton Shirt", color: "Navy Blue", size: "M, Free Size", itemCount: 300, unitName: "Demo Shirt Unit" }),
+    demoOrder({ jobOrderNumber: "JO-DEMO-502-01", articleNumber: "ART-502", articleName: "Demo Black Trousers", color: "Black", size: "M", itemCount: 290, unitName: "Demo Trouser Unit", cutting: "without_cutting" }),
+  ],
+  vouchers: [
+    { jobOrderNumber: "JO-DEMO-123456-01", voucherNumber: "ISS-DEMO-001", issuedAt: "2026-12-12", quantityTotal: 180, weightKg: 54, quantityEntries: [{ date: "2026-12-12", quantity: 100, weightKg: 30 }, { date: "2026-12-14", quantity: 80, weightKg: 24 }] },
+    { jobOrderNumber: "JO-DEMO-123456-02", voucherNumber: "ISS-DEMO-002", issuedAt: "2026-12-19", quantityTotal: 120, weightKg: 36, quantityEntries: [{ date: "2026-12-19", quantity: 120, weightKg: 36 }] },
+    { jobOrderNumber: "JO-DEMO-42262-01", voucherNumber: "ISS-DEMO-003", issuedAt: "2026-12-20", quantityTotal: 100, weightKg: 20, quantityEntries: [{ date: "2026-12-20", quantity: 100, weightKg: 20 }] },
+  ],
+  received: [
+    { jobOrderNumber: "JO-DEMO-123456-01", deliveries: [{ date: "2026-12-20", dcNumber: "DC-DEMO-001", pieces: 75, weightKg: 22.5, billNumber: "BILL-DEMO-001" }] },
+    { jobOrderNumber: "JO-DEMO-123456-02", deliveries: [{ date: "2026-12-24", dcNumber: "DC-DEMO-002", pieces: 60, weightKg: 18 }] },
+  ],
+};
 
 function useInventoryData() {
-  const [data, setData] = useState<InventoryData>({ articleData: { articles: [], requirements: [], stock: [] }, orders: [], vouchers: [], received: [] });
-  const [loading, setLoading] = useState(true);
-  const [source, setSource] = useState("");
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result = await loadInventoryData();
-      setData(result.data);
-      setSource(result.source);
-    } catch (reason) {
-      setSource(reason instanceof Error ? reason.message : "Could not load inventory data.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void refresh(); }, [refresh]);
-
-  return { ...data, loading, source };
+  return { ...MOCK_INVENTORY_DATA, loading: false, source: "Showing sample inventory data." };
 }
 
 function quantity(value: number | undefined): string {
@@ -234,7 +196,7 @@ export function StitchingInventory() {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <p role="status" className={`text-sm ${source.startsWith("Inventory refreshed") ? "text-[#287344]" : "text-[#8A5700]"}`}>
+            <p role="status" className="text-sm text-[#8A5700]">
               {source || "Loading article catalog and stitching recordsâ€¦"}
             </p>
           </div>
