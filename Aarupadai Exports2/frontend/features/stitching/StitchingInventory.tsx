@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Search } from "lucide-react";
+import { AlertCircle, ArrowLeft, CalendarDays, CheckCircle2, Clock3, PackageCheck, Search } from "lucide-react";
 import type { ArticleData, ArticleRow } from "@shared/articles";
 import type { StitchingJobOrder } from "@shared/stitching";
 import { Card, CardContent } from "@frontend/components/ui/card";
@@ -93,7 +93,7 @@ function displayDate(value?: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    : date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
 export function StitchingInventory() {
@@ -260,6 +260,7 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
     [articleNumber, orders],
   );
   const [selectedNumber, setSelectedNumber] = useState(articleOrders[0]?.jobOrderNumber ?? "");
+  const [orderQuery, setOrderQuery] = useState("");
   useEffect(() => {
     if (articleOrders.length && !articleOrders.some((order) => order.jobOrderNumber === selectedNumber)) {
       setSelectedNumber(articleOrders[0].jobOrderNumber);
@@ -277,91 +278,152 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
   const articleName = String(articleRecord?.["article_name"] ?? articleOrders.find((order) => order.articleName)?.articleName ?? "—");
   const colors = [...new Set([...articleOrders.map((order) => order.color), ...stockRows.map((row) => String(row["colour"] ?? ""))].filter(Boolean))].join(", ") || "—";
   const sizes = [...new Set([...articleOrders.map((order) => order.size), ...stockRows.map((row) => String(row["size"] ?? ""))].filter(Boolean))].join(", ") || "—";
+  const orderedPieces = Number(selectedOrder?.itemCount) || 0;
+  const pendingPieces = Math.max(0, issuedPieces - receivedPieces);
+  const percentReceived = orderedPieces > 0 ? Math.min(100, Math.round((receivedPieces / orderedPieces) * 100)) : 0;
+  const completion = completionTiming(selectedOrder?.completionDate);
+  const status = jobOrderStatus({ ordered: orderedPieces, issued: issuedPieces, received: receivedPieces, overdue: completion?.overdue ?? false });
+  const filteredOrders = articleOrders.filter((order) => {
+    const search = orderQuery.trim().toLowerCase();
+    return !search || [order.jobOrderNumber, order.unitName, order.piNumber, order.color].some((value) => value.toLowerCase().includes(search));
+  });
+  const productDetails = [
+    { label: "Category", value: String(articleRecord?.["category"] ?? "—") },
+    { label: "Fabric type", value: String(articleRecord?.["fabric_type"] ?? "—") },
+    { label: "Color", value: selectedOrder?.color || colors },
+    { label: "Size", value: selectedOrder?.size || sizes },
+  ];
+  const productionDetails = [
+    { label: "Stitching unit", value: selectedOrder?.unitName || "—" },
+    { label: "Cutting", value: selectedOrder?.cutting === "with_cutting" ? "With cutting" : "Without cutting" },
+    { label: "Job order quantity", value: `${quantity(orderedPieces)} pcs` },
+  ];
+  const commercialDetails = [
+    { label: "PI number", value: selectedOrder?.piNumber || "—" },
+    { label: "Rate per piece", value: selectedOrder ? formatCurrency(selectedOrder.ratePerPiece) : "—" },
+    { label: "Total value", value: selectedOrder ? formatCurrency((Number(selectedOrder.ratePerPiece) || 0) * orderedPieces) : "—" },
+    { label: "Completion date", value: displayDate(selectedOrder?.completionDate) },
+  ];
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-[1500px] space-y-3 bg-white p-3 sm:p-5">
-      <Link to="/stitching/inventory" className="inline-flex items-center gap-2 text-sm font-medium text-[#3459A6] hover:text-[#173A8A]">
-        <ArrowLeft className="h-4 w-4" /> Back to Inventory
-      </Link>
+    <main className="mx-auto min-h-screen w-full max-w-[1500px] space-y-4 bg-white px-3 pb-8 sm:px-6">
+      <div className="pt-3">
+        <Link to="/stitching/inventory" className="inline-flex items-center gap-2 text-sm font-medium text-[#3459A6] hover:text-[#173A8A]">
+          <ArrowLeft className="h-4 w-4" /> Back to Inventory
+        </Link>
+      </div>
       {loading ? (
         <Card className="border-[#DCE5FF] bg-white"><CardContent className="text-sm text-[#5B6B8A]">Loading article details…</CardContent></Card>
       ) : articleOrders.length === 0 && !articleRecord ? (
         <Card className="border-[#DCE5FF] bg-white"><CardContent className="text-sm text-[#5B6B8A]">No job orders were found for this article.</CardContent></Card>
       ) : (
         <>
+          <header className="sticky top-0 z-30 -mx-3 border-y border-[#DCE5FF] bg-white/95 px-3 py-3 shadow-sm backdrop-blur sm:-mx-6 sm:px-6">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h1 className="text-xl font-bold tracking-tight text-[#173A8A] sm:text-2xl">{articleName}</h1>
+                  <span className="text-xl font-semibold text-[#7890BF]" aria-hidden="true">·</span>
+                  <span className="text-xl font-semibold text-[#173A8A] sm:text-2xl">#{articleNumber}</span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {selectedOrder?.piNumber && <InfoChip>{selectedOrder.piNumber}</InfoChip>}
+                  {(selectedOrder?.color || colors) !== "—" && <InfoChip>{selectedOrder?.color || colors}</InfoChip>}
+                  {(selectedOrder?.size || sizes) !== "—" && <InfoChip>{selectedOrder?.size || sizes}</InfoChip>}
+                  {String(articleRecord?.["fabric_type"] ?? "") && <InfoChip>{String(articleRecord?.["fabric_type"])}</InfoChip>}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <StatusBadge status={status} />
+                {selectedOrder?.completionDate && (
+                  <div className="flex items-center gap-2 text-sm text-[#405579]">
+                    <CalendarDays className="h-4 w-4 text-[#5B6B8A]" />
+                    <span>{displayDate(selectedOrder.completionDate)}</span>
+                    {completion && <span className={`font-semibold ${completion.overdue ? "text-[#B42318]" : "text-[#405579]"}`}>{completion.label}</span>}
+                  </div>
+                )}
+              </div>
+            </div>
+          </header>
+
+          <section aria-label="Job order progress" className="space-y-3">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              <MetricCard label="Ordered" value={`${quantity(orderedPieces)} pcs`} />
+              <MetricCard label="Issued" value={`${quantity(issuedPieces)} pcs`} />
+              <MetricCard label="Received" value={`${quantity(receivedPieces)} pcs`} />
+              <MetricCard label="Pending" value={`${quantity(pendingPieces)} pcs`} tone={pendingPieces > 0 ? (completion?.overdue ? "danger" : "warning") : "success"} />
+            </div>
+            <Card className="border-[#DCE5FF] bg-white">
+              <CardContent className="px-4 py-3 sm:px-5">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-[#173A8A]">
+                  <span>{quantity(receivedPieces)} of {quantity(orderedPieces)} pieces received</span>
+                  <span>{percentReceived}%</span>
+                </div>
+                <div className="h-2.5 overflow-hidden rounded-full bg-[#E8EDFA]" role="progressbar" aria-label="Pieces received" aria-valuemin={0} aria-valuemax={orderedPieces} aria-valuenow={Math.min(receivedPieces, orderedPieces)}>
+                  <div className="h-full rounded-full bg-[#2A5AA8] transition-[width]" style={{ width: `${percentReceived}%` }} />
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+
           <Card className="border-[#DCE5FF] bg-white">
-            <CardContent className="p-4 sm:p-5">
-              <h2 className="mb-3 text-base font-semibold text-[#173A8A]">Article details</h2>
-              <dl className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Detail label="Article number" value={articleNumber} />
-                <Detail label="Article name" value={selectedOrder?.articleName || articleName} />
-                <Detail label="Category" value={String(articleRecord?.["category"] ?? "—")} />
-                <Detail label="Fabric type" value={String(articleRecord?.["fabric_type"] ?? "—")} />
-                <Detail label="PI number" value={selectedOrder?.piNumber || "—"} />
-                <Detail label="Stitching unit" value={selectedOrder?.unitName || "—"} />
-                <Detail label="Color" value={selectedOrder?.color || colors} />
-                <Detail label="Size" value={selectedOrder?.size || sizes} />
-                <Detail label="Cutting" value={selectedOrder?.cutting === "with_cutting" ? "With cutting" : "Without cutting"} />
-                <Detail label="Job order quantity" value={`${quantity(selectedOrder?.itemCount)} pieces`} />
-                <Detail label="Completion date" value={displayDate(selectedOrder?.completionDate)} />
-                <Detail label="Rate per piece" value={selectedOrder ? `₹${Number(selectedOrder.ratePerPiece || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "—"} />
-              </dl>
+            <CardContent className="space-y-3 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-[#173A8A]">Job orders</h2>
+                  <p className="mt-1 text-sm text-[#5B6B8A]">Select a job order to update its status and production details.</p>
+                </div>
+                {articleOrders.length > 5 && (
+                  <label className="relative block w-full sm:w-72">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6B8A]" />
+                    <input value={orderQuery} onChange={(event) => setOrderQuery(event.target.value)} placeholder="Search job orders" className="w-full rounded-lg border border-[#DCE5FF] py-2 pl-9 pr-3 text-sm text-[#173A8A] outline-none focus:ring-2 focus:ring-[#AFC3FF]" />
+                  </label>
+                )}
+              </div>
+              {articleOrders.length ? <JobOrderTable orders={filteredOrders} selectedNumber={selectedNumber} onSelect={setSelectedNumber} vouchers={vouchers} received={received} /> : <p className="text-sm text-[#5B6B8A]">No job orders have been created for this article yet.</p>}
             </CardContent>
           </Card>
 
           <Card className="border-[#DCE5FF] bg-white">
-            <CardContent className="space-y-2 p-4 sm:p-5">
-              <h2 className="text-base font-semibold text-[#173A8A]">Job orders for this article</h2>
-              {articleOrders.length ? <>
-                <label htmlFor="inventory_job_order" className="block text-sm font-medium text-[#405579]">Choose a job order</label>
-                <select id="inventory_job_order" value={selectedNumber} onChange={(event) => setSelectedNumber(event.target.value)} className="w-full max-w-2xl rounded-lg border border-[#DCE5FF] bg-white px-3 py-2.5 text-sm text-[#173A8A] outline-none focus:ring-2 focus:ring-[#AFC3FF]">
-                  {articleOrders.map((order) => (
-                    <option key={order.jobOrderNumber} value={order.jobOrderNumber}>
-                      {order.jobOrderNumber} | {order.unitName} | {displayDate(order.createdAt)}
-                    </option>
-                  ))}
-                </select>
-              </> : <p className="text-sm text-[#5B6B8A]">No job orders have been created for this article yet.</p>}
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-sm">
-                  <thead className="text-xs uppercase tracking-wide text-[#5B6B8A]"><tr className="border-b border-[#E8EDFA]"><th className="py-2 pr-4">Job order</th><th className="py-2 pr-4">Vendor</th><th className="py-2 pr-4">Color</th><th className="py-2 pr-4">Size</th><th className="py-2 text-right">Quantity</th></tr></thead>
-                  <tbody>{articleOrders.map((order) => <tr key={order.jobOrderNumber} className={`border-b border-[#E8EDFA] ${order.jobOrderNumber === selectedNumber ? "bg-[#F1F5FF]" : ""}`}><td className="py-2 pr-4 font-medium text-[#173A8A]"><button type="button" onClick={() => setSelectedNumber(order.jobOrderNumber)} className="hover:underline">{order.jobOrderNumber}</button></td><td className="py-2 pr-4 text-[#405579]">{order.unitName}</td><td className="py-2 pr-4 text-[#405579]">{order.color}</td><td className="py-2 pr-4 text-[#405579]">{order.size}</td><td className="py-2 text-right text-[#405579]">{quantity(order.itemCount)} pieces</td></tr>)}</tbody>
-                </table>
+            <CardContent className="p-4 sm:p-5">
+              <h2 className="mb-4 text-base font-semibold text-[#173A8A]">Article details</h2>
+              <div className="grid gap-4 lg:grid-cols-3">
+                <DetailGroup title="Product" items={productDetails} />
+                <DetailGroup title="Production" items={productionDetails} />
+                <DetailGroup title="Commercial" items={commercialDetails} />
               </div>
             </CardContent>
           </Card>
 
           <div className="grid gap-3 lg:grid-cols-2">
-            <Card className="border-[#DCE5FF] bg-white">
-              <CardContent className="p-4 sm:p-5">
-                <h2 className="mb-1 text-base font-semibold text-[#173A8A]">Issued details</h2>
-                <p className="mb-3 text-sm text-[#5B6B8A]">Job order {selectedNumber}</p>
-                <div className="mb-3 grid grid-cols-2 gap-2">
-                  <Summary label="Pieces issued" value={`${quantity(issuedPieces)} pieces`} />
-                  <Summary label="Issued weight" value={`${quantity(voucher?.weightKg)} kg`} />
-                  <Summary label="Voucher number" value={voucher?.voucherNumber || "—"} />
-                  <Summary label="Issued date" value={displayDate(voucher?.issuedAt)} />
-                </div>
-                <h3 className="mb-2 text-sm font-semibold text-[#405579]">Issue entries</h3>
-                <EntryTable empty="No issued entries for this job order." headers={["Date", "Pieces", "Weight (kg)"]} rows={issueEntries.map((entry) => [displayDate(entry.date), `${quantity(entry.quantity)} pcs`, quantity(entry.weightKg)])} />
-              </CardContent>
-            </Card>
+            <ComparisonCard title="Issued" jobOrder={selectedNumber} metrics={[
+              { label: "Pieces", value: `${quantity(issuedPieces)} pcs` },
+              { label: "Weight", value: `${quantity(voucher?.weightKg)} kg` },
+              { label: "Entries", value: String(issueEntries.length) },
+            ]}>
+              <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#405579]">
+                <span>Voucher: <strong className="text-[#173A8A]">{voucher?.voucherNumber || "—"}</strong></span>
+                <span>Issued: <strong className="text-[#173A8A]">{displayDate(voucher?.issuedAt)}</strong></span>
+              </div>
+              <EntryTable title="Issue entries" empty="No issued entries for this job order." entries={issueEntries.map((entry) => ({ date: entry.date, reference: "", pieces: Number(entry.quantity) || 0, weight: Number(entry.weightKg) || 0 }))} />
+            </ComparisonCard>
 
-            <Card className="border-[#DCE5FF] bg-white">
-              <CardContent className="p-4 sm:p-5">
-                <h2 className="mb-1 text-base font-semibold text-[#173A8A]">Delivered details</h2>
-                <p className="mb-3 text-sm text-[#5B6B8A]">Job order {selectedNumber}</p>
-                <div className="mb-3 grid grid-cols-2 gap-2">
-                  <Summary label="Pieces received" value={`${quantity(receivedPieces)} pieces`} />
-                  <Summary label="Received weight" value={`${quantity(receivedWeight)} kg`} />
-                  <Summary label="Returned pieces" value={receivedRecord?.returnedItems ? `${quantity(receivedRecord.returnedPieces)} pieces` : "0 pieces"} />
-                  <Summary label="Delivery entries" value={String(deliveries.length)} />
+            <ComparisonCard title="Delivered" jobOrder={selectedNumber} metrics={[
+              { label: "Pieces", value: `${quantity(receivedPieces)} pcs` },
+              { label: "Weight", value: `${quantity(receivedWeight)} kg` },
+              { label: "Entries", value: String(deliveries.length) },
+            ]}>
+              <div className="mb-3 text-sm text-[#405579]">Returned pieces: <strong className="text-[#173A8A]">{receivedRecord?.returnedItems ? `${quantity(receivedRecord.returnedPieces)} pcs` : "0 pcs"}</strong></div>
+              {deliveries.length ? (
+                <EntryTable title="Delivery entries" entries={deliveries.map((entry) => ({ date: entry.date, reference: entry.dcNumber || "—", pieces: Number(entry.pieces) || 0, weight: Number(entry.weightKg) || 0 }))} />
+              ) : (
+                <div className="flex items-start gap-3 rounded-xl border border-[#DCE5FF] bg-[#F8FAFF] p-4 text-sm text-[#405579]">
+                  <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#3459A6]" />
+                  <p><span className="font-semibold text-[#173A8A]">Nothing received yet.</span> {quantity(pendingPieces)} pieces pending.</p>
                 </div>
-                <h3 className="mb-2 text-sm font-semibold text-[#405579]">Delivery entries</h3>
-                <EntryTable empty="No received entries for this job order." headers={["Date", "DC number", "Pieces", "Weight (kg)"]} rows={deliveries.map((entry) => [displayDate(entry.date), entry.dcNumber || "—", quantity(entry.pieces), quantity(entry.weightKg)])} />
-                {receivedRecord?.returnedItems && receivedRecord.returnedReason && <p className="mt-3 text-xs text-[#5B6B8A]">Return reason: {receivedRecord.returnedReason}</p>}
-              </CardContent>
-            </Card>
+              )}
+              {receivedRecord?.returnedItems && receivedRecord.returnedReason && <p className="mt-3 text-sm text-[#5B6B8A]">Return reason: {receivedRecord.returnedReason}</p>}
+            </ComparisonCard>
           </div>
         </>
       )}
@@ -373,12 +435,97 @@ function Detail({ label, value }: { label: string; value: string }) {
   return <div><dt className="text-xs font-medium uppercase tracking-wide text-[#5B6B8A]">{label}</dt><dd className="mt-1 text-sm font-medium text-[#173A8A]">{value}</dd></div>;
 }
 
-function Summary({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-lg bg-[#F5F7FF] p-3"><p className="text-xs text-[#5B6B8A]">{label}</p><p className="mt-1 break-words text-sm font-semibold text-[#173A8A]">{value}</p></div>;
+function formatCurrency(value: number): string {
+  return `₹${(Number(value) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-function EntryTable({ headers, rows, empty }: { headers: string[]; rows: string[][]; empty: string }) {
-  return rows.length ? (
-    <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead className="text-[#5B6B8A]"><tr>{headers.map((header) => <th key={header} className="border-b border-[#E8EDFA] px-2 py-2 font-medium">{header}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index} className="border-b border-[#E8EDFA] last:border-0">{row.map((cell, cellIndex) => <td key={cellIndex} className="px-2 py-2 text-[#405579]">{cell}</td>)}</tr>)}</tbody></table></div>
-  ) : <p className="rounded-lg bg-[#F8FAFF] px-3 py-4 text-sm text-[#5B6B8A]">{empty}</p>;
+function completionTiming(value?: string): { overdue: boolean; label: string } | null {
+  if (!value) return null;
+  const due = new Date(`${value.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(due.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((due.getTime() - today.getTime()) / 86_400_000);
+  return days < 0
+    ? { overdue: true, label: `${Math.abs(days)} ${Math.abs(days) === 1 ? "day" : "days"} overdue` }
+    : { overdue: false, label: days === 0 ? "Due today" : `${days} ${days === 1 ? "day" : "days"} left` };
+}
+
+type OrderStatus = "Not Issued" | "Awaiting Delivery" | "Partially Delivered" | "Completed" | "Overdue";
+function jobOrderStatus({ ordered, issued, received, overdue }: { ordered: number; issued: number; received: number; overdue: boolean }): OrderStatus {
+  if (ordered > 0 && received >= ordered) return "Completed";
+  if (overdue && ordered > received) return "Overdue";
+  if (issued <= 0) return "Not Issued";
+  if (received > 0) return "Partially Delivered";
+  return "Awaiting Delivery";
+}
+
+function InfoChip({ children }: { children: React.ReactNode }) {
+  return <span className="rounded-full border border-[#DCE5FF] bg-[#F5F7FF] px-3 py-1 text-sm font-medium text-[#3459A6]">{children}</span>;
+}
+
+function StatusBadge({ status }: { status: OrderStatus }) {
+  const style: Record<OrderStatus, string> = {
+    "Not Issued": "border-[#D7DCE5] bg-[#F3F4F6] text-[#475467]",
+    "Awaiting Delivery": "border-[#F3D28B] bg-[#FFF6DB] text-[#8A5700]",
+    "Partially Delivered": "border-[#B9D0FF] bg-[#EDF3FF] text-[#244D9A]",
+    Completed: "border-[#A9D8B8] bg-[#ECF8F0] text-[#216E3A]",
+    Overdue: "border-[#F2B8B5] bg-[#FFF0EF] text-[#B42318]",
+  };
+  const Icon = status === "Completed" ? CheckCircle2 : status === "Overdue" ? AlertCircle : status === "Not Issued" ? Clock3 : PackageCheck;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${style[status]}`}><Icon className="h-4 w-4" />{status}</span>;
+}
+
+function MetricCard({ label, value, tone = "neutral" }: { label: string; value: string; tone?: "neutral" | "warning" | "danger" | "success" }) {
+  const tones = {
+    neutral: "border-[#DCE5FF] bg-white text-[#173A8A]",
+    warning: "border-[#F3D28B] bg-[#FFF9E8] text-[#8A5700]",
+    danger: "border-[#F2B8B5] bg-[#FFF3F2] text-[#B42318]",
+    success: "border-[#A9D8B8] bg-[#F1FAF4] text-[#216E3A]",
+  };
+  return <div className={`rounded-xl border p-4 shadow-sm ${tones[tone]}`}><p className="text-sm font-medium opacity-80">{label}</p><p className="mt-1 text-2xl font-bold tracking-tight">{value}</p></div>;
+}
+
+function DetailGroup({ title, items }: { title: string; items: { label: string; value: string }[] }) {
+  return <section className="rounded-xl border border-[#E5EBFA] bg-[#FAFBFF] p-4"><h3 className="mb-3 text-sm font-semibold text-[#173A8A]">{title}</h3><dl className="grid grid-cols-2 gap-x-3 gap-y-3">{items.map((item) => <Detail key={item.label} {...item} />)}</dl></section>;
+}
+
+function JobOrderTable({ orders, selectedNumber, onSelect, vouchers, received }: { orders: StitchingJobOrder[]; selectedNumber: string; onSelect: (jobOrderNumber: string) => void; vouchers: StitchingVoucher[]; received: ReceivedRecord[] }) {
+  const getSummary = (order: StitchingJobOrder) => {
+    const voucher = vouchers.find((item) => item.jobOrderNumber === order.jobOrderNumber);
+    const delivery = received.find((item) => item.jobOrderNumber === order.jobOrderNumber);
+    const issued = voucher?.quantityTotal ?? (voucher?.quantityEntries ?? []).reduce((sum, entry) => sum + (Number(entry.quantity) || 0), 0);
+    const receivedCount = (delivery?.deliveries ?? []).reduce((sum, entry) => sum + (Number(entry.pieces) || 0), 0);
+    const due = completionTiming(order.completionDate);
+    return { receivedCount, pending: Math.max(0, issued - receivedCount), status: jobOrderStatus({ ordered: Number(order.itemCount) || 0, issued, received: receivedCount, overdue: due?.overdue ?? false }) };
+  };
+  const row = (order: StitchingJobOrder, mobile = false) => {
+    const summary = getSummary(order);
+    return <button type="button" key={order.jobOrderNumber} onClick={() => onSelect(order.jobOrderNumber)} className={`w-full rounded-lg border p-3 text-left transition ${order.jobOrderNumber === selectedNumber ? "border-[#8BA9F5] bg-[#F1F5FF] ring-1 ring-[#AFC3FF]" : "border-[#E8EDFA] bg-white hover:bg-[#F8FAFF]"}`} aria-pressed={order.jobOrderNumber === selectedNumber}>
+      {mobile ? <span className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm"><span className="col-span-2 font-semibold text-[#173A8A]">{order.jobOrderNumber}</span><span><span className="block text-xs text-[#5B6B8A]">Vendor</span>{order.unitName}</span><span><span className="block text-xs text-[#5B6B8A]">Date</span>{displayDate(order.createdAt)}</span><span><span className="block text-xs text-[#5B6B8A]">Quantity</span>{quantity(order.itemCount)} pcs</span><span><span className="block text-xs text-[#5B6B8A]">Received / Pending</span>{quantity(summary.receivedCount)} / {quantity(summary.pending)} pcs</span><span className="col-span-2"><StatusBadge status={summary.status} /></span></span> : <span className="grid grid-cols-[1.4fr_1fr_0.85fr_0.8fr_0.8fr_0.8fr_1.2fr] items-center gap-3 text-sm"><span className="font-semibold text-[#173A8A]">{order.jobOrderNumber}</span><span className="text-[#344563]">{order.unitName}</span><span className="text-[#344563]">{displayDate(order.createdAt)}</span><span className="text-[#344563]">{quantity(order.itemCount)} pcs</span><span className="text-[#344563]">{quantity(summary.receivedCount)} pcs</span><span className="text-[#344563]">{quantity(summary.pending)} pcs</span><span><StatusBadge status={summary.status} /></span></span>}
+    </button>;
+  };
+  return <div>
+    <div className="hidden grid-cols-[1.4fr_1fr_0.85fr_0.8fr_0.8fr_0.8fr_1.2fr] gap-3 border-b border-[#DCE5FF] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[#5B6B8A] lg:grid"><span>Job order</span><span>Vendor</span><span>Date</span><span>Quantity</span><span>Received</span><span>Pending</span><span>Status</span></div>
+    <div className="hidden space-y-1 py-1 lg:block">{orders.map((order) => row(order))}</div>
+    <div className="space-y-2 lg:hidden">{orders.map((order) => row(order, true))}</div>
+    {!orders.length && <p className="py-6 text-center text-sm text-[#5B6B8A]">No job orders match your search.</p>}
+  </div>;
+}
+
+function ComparisonCard({ title, jobOrder, metrics, children }: { title: string; jobOrder: string; metrics: { label: string; value: string }[]; children: React.ReactNode }) {
+  return <Card className="border-[#DCE5FF] bg-white"><CardContent className="p-4 sm:p-5"><h2 className="text-base font-semibold text-[#173A8A]">{title}</h2><p className="mb-3 mt-1 text-sm text-[#5B6B8A]">Job order {jobOrder || "—"}</p><div className="mb-4 grid grid-cols-3 gap-2">{metrics.map((metric) => <div key={metric.label} className="rounded-lg bg-[#F5F7FF] p-3"><p className="text-xs font-medium text-[#5B6B8A]">{metric.label}</p><p className="mt-1 text-sm font-bold text-[#173A8A]">{metric.value}</p></div>)}</div>{children}</CardContent></Card>;
+}
+
+type EntryRow = { date?: string; reference: string; pieces: number; weight: number };
+function EntryTable({ title, entries, empty }: { title: string; entries: EntryRow[]; empty?: string }) {
+  const totalPieces = entries.reduce((sum, entry) => sum + entry.pieces, 0);
+  const totalWeight = entries.reduce((sum, entry) => sum + entry.weight, 0);
+  return <section>
+    <h3 className="mb-2 text-sm font-semibold text-[#405579]">{title}</h3>
+    {entries.length ? <>
+      <div className="hidden overflow-x-auto md:block"><table className="w-full text-left text-sm"><thead className="border-b border-[#DCE5FF] text-xs font-semibold uppercase tracking-wide text-[#5B6B8A]"><tr><th className="px-2 py-2">Date</th><th className="px-2 py-2">Reference</th><th className="px-2 py-2 text-right">Pieces</th><th className="px-2 py-2 text-right">Weight</th></tr></thead><tbody>{entries.map((entry, index) => <tr key={`${entry.date}-${entry.reference}-${index}`} className="border-b border-[#EEF1FA]"><td className="px-2 py-2 text-[#344563]">{displayDate(entry.date)}</td><td className="px-2 py-2 text-[#344563]">{entry.reference || "—"}</td><td className="px-2 py-2 text-right tabular-nums text-[#173A8A]">{quantity(entry.pieces)} pcs</td><td className="px-2 py-2 text-right tabular-nums text-[#173A8A]">{quantity(entry.weight)} kg</td></tr>)}<tr className="bg-[#F5F7FF] font-semibold"><td className="px-2 py-2 text-[#173A8A]" colSpan={2}>Total</td><td className="px-2 py-2 text-right tabular-nums text-[#173A8A]">{quantity(totalPieces)} pcs</td><td className="px-2 py-2 text-right tabular-nums text-[#173A8A]">{quantity(totalWeight)} kg</td></tr></tbody></table></div>
+      <div className="space-y-2 md:hidden">{entries.map((entry, index) => <div key={`${entry.date}-${entry.reference}-${index}`} className="rounded-lg border border-[#E8EDFA] bg-white p-3"><div className="flex justify-between gap-3 text-sm"><span className="font-medium text-[#173A8A]">{displayDate(entry.date)}</span><span className="text-[#5B6B8A]">{entry.reference || "—"}</span></div><div className="mt-2 flex justify-between gap-3 text-sm"><span>{quantity(entry.pieces)} pcs</span><span>{quantity(entry.weight)} kg</span></div></div>)}<div className="flex justify-between rounded-lg bg-[#F5F7FF] p-3 text-sm font-semibold text-[#173A8A]"><span>Total</span><span>{quantity(totalPieces)} pcs · {quantity(totalWeight)} kg</span></div></div>
+    </> : empty ? <p className="rounded-lg bg-[#F8FAFF] px-3 py-4 text-sm text-[#5B6B8A]">{empty}</p> : <p className="rounded-lg bg-[#F8FAFF] px-3 py-4 text-sm text-[#5B6B8A]">No delivery entries.</p>}
+  </section>;
 }
