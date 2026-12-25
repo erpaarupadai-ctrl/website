@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Search } from "lucide-react";
 import { API_PATHS } from "@shared/api";
 import type { ArticleData, ArticleRow } from "@shared/articles";
@@ -136,7 +136,6 @@ function displayDate(value?: string): string {
 
 export function StitchingInventory() {
   const { articleData, orders, loading, source } = useInventoryData();
-  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const articles = useMemo(() => {
@@ -267,11 +266,11 @@ export function StitchingInventory() {
                     tabIndex={0}
                     role="link"
                     aria-label={`Open inventory details for article ${article.articleNumber}`}
-                    onClick={() => void navigate({ to: "/stitching/inventory/$articleNumber", params: { articleNumber: article.articleNumber } })}
+                    onClick={() => window.location.assign(`/stitching/inventory/${encodeURIComponent(article.articleNumber)}`)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
-                        void navigate({ to: "/stitching/inventory/$articleNumber", params: { articleNumber: article.articleNumber } });
+                        window.location.assign(`/stitching/inventory/${encodeURIComponent(article.articleNumber)}`);
                       }
                     }}
                     className="cursor-pointer border-b border-[#E8EDFA] hover:bg-[#F5F7FF] focus:bg-[#F1F5FF] focus:outline-none"
