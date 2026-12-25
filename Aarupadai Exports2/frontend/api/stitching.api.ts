@@ -53,9 +53,14 @@ export type StitchingVoucher = {
   jobOrderNumber: string;
   voucherNumber?: string;
   issuedAt?: string;
+  quantity?: number;
   quantityTotal?: number;
   weightKg?: number;
   quantityEntries?: StitchingQuantityEntry[];
+  meterEntries?: Array<{ date?: string; meters?: number; weightKg?: number }>;
+  meterTotal?: number;
+  consumptionValue?: number | null;
+  estimatedPieces?: number | null;
 };
 export type StitchingReceivedRecord = {
   jobOrderNumber: string;

@@ -44,3 +44,10 @@ export type PackingDay = {
   lead: string;
   people: PackingPerson[];
 };
+
+export type DepartmentExport = {
+  id: string;
+  department: "checking" | "packing";
+  createdAt: string;
+  payload: CheckingShift | PackingDay;
+};

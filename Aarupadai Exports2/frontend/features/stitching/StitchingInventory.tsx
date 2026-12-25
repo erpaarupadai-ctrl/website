@@ -206,7 +206,7 @@ export function StitchingInventory() {
   );
 }
 
-export function StitchingInventoryDetail({ articleNumber }: { articleNumber: string }) {
+export function StitchingInventoryDetail({ articleNumber, jobOrder = "" }: { articleNumber: string; jobOrder?: string }) {
   const { articleData, orders, vouchers, received, loading } = useInventoryData();
   const articleRecord = articleData.articles.find((row) => String(row["article_no"] ?? "").toLowerCase() === articleNumber.toLowerCase());
   const stockRows = articleData.stock.filter((row) => String(row["article_no"] ?? "").toLowerCase() === articleNumber.toLowerCase());
@@ -214,15 +214,20 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
     () => orders.filter((order) => order.articleNumber.toLowerCase() === articleNumber.toLowerCase()),
     [articleNumber, orders],
   );
-  const [selectedNumber, setSelectedNumber] = useState(articleOrders[0]?.jobOrderNumber ?? "");
+  const [selectedNumber, setSelectedNumber] = useState(jobOrder || articleOrders[0]?.jobOrderNumber || "");
   const [orderQuery, setOrderQuery] = useState("");
   useEffect(() => {
-    if (articleOrders.length && !articleOrders.some((order) => order.jobOrderNumber === selectedNumber)) {
+    if (jobOrder && articleOrders.some((order) => order.jobOrderNumber === jobOrder)) {
+      if (selectedNumber !== jobOrder) setSelectedNumber(jobOrder);
+    } else if (articleOrders.length && !articleOrders.some((order) => order.jobOrderNumber === selectedNumber)) {
       setSelectedNumber(articleOrders[0].jobOrderNumber);
     }
-  }, [articleOrders, selectedNumber]);
+  }, [articleOrders, jobOrder, selectedNumber]);
 
-  const selectedOrder = articleOrders.find((order) => order.jobOrderNumber === selectedNumber);
+  const displayedOrders = jobOrder
+    ? articleOrders.filter((order) => order.jobOrderNumber === jobOrder)
+    : articleOrders;
+  const selectedOrder = displayedOrders.find((order) => order.jobOrderNumber === selectedNumber);
   const voucher = vouchers.find((item) => item.jobOrderNumber === selectedNumber);
   const receivedRecord = received.find((item) => item.jobOrderNumber === selectedNumber);
   const issueEntries = voucher?.quantityEntries ?? [];
@@ -238,7 +243,7 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
   const percentReceived = orderedPieces > 0 ? Math.min(100, Math.round((receivedPieces / orderedPieces) * 100)) : 0;
   const completion = completionTiming(selectedOrder?.completionDate);
   const status = jobOrderStatus({ ordered: orderedPieces, issued: issuedPieces, received: receivedPieces, overdue: completion?.overdue ?? false });
-  const filteredOrders = articleOrders.filter((order) => {
+  const filteredOrders = displayedOrders.filter((order) => {
     const search = orderQuery.trim().toLowerCase();
     return !search || [order.jobOrderNumber, order.unitName, order.piNumber, order.color].some((value) => value.toLowerCase().includes(search));
   });

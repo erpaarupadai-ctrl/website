@@ -66,7 +66,7 @@ export function StandaloneDepartmentPanel({
             <button type="button" aria-label="Close menu" onClick={closeDrawer} className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-[#F1F5FF]"><X className="h-5 w-5" /></button>
           </div>
           <nav className="flex flex-col gap-2" aria-label="Sections">
-            {DEPARTMENT_SECTIONS.map(({ label, to, icon: SectionIcon }) => {
+            {DEPARTMENT_SECTIONS.filter(({ to }) => to === activePath).map(({ label, to, icon: SectionIcon }) => {
               const active = activePath === to;
               return <Link key={to} to={to} onClick={() => setDrawerOpen(false)} aria-current={active ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium ${active ? "bg-[#173A8A] text-white" : "text-[#173A8A] hover:bg-[#F1F5FF]"}`}><SectionIcon className={`h-5 w-5 shrink-0 ${active ? "text-[#B8C8FF]" : "text-[#5B6B8A]"}`} />{label}</Link>;
             })}

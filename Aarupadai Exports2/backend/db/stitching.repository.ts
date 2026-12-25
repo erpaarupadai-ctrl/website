@@ -95,8 +95,15 @@ export async function listStitchingRecords(
   kind: StitchingRecordKind,
 ): Promise<unknown[]> {
   const table = RECORD_TABLES[kind];
+  const query = kind === "received"
+    ? `SELECT received.payload_json FROM ${table} AS received
+       INNER JOIN stitching_issued_vouchers AS voucher ON voucher.job_order_number = received.job_order_number
+       INNER JOIN stitching_job_orders AS job_order ON job_order.job_order_number = received.job_order_number
+       WHERE job_order.issue_status = 'issued'
+       ORDER BY received.updated_at DESC`
+    : `SELECT payload_json FROM ${table} ORDER BY updated_at DESC`;
   const records = await db
-    .prepare(`SELECT payload_json FROM ${table} ORDER BY updated_at DESC`)
+    .prepare(query)
     .all<{ payload_json: string }>();
   return records.results.map((record) => JSON.parse(record.payload_json) as unknown);
 }

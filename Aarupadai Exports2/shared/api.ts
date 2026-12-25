@@ -16,4 +16,5 @@ export const API_PATHS = {
   checkingShifts: "/api/checking/shifts",
   packingDay: "/api/packing/day",
   packingDays: "/api/packing/days",
+  departmentExports: "/api/department-exports",
 } as const;

@@ -75,7 +75,7 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
   <button class="pri form-actions" id="start">Start shift</button>
 </section>
 <section id="work" class="hide">
-  <div class="card row"><div class="info" id="info"></div><button class="sm" id="reset">Start new shift</button></div>
+  <div class="card row"><div class="info" id="info"></div><a class="sm" href="/checking/history" target="_top">Export history</a><button class="sm" id="reset">Start new shift</button></div>
   <div class="card tw">
     <table>
       <thead><tr><th style="width:36px">#</th><th>Name</th><th>Add pieces</th><th class="num">Total pieces</th><th>Work status</th></tr></thead>
@@ -92,6 +92,7 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
   <div class="card">
     <h2 class="sec">Packing details</h2>
     <label>Team lead name</label><input id="p_lead" placeholder="Team lead">
+    <div style="margin-top:12px"><a class="sm" href="/packing/history" target="_top">Export history</a></div>
   </div>
   <div class="card tw">
     <table>
@@ -193,7 +194,7 @@ function mk(msgId){var m=$(msgId);m.className="err";m.textContent="";
   var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
   var base={theme:"grid",headStyles:{fillColor:[11,42,107],textColor:255},styles:{fontSize:10}};
   doc.T=function(o){doc.autoTable(Object.assign({},base,o));return doc.lastAutoTable.finalY};return doc}
-function out(doc,name,msgId){var m=$(msgId);try{doc.save(name+"-"+today()+".pdf");m.className="err ok";m.textContent="Report saved."}catch(e){m.textContent="Could\u2019t save the report ("+((e&&e.code)||"error")+")."}}
+function out(doc,name,msgId,record){var m=$(msgId);var savedLocally=false;try{var history=ld("ae-department-exports-v1")||[];history=history.filter(function(item){return item.id!==record.id});history.unshift(record);localStorage.setItem("ae-department-exports-v1",JSON.stringify(history));savedLocally=true}catch(e){}fetch("/api/department-exports",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(record)}).catch(function(err){console.warn("Export history will use this browser's saved copy.",err)}).finally(function(){try{doc.save(name+"-"+today()+".pdf");m.className="err ok";m.textContent=savedLocally?"Report exported and saved to history.":"Report exported; local history storage is unavailable."}catch(e){m.textContent="Could\u2019t save the report ("+((e&&e.code)||"error")+")."}})}
 
 /* CHECKING */
 var KEY="qc-shift-v1",S=ld(KEY);
@@ -243,7 +244,7 @@ $("report").onclick=function(){
   doc.setFillColor(col[0],col[1],col[2]);doc.roundedRect(14,y,W-28,24,3,3,"F");
   doc.setTextColor(255);doc.setFontSize(12);doc.setFont("helvetica","normal");doc.text("LOSS TODAY",W/2,y+9,{align:"center"});
   doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(rs(Math.abs(net)),W/2,y+19,{align:"center"});}
-  out(doc,"Aarupadai-Checking-Report","r_err");
+  out(doc,"Aarupadai-Checking-Report","r_err",{id:reportId,department:"checking",createdAt:new Date().toISOString(),payload:JSON.parse(JSON.stringify(S))});
 };
 
 /* PACKING */
@@ -281,7 +282,7 @@ $("p_report").onclick=function(){
   var all=[];P.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.pi,e.art,e.n,e.price||0,e.n*(e.price||0)])})});all.sort(function(a,b){return a[0]-b[0]});
   if(all.length)doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Packs","Price / pack","Amount"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[2]),String(r[3]),String(r[4]),rs(r[5]),rs(r[6])]}),columnStyles:{4:{halign:"right"},5:{halign:"right"},6:{halign:"right"}}});
   var artCounts={};all.forEach(function(r){artCounts[r[3]]=(artCounts[r[3]]||0)+r[4]});var batch=Object.keys(artCounts).sort().map(function(a){return[a,String(artCounts[a])]});if(batch.length)doc.T({startY:doc.lastAutoTable.finalY+8,head:[["Article no.","No. of packs"]],body:batch,columnStyles:{1:{halign:"right"}}});
-  out(doc,"Aarupadai-Packing-Report","p_err");
+  out(doc,"Aarupadai-Packing-Report","p_err",{id:reportId,department:"packing",createdAt:new Date().toISOString(),payload:JSON.parse(JSON.stringify(P))});
 };
 
 show();pRender();if(pageMode==="checking"||pageMode==="packing"){document.querySelector(".tabs").classList.add("hide");$("pg_chk").classList.toggle("hide",pageMode!=="checking");$("pg_pck").classList.toggle("hide",pageMode!=="packing");var pageSub=$("page_sub");if(pageSub)pageSub.textContent=pageMode==="checking"?"Checking sheets":"Packing";}else tab(ld("aa-tab")==="pck"?"pck":"chk");

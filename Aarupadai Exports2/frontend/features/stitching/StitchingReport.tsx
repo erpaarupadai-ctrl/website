@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { readStitchingInventoryRecords, type StitchingDeliveryEntry, type StitchingQuantityEntry } from "@frontend/api/stitching.api";
+import type { StitchingJobOrder } from "@shared/stitching";
 import { Card, CardContent } from "@frontend/components/ui/card";
 
 type WorkRecord = {
@@ -13,24 +15,94 @@ type WorkRecord = {
   jobOrderNumber: string;
 };
 
-const issuedRecords: WorkRecord[] = [
-  { piNumber: "PI-24018", articleNumber: "AE-1042", color: "Navy Blue", date: "2025-02-12", quantity: 240, targetQuantity: 300, weight: 18.6, vendorName: "Sri Murugan Stitching", jobOrderNumber: "JO-25041" },
-  { piNumber: "PI-24018", articleNumber: "AE-1042", color: "Navy Blue", date: "2025-02-14", quantity: 160, targetQuantity: 200, weight: 12.4, vendorName: "Lakshmi Garments", jobOrderNumber: "JO-25048" },
-  { piNumber: "PI-24022", articleNumber: "AE-1088", color: "Maroon", date: "2025-02-16", quantity: 320, targetQuantity: 400, weight: 24.8, vendorName: "Sri Murugan Stitching", jobOrderNumber: "JO-25055" },
-  { piNumber: "PI-24031", articleNumber: "AE-1105", color: "Black", date: "2025-02-18", quantity: 200, targetQuantity: 250, weight: 15.2, vendorName: "Kannan Fashions", jobOrderNumber: "JO-25062" },
-];
-
-const deliveredRecords: WorkRecord[] = [
-  { piNumber: "PI-24018", articleNumber: "AE-1042", color: "Navy Blue", date: "2025-02-19", quantity: 220, targetQuantity: 240, weight: 17.1, vendorName: "Sri Murugan Stitching", jobOrderNumber: "JO-25041" },
-  { piNumber: "PI-24018", articleNumber: "AE-1042", color: "Navy Blue", date: "2025-02-20", quantity: 140, targetQuantity: 160, weight: 10.9, vendorName: "Lakshmi Garments", jobOrderNumber: "JO-25048" },
-  { piNumber: "PI-24022", articleNumber: "AE-1088", color: "Maroon", date: "2025-02-22", quantity: 300, targetQuantity: 320, weight: 23.2, vendorName: "Sri Murugan Stitching", jobOrderNumber: "JO-25055" },
-  { piNumber: "PI-24031", articleNumber: "AE-1105", color: "Black", date: "2025-02-24", quantity: 180, targetQuantity: 200, weight: 13.7, vendorName: "Kannan Fashions", jobOrderNumber: "JO-25062" },
-];
-
 export function StitchingReport() {
   const [piNumber, setPiNumber] = useState("");
   const [articleNumber, setArticleNumber] = useState("");
   const [color, setColor] = useState("");
+  const [orders, setOrders] = useState<StitchingJobOrder[]>([]);
+  const [issuedRecords, setIssuedRecords] = useState<WorkRecord[]>([]);
+  const [deliveredRecords, setDeliveredRecords] = useState<WorkRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void readStitchingInventoryRecords()
+      .then(({ orders: jobOrders, vouchers, received }) => {
+        if (!active) return;
+        setOrders(jobOrders);
+        const byNumber = new Map(jobOrders.map((order) => [order.jobOrderNumber, order]));
+        const voucherByNumber = new Map(vouchers.map((voucher) => [voucher.jobOrderNumber, voucher]));
+        const issuedPiecesFor = (order: StitchingJobOrder, voucher: (typeof vouchers)[number]) => {
+          const quantityEntries = voucher.quantityEntries ?? [];
+          if (quantityEntries.length) return quantityEntries.reduce((sum, entry) => sum + (Number(entry.quantity) || 0), 0);
+          if (order.quantityUnit === "meters") {
+            const consumption = Number(voucher.consumptionValue ?? order.consumptionValue) || 0;
+            const meters = Number(voucher.meterTotal) || (voucher.meterEntries ?? []).reduce((sum, entry) => sum + (Number(entry.meters) || 0), 0);
+            return Number(voucher.estimatedPieces) || meters * consumption;
+          }
+          return Number(voucher.quantityTotal) || Number(voucher.quantity) || 0;
+        };
+        const fromEntry = (order: StitchingJobOrder, entry: StitchingQuantityEntry, target: number): WorkRecord => ({
+          piNumber: order.piNumber,
+          articleNumber: order.articleNumber,
+          color: order.color,
+          date: String(entry.date || order.createdAt).slice(0, 10),
+          quantity: Number(entry.quantity) || 0,
+          targetQuantity: Math.max(0, target),
+          weight: Number(entry.weightKg) || 0,
+          vendorName: order.unitName,
+          jobOrderNumber: order.jobOrderNumber,
+        });
+        const issued = vouchers.flatMap((voucher) => {
+          const order = byNumber.get(voucher.jobOrderNumber);
+          if (!order) return [];
+          const consumption = Number(voucher.consumptionValue ?? order.consumptionValue) || 0;
+          const target = order.quantityUnit === "meters"
+            ? Number(order.itemCount) * consumption
+            : Number(order.itemCount);
+          if (voucher.quantityEntries?.length) return voucher.quantityEntries.map((entry) => fromEntry(order, entry, target));
+          if (order.quantityUnit === "meters" && voucher.meterEntries?.length && consumption > 0) {
+            return voucher.meterEntries.map((entry) => fromEntry(order, {
+              date: entry.date || voucher.issuedAt || order.createdAt,
+              quantity: (Number(entry.meters) || 0) * consumption,
+              weightKg: entry.weightKg,
+            }, target));
+          }
+          const total = issuedPiecesFor(order, voucher);
+          return total > 0 ? [fromEntry(order, {
+            date: voucher.issuedAt || order.createdAt,
+            quantity: total,
+            weightKg: voucher.weightKg,
+          }, target || total)] : [];
+        });
+        const delivered = received.flatMap((record) => {
+          const order = byNumber.get(record.jobOrderNumber);
+          const voucher = voucherByNumber.get(record.jobOrderNumber);
+          if (!order || order.issueStatus !== "issued" || !voucher) return [];
+          const target = issuedPiecesFor(order, voucher);
+          if (!(target > 0)) return [];
+          return (record.deliveries ?? []).map((entry: StitchingDeliveryEntry) => ({
+            piNumber: order.piNumber,
+            articleNumber: order.articleNumber,
+            color: order.color,
+            date: String(entry.date || order.createdAt).slice(0, 10),
+            quantity: Number(entry.pieces) || 0,
+            targetQuantity: target,
+            weight: Number(entry.weightKg) || 0,
+            vendorName: order.unitName,
+            jobOrderNumber: order.jobOrderNumber,
+          }));
+        });
+        setIssuedRecords(issued);
+        setDeliveredRecords(delivered);
+      })
+      .catch((loadError: unknown) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Could not load stitching records.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const filterRecords = (records: WorkRecord[]) => records.filter((record) =>
     record.piNumber.toLowerCase().includes(piNumber.trim().toLowerCase()) &&
@@ -39,18 +111,22 @@ export function StitchingReport() {
   );
   const issued = useMemo(() => filterRecords(issuedRecords), [piNumber, articleNumber, color]);
   const delivered = useMemo(() => filterRecords(deliveredRecords), [piNumber, articleNumber, color]);
+  const allRecords = [...issuedRecords, ...deliveredRecords];
   const suggestions = {
-    piNumber: [...new Set([...issuedRecords, ...deliveredRecords].map((record) => record.piNumber))],
-    articleNumber: [...new Set([...issuedRecords, ...deliveredRecords].map((record) => record.articleNumber))],
-    color: [...new Set([...issuedRecords, ...deliveredRecords].map((record) => record.color))],
+    piNumber: [...new Set(allRecords.map((record) => record.piNumber).filter(Boolean))],
+    articleNumber: [...new Set(allRecords.map((record) => record.articleNumber).filter(Boolean))],
+    color: [...new Set(allRecords.map((record) => record.color).filter(Boolean))],
   };
 
   return (
     <main className="mx-auto w-[99%] max-w-none space-y-6 py-5">
       <header>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight text-[#173A8A]">Report</h2>
-        <p className="mt-1 text-sm text-[#5B6B8A]">Search stitching work issued to vendors and delivered back.</p>
+        <p className="mt-1 text-sm text-[#5B6B8A]">Search stitching work issued to vendors and delivered back. Select a job order to view its status.</p>
       </header>
+
+      {error && <p role="alert" className="rounded-xl bg-[#FFF0F0] px-4 py-3 text-sm text-[#9B2525]">{error}</p>}
+      {loading && <p className="text-sm text-[#5B6B8A]">Loading stitching records…</p>}
 
       <Card className="rounded-2xl border-[#DCE5FF] bg-white shadow-sm">
         <CardContent className="p-5">
@@ -95,7 +171,8 @@ function ReportTable({ title, records }: { title: string; records: WorkRecord[] 
             <thead className="bg-[#FAFBFF] text-[10px] uppercase tracking-wide text-[#5B6B8A] sm:text-xs"><tr className="border-b border-[#E8EDFA]"><th className="break-words px-2 py-3 font-medium sm:px-3">Date</th><th className="break-words px-2 py-3 font-medium sm:px-3">Job-order number</th><th className="break-words px-2 py-3 font-medium sm:px-3">Vendor name</th><th className="break-words px-1 py-3 text-right font-medium sm:px-2">Quantity</th><th className="break-words px-1 py-3 text-right font-medium sm:px-2">Weight (kg)</th><th className="break-words px-2 py-3 text-right font-medium sm:px-3">{isIssued ? "Pieces to issue" : "Pieces to receive"}</th></tr></thead>
             <tbody>{records.length ? records.map((record, index) => {
               const remaining = Math.max(0, record.targetQuantity - record.quantity);
-              return <tr key={`${record.jobOrderNumber}-${record.date}-${index}`} className="border-b border-[#E8EDFA] last:border-0"><td className="break-words px-2 py-3 text-[#405579] sm:px-3">{new Date(`${record.date}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td><td className="break-words px-2 py-3 font-medium text-[#3459A6] sm:px-3">{record.jobOrderNumber}</td><td className="break-words px-2 py-3 font-medium text-[#173A8A] sm:px-3">{record.vendorName}</td><td className="break-words px-1 py-3 text-right text-[#405579] sm:px-2">{record.quantity.toLocaleString("en-IN")}</td><td className="break-words px-1 py-3 text-right text-[#405579] sm:px-2">{record.weight.toFixed(1)}</td><td className="break-words px-2 py-3 text-right font-medium text-[#405579] sm:px-3">{remaining.toLocaleString("en-IN")} pcs</td></tr>;
+              const statusUrl = `/stitching/inventory/${encodeURIComponent(record.articleNumber)}?jobOrder=${encodeURIComponent(record.jobOrderNumber)}`;
+              return <tr key={`${record.jobOrderNumber}-${record.date}-${index}`} className="border-b border-[#E8EDFA] last:border-0"><td className="break-words px-2 py-3 text-[#405579] sm:px-3">{new Date(`${record.date}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td><td className="break-words px-2 py-3 font-medium text-[#3459A6] sm:px-3"><button type="button" onClick={() => window.location.assign(statusUrl)} aria-label={`Open status for job order ${record.jobOrderNumber}`} className="cursor-pointer rounded-sm text-left text-[#3459A6] underline decoration-[#9AAEDB] underline-offset-2 hover:text-[#173A8A] hover:decoration-[#173A8A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#173A8A]">{record.jobOrderNumber}</button></td><td className="break-words px-2 py-3 font-medium text-[#173A8A] sm:px-3">{record.vendorName}</td><td className="break-words px-1 py-3 text-right text-[#405579] sm:px-2">{record.quantity.toLocaleString("en-IN")}</td><td className="break-words px-1 py-3 text-right text-[#405579] sm:px-2">{record.weight.toFixed(1)}</td><td className="break-words px-2 py-3 text-right font-medium text-[#405579] sm:px-3">{remaining.toLocaleString("en-IN")} pcs</td></tr>;
             }) : <tr><td colSpan={6} className="px-2 py-10 text-center text-sm text-[#71809D]">No {title.toLowerCase()} records match these filters.</td></tr>}</tbody>
           </table>
       </CardContent>

@@ -72,7 +72,7 @@ export function StitchingWorkspace({
             aria-label="Stitching sections"
             className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible"
           >
-            {STITCHING_SECTIONS.map((item) => {
+            {STITCHING_SECTIONS.filter((item) => item.id !== "job-order").map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
               return (
