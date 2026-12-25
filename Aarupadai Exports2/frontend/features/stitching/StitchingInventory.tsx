@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertCircle, ArrowLeft, CalendarDays, CheckCircle2, Clock3, PackageCheck, Search } from "lucide-react";
+import { AlertCircle, ArrowLeft, CalendarDays, Check, CheckCircle2, CircleDollarSign, ClipboardList, Clock3, Factory, PackageCheck, Palette, Package, Ruler, Scissors, Search, Shirt, Tag, Truck } from "lucide-react";
 import type { ArticleData, ArticleRow } from "@shared/articles";
 import type { StitchingJobOrder } from "@shared/stitching";
 import { Card, CardContent } from "@frontend/components/ui/card";
@@ -304,9 +304,20 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
     { label: "Total value", value: selectedOrder ? formatCurrency((Number(selectedOrder.ratePerPiece) || 0) * orderedPieces) : "—" },
     { label: "Completion date", value: displayDate(selectedOrder?.completionDate) },
   ];
+  const colorName = selectedOrder?.color || colors;
+  const progressForJourney = orderedPieces > 0 ? Math.min(100, (receivedPieces / orderedPieces) * 100) : 0;
+  const issueComplete = orderedPieces > 0 && issuedPieces >= orderedPieces;
+  const receivedComplete = orderedPieces > 0 && receivedPieces >= orderedPieces;
+  const journeyStages = [
+    { label: "Job Order", icon: ClipboardList, state: selectedOrder ? "done" as const : "current" as const, date: selectedOrder ? displayDate(selectedOrder.createdAt) : "Not created", amount: selectedOrder ? `${quantity(orderedPieces)} pcs` : "—" },
+    { label: "Material Issued", icon: Package, state: issueComplete ? "done" as const : "current" as const, date: voucher?.issuedAt ? displayDate(voucher.issuedAt) : "Awaiting issue", amount: `${quantity(issuedPieces)} pcs` },
+    { label: "Stitching", icon: Scissors, state: receivedPieces > 0 ? "done" as const : issueComplete ? "current" as const : "upcoming" as const, date: receivedPieces > 0 ? "Production underway" : issueComplete ? "In progress" : "Waiting", amount: `${quantity(Math.max(0, issuedPieces - receivedPieces))} pcs in work` },
+    { label: "Received", icon: Truck, state: receivedComplete ? "done" as const : receivedPieces > 0 ? "current" as const : "upcoming" as const, date: deliveries.length ? displayDate(deliveries[deliveries.length - 1].date) : "No delivery yet", amount: `${quantity(receivedPieces)} pcs` },
+    { label: "Completed", icon: CheckCircle2, state: receivedComplete ? "done" as const : "upcoming" as const, date: receivedComplete ? "All pieces received" : "Pending receipt", amount: receivedComplete ? `${quantity(receivedPieces)} pcs` : `${quantity(Math.max(0, orderedPieces - receivedPieces))} pcs to go` },
+  ];
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-[1500px] space-y-4 bg-white px-3 pb-8 sm:px-6">
+    <main className="mx-auto min-h-screen w-full max-w-[1500px] space-y-5 px-3 pb-10 sm:px-6" style={{ backgroundColor: "#F7F6F2", backgroundImage: "repeating-linear-gradient(0deg, rgba(30,27,75,0.025) 0px, rgba(30,27,75,0.025) 1px, transparent 1px, transparent 5px), repeating-linear-gradient(90deg, rgba(30,27,75,0.02) 0px, rgba(30,27,75,0.02) 1px, transparent 1px, transparent 6px)" }}>
       <div className="pt-3">
         <Link to="/stitching/inventory" className="inline-flex items-center gap-2 text-sm font-medium text-[#3459A6] hover:text-[#173A8A]">
           <ArrowLeft className="h-4 w-4" /> Back to Inventory
@@ -318,60 +329,53 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
         <Card className="border-[#DCE5FF] bg-white"><CardContent className="text-sm text-[#5B6B8A]">No job orders were found for this article.</CardContent></Card>
       ) : (
         <>
-          <header className="sticky top-0 z-30 -mx-3 border-y border-[#DCE5FF] bg-white/95 px-3 py-3 shadow-sm backdrop-blur sm:-mx-6 sm:px-6">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <header className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1E1B4B] via-[#28245F] to-[#39337A] p-5 text-white shadow-[0_24px_55px_-28px_rgba(30,27,75,0.8)] sm:p-8 lg:p-10">
+            <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border border-white/10" />
+            <div className="pointer-events-none absolute -bottom-28 left-1/3 h-72 w-72 rounded-full border border-white/10" />
+            <div className="relative grid items-center gap-5 sm:grid-cols-[120px_minmax(0,1fr)_150px] lg:grid-cols-[170px_minmax(0,1fr)_190px]">
+              <div className="mx-auto w-24 sm:w-auto"><BagIllustration color={colorName} /></div>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <h1 className="text-xl font-bold tracking-tight text-[#173A8A] sm:text-2xl">{articleName}</h1>
-                  <span className="text-xl font-semibold text-[#7890BF]" aria-hidden="true">·</span>
-                  <span className="text-xl font-semibold text-[#173A8A] sm:text-2xl">#{articleNumber}</span>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-200">Production tracker</p>
+                <h1 className="mt-2 text-4xl font-extrabold leading-none tracking-tight sm:text-5xl lg:text-6xl">{articleName}</h1>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-semibold text-indigo-100 sm:text-xl">
+                  <span>#{articleNumber}</span><span className="text-white/40">/</span><span>{selectedOrder?.piNumber || "No PI"}</span>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {selectedOrder?.piNumber && <InfoChip>{selectedOrder.piNumber}</InfoChip>}
-                  {(selectedOrder?.color || colors) !== "—" && <InfoChip>{selectedOrder?.color || colors}</InfoChip>}
-                  {(selectedOrder?.size || sizes) !== "—" && <InfoChip>{selectedOrder?.size || sizes}</InfoChip>}
-                  {String(articleRecord?.["fabric_type"] ?? "") && <InfoChip>{String(articleRecord?.["fabric_type"])}</InfoChip>}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {String(articleRecord?.["fabric_type"] ?? "") && <InfoChip dark>{String(articleRecord?.["fabric_type"])}</InfoChip>}
+                  {(selectedOrder?.size || sizes) !== "—" && <InfoChip dark>{selectedOrder?.size || sizes}</InfoChip>}
+                  {(selectedOrder?.color || colors) !== "—" && <InfoChip dark>{selectedOrder?.color || colors}</InfoChip>}
+                  {selectedOrder && <InfoChip dark>{selectedOrder.cutting === "with_cutting" ? "With cutting" : "Without cutting"}</InfoChip>}
+                </div>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <StatusBadge status={status} />
+                  {completion && <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold ${completion.overdue ? "border-[#FF8B7B]/50 bg-[#FF6B57]/15 text-[#FFD0C9]" : "border-white/20 bg-white/10 text-white"}`}><CalendarDays className="h-4 w-4" />{completion.label}</span>}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <StatusBadge status={status} />
-                {selectedOrder?.completionDate && (
-                  <div className="flex items-center gap-2 text-sm text-[#405579]">
-                    <CalendarDays className="h-4 w-4 text-[#5B6B8A]" />
-                    <span>{displayDate(selectedOrder.completionDate)}</span>
-                    {completion && <span className={`font-semibold ${completion.overdue ? "text-[#B42318]" : "text-[#405579]"}`}>{completion.label}</span>}
-                  </div>
-                )}
+              <div className="flex items-center gap-4 sm:block sm:text-center">
+                <ProgressRing percent={percentReceived} />
+                <div className="sm:mt-2"><p className="text-2xl font-bold text-white sm:text-base">{quantity(receivedPieces)} of {quantity(orderedPieces)} received</p><p className="mt-1 text-sm text-indigo-200">Completion progress</p></div>
               </div>
             </div>
           </header>
 
-          <section aria-label="Job order progress" className="space-y-3">
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              <MetricCard label="Ordered" value={`${quantity(orderedPieces)} pcs`} />
-              <MetricCard label="Issued" value={`${quantity(issuedPieces)} pcs`} />
-              <MetricCard label="Received" value={`${quantity(receivedPieces)} pcs`} />
-              <MetricCard label="Pending" value={`${quantity(pendingPieces)} pcs`} tone={pendingPieces > 0 ? (completion?.overdue ? "danger" : "warning") : "success"} />
-            </div>
-            <Card className="border-[#DCE5FF] bg-white">
-              <CardContent className="px-4 py-3 sm:px-5">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-[#173A8A]">
-                  <span>{quantity(receivedPieces)} of {quantity(orderedPieces)} pieces received</span>
-                  <span>{percentReceived}%</span>
-                </div>
-                <div className="h-2.5 overflow-hidden rounded-full bg-[#E8EDFA]" role="progressbar" aria-label="Pieces received" aria-valuemin={0} aria-valuemax={orderedPieces} aria-valuenow={Math.min(receivedPieces, orderedPieces)}>
-                  <div className="h-full rounded-full bg-[#2A5AA8] transition-[width]" style={{ width: `${percentReceived}%` }} />
-                </div>
-              </CardContent>
-            </Card>
+          <section aria-label="Production journey" className="tracker-enter rounded-[24px] border border-[#E3E0EA] bg-[#FBFAF8]/95 p-5 shadow-[0_16px_35px_-25px_rgba(30,27,75,0.38)] sm:p-7" style={{ animationDelay: "70ms" }}>
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#77738C]">At a glance</p><h2 className="mt-1 text-2xl font-bold text-[#1E1B4B]">Production journey</h2></div><p className="text-sm font-medium text-[#5B5870]">{status}</p></div>
+            <JourneyTracker stages={journeyStages} progress={progressForJourney} />
           </section>
 
-          <Card className="border-[#DCE5FF] bg-white">
-            <CardContent className="space-y-3 p-4 sm:p-5">
+          <section aria-label="Production quantities" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <TrackerTile label="Ordered" value={orderedPieces} suffix="pcs" icon={ClipboardList} tone="indigo" />
+            <TrackerTile label="Issued" value={issuedPieces} suffix="pcs" note={`${quantity(voucher?.weightKg)} kg`} icon={Package} tone="amber" />
+            <TrackerTile label="Received" value={receivedPieces} suffix="pcs" icon={Truck} tone="teal" />
+            <TrackerTile label="Pending" value={pendingPieces} suffix="pcs" note="Still to arrive" icon={Clock3} tone="coral" featured />
+          </section>
+
+          <section className="tracker-enter rounded-[24px] border border-[#E3E0EA] bg-[#FBFAF8]/95 p-4 shadow-[0_16px_35px_-25px_rgba(30,27,75,0.38)] sm:p-6" style={{ animationDelay: "180ms" }}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-[#173A8A]">Job orders</h2>
-                  <p className="mt-1 text-sm text-[#5B6B8A]">Select a job order to update its status and production details.</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#77738C]">Production tickets</p>
+                  <h2 className="mt-1 text-2xl font-bold text-[#1E1B4B]">Job orders</h2>
+                  <p className="mt-1 text-sm text-[#5B5870]">Swipe through job orders to follow each run.</p>
                 </div>
                 {articleOrders.length > 0 && (
                   <label className="relative block w-full sm:w-72">
@@ -380,47 +384,41 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
                   </label>
                 )}
               </div>
-              {articleOrders.length ? <JobOrderTable orders={filteredOrders} selectedNumber={selectedNumber} onSelect={setSelectedNumber} vouchers={vouchers} received={received} /> : <p className="text-sm text-[#5B6B8A]">No job orders have been created for this article yet.</p>}
-            </CardContent>
-          </Card>
+              {articleOrders.length ? <JobOrderTable orders={filteredOrders} selectedNumber={selectedNumber} onSelect={setSelectedNumber} vouchers={vouchers} received={received} /> : <p className="text-sm text-[#5B5870]">No job orders have been created for this article yet.</p>}
+          </section>
 
-          <Card className="border-[#DCE5FF] bg-white">
-            <CardContent className="p-4 sm:p-5">
-              <h2 className="mb-4 text-base font-semibold text-[#173A8A]">Article details</h2>
-              <div className="grid gap-4 lg:grid-cols-3">
-                <DetailGroup title="Product" items={productDetails} />
-                <DetailGroup title="Production" items={productionDetails} />
-                <DetailGroup title="Commercial" items={commercialDetails} />
-              </div>
-            </CardContent>
-          </Card>
+          <section className="tracker-enter rounded-[24px] border border-[#E3E0EA] bg-[#FBFAF8]/95 p-4 shadow-[0_16px_35px_-25px_rgba(30,27,75,0.38)] sm:p-6" style={{ animationDelay: "260ms" }}>
+            <div className="mb-4 flex items-center gap-3"><div className="rounded-2xl bg-[#1E1B4B] p-3 text-white"><Tag className="h-5 w-5" /></div><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#77738C]">Article tag</p><h2 className="text-2xl font-bold text-[#1E1B4B]">Article details</h2></div></div>
+            <div className="grid gap-3 lg:grid-cols-3">
+              <DetailGroup title="Product" items={productDetails} icon={Shirt} />
+              <DetailGroup title="Production" items={productionDetails} icon={Factory} />
+              <DetailGroup title="Commercial" items={commercialDetails} icon={CircleDollarSign} />
+            </div>
+          </section>
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            <ComparisonCard title="Issued" jobOrder={selectedNumber} metrics={[
+          <div className="grid gap-4 lg:grid-cols-2">
+            <ComparisonCard title="Material issued" jobOrder={selectedNumber} tone="amber" metrics={[
               { label: "Pieces", value: `${quantity(issuedPieces)} pcs` },
               { label: "Weight", value: `${quantity(voucher?.weightKg)} kg` },
               { label: "Entries", value: String(issueEntries.length) },
             ]}>
-              <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#405579]">
-                <span>Voucher: <strong className="text-[#173A8A]">{voucher?.voucherNumber || "—"}</strong></span>
-                <span>Issued: <strong className="text-[#173A8A]">{displayDate(voucher?.issuedAt)}</strong></span>
+              <div className="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#57536A]">
+                <span>Voucher: <strong className="text-[#1E1B4B]">{voucher?.voucherNumber || "—"}</strong></span>
+                <span>Issued: <strong className="text-[#1E1B4B]">{displayDate(voucher?.issuedAt)}</strong></span>
               </div>
-              <EntryTable title="Issue entries" empty="No issued entries for this job order." entries={issueEntries.map((entry) => ({ date: entry.date, reference: "", pieces: Number(entry.quantity) || 0, weight: Number(entry.weightKg) || 0 }))} />
+              <EntryTimeline title="Issue timeline" empty="No material issued for this job order." entries={issueEntries.map((entry) => ({ date: entry.date, reference: voucher?.voucherNumber || "", pieces: Number(entry.quantity) || 0, weight: Number(entry.weightKg) || 0 }))} />
             </ComparisonCard>
 
-            <ComparisonCard title="Delivered" jobOrder={selectedNumber} metrics={[
+            <ComparisonCard title="Delivered" jobOrder={selectedNumber} tone="teal" metrics={[
               { label: "Pieces", value: `${quantity(receivedPieces)} pcs` },
               { label: "Weight", value: `${quantity(receivedWeight)} kg` },
               { label: "Entries", value: String(deliveries.length) },
             ]}>
               <div className="mb-3 text-sm text-[#405579]">Returned pieces: <strong className="text-[#173A8A]">{receivedRecord?.returnedItems ? `${quantity(receivedRecord.returnedPieces)} pcs` : "0 pcs"}</strong></div>
               {deliveries.length ? (
-                <EntryTable title="Delivery entries" entries={deliveries.map((entry) => ({ date: entry.date, reference: entry.dcNumber || "—", pieces: Number(entry.pieces) || 0, weight: Number(entry.weightKg) || 0 }))} />
+                <EntryTimeline title="Delivery timeline" entries={deliveries.map((entry) => ({ date: entry.date, reference: entry.dcNumber || "—", pieces: Number(entry.pieces) || 0, weight: Number(entry.weightKg) || 0 }))} />
               ) : (
-                <div className="flex items-start gap-3 rounded-xl border border-[#DCE5FF] bg-[#F8FAFF] p-4 text-sm text-[#405579]">
-                  <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#3459A6]" />
-                  <p><span className="font-semibold text-[#173A8A]">Nothing received yet.</span> {quantity(pendingPieces)} pieces pending.</p>
-                </div>
+                <DeliveryEmpty pending={pendingPieces} />
               )}
               {receivedRecord?.returnedItems && receivedRecord.returnedReason && <p className="mt-3 text-sm text-[#5B6B8A]">Return reason: {receivedRecord.returnedReason}</p>}
             </ComparisonCard>
@@ -460,8 +458,8 @@ function jobOrderStatus({ ordered, issued, received, overdue }: { ordered: numbe
   return "Awaiting Delivery";
 }
 
-function InfoChip({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full border border-[#DCE5FF] bg-[#F5F7FF] px-3 py-1 text-sm font-medium text-[#3459A6]">{children}</span>;
+function InfoChip({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
+  return <span className={`rounded-full border px-3 py-1 text-sm font-medium ${dark ? "border-white/20 bg-white/10 text-white" : "border-[#DCE5FF] bg-[#F5F7FF] text-[#3459A6]"}`}>{children}</span>;
 }
 
 function StatusBadge({ status }: { status: OrderStatus }) {
@@ -476,18 +474,109 @@ function StatusBadge({ status }: { status: OrderStatus }) {
   return <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${style[status]}`}><Icon className="h-4 w-4" />{status}</span>;
 }
 
-function MetricCard({ label, value, tone = "neutral" }: { label: string; value: string; tone?: "neutral" | "warning" | "danger" | "success" }) {
-  const tones = {
-    neutral: "border-[#DCE5FF] bg-white text-[#173A8A]",
-    warning: "border-[#F3D28B] bg-[#FFF9E8] text-[#8A5700]",
-    danger: "border-[#F2B8B5] bg-[#FFF3F2] text-[#B42318]",
-    success: "border-[#A9D8B8] bg-[#F1FAF4] text-[#216E3A]",
-  };
-  return <div className={`rounded-xl border p-4 shadow-sm ${tones[tone]}`}><p className="text-sm font-medium opacity-80">{label}</p><p className="mt-1 text-2xl font-bold tracking-tight">{value}</p></div>;
+function useCountUp(value: number) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setCount(value);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const initial = count;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / 650);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setCount(initial + (value - initial) * eased);
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+  return count;
 }
 
-function DetailGroup({ title, items }: { title: string; items: { label: string; value: string }[] }) {
-  return <section className="rounded-xl border border-[#E5EBFA] bg-[#FAFBFF] p-4"><h3 className="mb-3 text-sm font-semibold text-[#173A8A]">{title}</h3><dl className="grid grid-cols-2 gap-x-3 gap-y-3">{items.map((item) => <Detail key={item.label} {...item} />)}</dl></section>;
+function AnimatedValue({ value }: { value: number }) {
+  const count = useCountUp(value);
+  return <>{Math.round(count).toLocaleString("en-IN")}</>;
+}
+
+function ProgressRing({ percent }: { percent: number }) {
+  const shown = useCountUp(percent);
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
+  return <div className="relative mx-auto h-32 w-32 shrink-0 sm:h-36 sm:w-36">
+    <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90" role="img" aria-label={`${percent}% of ordered pieces received`}>
+      <circle cx="64" cy="64" r={radius} fill="none" stroke="rgba(255,255,255,.16)" strokeWidth="9" />
+      <circle cx="64" cy="64" r={radius} fill="none" stroke="#0FB5A6" strokeWidth="9" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - shown / 100)} className="transition-[stroke-dashoffset] duration-700" />
+    </svg>
+    <div className="absolute inset-0 grid place-content-center text-center"><span className="text-4xl font-black leading-none text-white"><AnimatedValue value={percent} />%</span><span className="mt-1 text-xs font-semibold uppercase tracking-wider text-indigo-200">received</span></div>
+  </div>;
+}
+
+function BagIllustration({ color }: { color: string }) {
+  const colorMap: Record<string, string> = { pink: "#EC4899", navy: "#263E73", "navy blue": "#263E73", black: "#25252D", red: "#E24B4B", green: "#26966E", yellow: "#F4C542", white: "#E6E8EF", purple: "#8D5BC7", orange: "#E9873F" };
+  const fill = colorMap[color.toLowerCase()] ?? "#D677A8";
+  return <div className="mx-auto w-full max-w-[170px] drop-shadow-[0_20px_20px_rgba(0,0,0,0.28)]">
+    <svg viewBox="0 0 180 190" className="w-full" role="img" aria-label={`${color} fabric tote bag illustration`}>
+      <path d="M52 76V48c0-22 16-36 38-36s38 14 38 36v28" fill="none" stroke="#E9DDFB" strokeWidth="10" strokeLinecap="round" />
+      <path d="M32 68h116l12 105c1 8-5 14-13 14H33c-8 0-14-6-13-14L32 68Z" fill={fill} stroke="#F8C4D9" strokeWidth="3" />
+      <path d="M37 80h106M34 167h112" stroke="rgba(255,255,255,.55)" strokeWidth="2" strokeDasharray="4 6" />
+      <path d="M45 96v56M135 96v56" stroke="rgba(30,27,75,.16)" strokeWidth="2" />
+      <rect x="67" y="111" width="46" height="28" rx="7" fill="rgba(255,255,255,.23)" />
+      <path d="M79 125h22" stroke="white" strokeWidth="2" strokeLinecap="round" />
+      <path d="M28 68h124" stroke="#FFE5EF" strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  </div>;
+}
+
+type JourneyStageData = { label: string; icon: React.ElementType; state: "done" | "current" | "upcoming"; date: string; amount: string };
+function JourneyTracker({ stages, progress }: { stages: JourneyStageData[]; progress: number }) {
+  const completeCount = stages.filter((stage) => stage.state === "done").length;
+  const linePercent = Math.min(100, ((completeCount + progress / 100) / stages.length) * 100);
+  return <div className="relative">
+    <div className="pointer-events-none absolute left-[7%] right-[7%] top-8 hidden border-t-2 border-dashed border-[#CFCBDD] lg:block"><div className="-mt-[2px] border-t-2 border-dashed border-[#0FB5A6] transition-[width] duration-700" style={{ width: `${linePercent}%` }} /></div>
+    <div className="relative grid gap-3 lg:grid-cols-5">
+      {stages.map((stage, index) => {
+        const Icon = stage.icon;
+        const done = stage.state === "done";
+        const current = stage.state === "current";
+        return <div key={stage.label} className={`tracker-enter relative flex items-center gap-3 rounded-2xl border p-3 lg:flex-col lg:items-center lg:border-0 lg:bg-transparent lg:p-0 lg:text-center ${done ? "border-[#B7E8DF] bg-[#EFFAF7]" : current ? "border-[#F4D18B] bg-[#FFF8E8]" : "border-[#E7E5ED] bg-white/70"}`} style={{ animationDelay: `${index * 70}ms` }}>
+          <div className={`relative z-10 grid h-16 w-16 shrink-0 place-items-center rounded-full border-4 shadow-md ${done ? "border-[#0FB5A6] bg-[#0FB5A6] text-white" : current ? "border-[#FFB020] bg-[#FFF4D9] text-[#8A5700] tracker-pulse" : "border-[#D9D7E2] bg-[#F3F2F6] text-[#8A8798]"}`}>
+            {done ? <Check className="h-7 w-7" strokeWidth={3} /> : <Icon className="h-6 w-6" />}
+          </div>
+          <div className="min-w-0 lg:mt-2"><p className={`text-sm font-bold ${done ? "text-[#087F73]" : current ? "text-[#1E1B4B]" : "text-[#77738C]"}`}>{stage.label}</p><p className="mt-1 text-xs text-[#686579]">{stage.date}</p><p className="mt-1 text-xs font-semibold text-[#39364D]">{stage.amount}</p></div>
+        </div>;
+      })}
+    </div>
+  </div>;
+}
+
+function TrackerTile({ label, value, suffix, note, icon: Icon, tone, featured = false }: { label: string; value: number; suffix: string; note?: string; icon: React.ElementType; tone: "indigo" | "amber" | "teal" | "coral"; featured?: boolean }) {
+  const tones = { indigo: "bg-[#302C68] text-white", amber: "bg-[#FFB020] text-[#3C2A00]", teal: "bg-[#0FB5A6] text-[#062D2A]", coral: "bg-[#FF6B57] text-[#35100B]" };
+  return <div className={`tracker-enter relative overflow-hidden rounded-[20px] p-4 shadow-[0_16px_26px_-17px_rgba(30,27,75,0.55)] transition duration-200 hover:-translate-y-1 ${tones[tone]} ${featured ? "col-span-2 lg:p-6" : ""}`}>
+    <Icon className={`absolute right-3 top-3 ${featured ? "h-8 w-8" : "h-6 w-6"} opacity-60`} />
+    <p className="text-sm font-bold uppercase tracking-wider opacity-80">{label}</p>
+    <p className={`mt-3 flex flex-wrap items-baseline gap-2 font-black tracking-tight ${featured ? "text-5xl sm:text-6xl" : "text-4xl sm:text-5xl"}`}><AnimatedValue value={value} /><span className="text-sm font-bold">{suffix}</span></p>
+    {note && <p className="mt-1 text-sm font-medium opacity-75">{note}</p>}
+  </div>;
+}
+
+function DetailGroup({ title, items, icon: GroupIcon }: { title: string; items: { label: string; value: string }[]; icon: React.ElementType }) {
+  const iconFor = (label: string) => {
+    const text = label.toLowerCase();
+    if (text.includes("color")) return Palette;
+    if (text.includes("size")) return Ruler;
+    if (text.includes("cutting")) return Scissors;
+    if (text.includes("unit")) return Factory;
+    if (text.includes("rate") || text.includes("value")) return CircleDollarSign;
+    if (text.includes("date")) return CalendarDays;
+    return Tag;
+  };
+  return <section className="relative overflow-hidden rounded-[20px] border border-[#E3E0EA] bg-[#FFFDF9] p-4 shadow-[0_12px_20px_-18px_rgba(30,27,75,0.55)]">
+    <div className="mb-3 flex items-center gap-2"><GroupIcon className="h-5 w-5 text-[#625C8B]" /><h3 className="text-sm font-bold uppercase tracking-[0.12em] text-[#1E1B4B]">{title}</h3></div>
+    <dl className="grid grid-cols-2 gap-2">{items.map((item) => { const Icon = iconFor(item.label); const featured = item.label === "Rate per piece" || item.label === "Total value"; return <div key={item.label} className={`relative min-w-0 rounded-xl border border-[#E9E4D9] bg-[#F8F4EA] p-3 ${featured ? "col-span-2" : ""}`}><span className="absolute right-2 top-2 text-[#A49B8A]"><Icon className="h-4 w-4" /></span><dt className="pr-5 text-xs font-semibold uppercase tracking-wide text-[#625E68]">{item.label}</dt><dd className={`mt-1 break-words font-bold text-[#1E1B4B] ${featured ? "text-2xl" : "text-sm"}`}>{item.value}</dd></div>; })}</dl>
+  </section>;
 }
 
 function JobOrderTable({ orders, selectedNumber, onSelect, vouchers, received }: { orders: StitchingJobOrder[]; selectedNumber: string; onSelect: (jobOrderNumber: string) => void; vouchers: StitchingVoucher[]; received: ReceivedRecord[] }) {
@@ -499,33 +588,38 @@ function JobOrderTable({ orders, selectedNumber, onSelect, vouchers, received }:
     const due = completionTiming(order.completionDate);
     return { receivedCount, pending: Math.max(0, issued - receivedCount), status: jobOrderStatus({ ordered: Number(order.itemCount) || 0, issued, received: receivedCount, overdue: due?.overdue ?? false }) };
   };
-  const row = (order: StitchingJobOrder, mobile = false) => {
+  const ticket = (order: StitchingJobOrder) => {
     const summary = getSummary(order);
-    return <button type="button" key={order.jobOrderNumber} onClick={() => onSelect(order.jobOrderNumber)} className={`w-full rounded-lg border p-3 text-left transition ${order.jobOrderNumber === selectedNumber ? "border-[#8BA9F5] bg-[#F1F5FF] ring-1 ring-[#AFC3FF]" : "border-[#E8EDFA] bg-white hover:bg-[#F8FAFF]"}`} aria-pressed={order.jobOrderNumber === selectedNumber}>
-      {mobile ? <span className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm"><span className="col-span-2 font-semibold text-[#173A8A]">{order.jobOrderNumber}</span><span><span className="block text-xs text-[#5B6B8A]">Vendor</span>{order.unitName}</span><span><span className="block text-xs text-[#5B6B8A]">Date</span>{displayDate(order.createdAt)}</span><span><span className="block text-xs text-[#5B6B8A]">Quantity</span>{quantity(order.itemCount)} pcs</span><span><span className="block text-xs text-[#5B6B8A]">Received / Pending</span>{quantity(summary.receivedCount)} / {quantity(summary.pending)} pcs</span><span className="col-span-2"><StatusBadge status={summary.status} /></span></span> : <span className="grid grid-cols-[1.4fr_1fr_0.85fr_0.8fr_0.8fr_0.8fr_1.2fr] items-center gap-3 text-sm"><span className="font-semibold text-[#173A8A]">{order.jobOrderNumber}</span><span className="text-[#344563]">{order.unitName}</span><span className="text-[#344563]">{displayDate(order.createdAt)}</span><span className="text-[#344563]">{quantity(order.itemCount)} pcs</span><span className="text-[#344563]">{quantity(summary.receivedCount)} pcs</span><span className="text-[#344563]">{quantity(summary.pending)} pcs</span><span><StatusBadge status={summary.status} /></span></span>}
+    const selected = order.jobOrderNumber === selectedNumber;
+    const pct = Number(order.itemCount) > 0 ? Math.min(100, summary.receivedCount / Number(order.itemCount) * 100) : 0;
+    return <button type="button" key={order.jobOrderNumber} onClick={() => onSelect(order.jobOrderNumber)} aria-pressed={selected} className={`tracker-enter w-[280px] shrink-0 snap-start rounded-[20px] border p-4 text-left shadow-[0_12px_24px_-18px_rgba(30,27,75,0.55)] transition duration-200 hover:-translate-y-1 ${selected ? "border-[#0FB5A6] bg-[#F0FCF8] ring-2 ring-[#0FB5A6]/35" : "border-[#DEDCE7] bg-[#FFFDF9] hover:border-[#A7A3B9]"}`}>
+      <div className="flex items-start justify-between gap-2"><span className="text-sm font-extrabold text-[#1E1B4B]">{order.jobOrderNumber}</span><StatusBadge status={summary.status} /></div>
+      <p className="mt-3 truncate text-sm font-semibold text-[#4A465D]">{order.unitName}</p>
+      <div className="mt-2 flex justify-between gap-3 text-xs text-[#716D7C]"><span>{displayDate(order.createdAt)}</span><span>{quantity(order.itemCount)} pcs</span></div>
+      <div className="mt-4"><div className="mb-1 flex justify-between text-xs font-semibold text-[#4A465D]"><span>Received</span><span>{quantity(summary.receivedCount)} / {quantity(order.itemCount)} pcs</span></div><div className="h-2 overflow-hidden rounded-full bg-[#E8E5ED]"><div className="h-full rounded-full bg-[#0FB5A6] transition-[width] duration-700" style={{ width: `${pct}%` }} /></div></div>
     </button>;
   };
-  return <div>
-    <div className="hidden grid-cols-[1.4fr_1fr_0.85fr_0.8fr_0.8fr_0.8fr_1.2fr] gap-3 border-b border-[#DCE5FF] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[#5B6B8A] lg:grid"><span>Job order</span><span>Vendor</span><span>Date</span><span>Quantity</span><span>Received</span><span>Pending</span><span>Status</span></div>
-    <div className="hidden space-y-1 py-1 lg:block">{orders.map((order) => row(order))}</div>
-    <div className="space-y-2 lg:hidden">{orders.map((order) => row(order, true))}</div>
-    {!orders.length && <p className="py-6 text-center text-sm text-[#5B6B8A]">No job orders match your search.</p>}
-  </div>;
+  return <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-3 pt-3">{orders.map(ticket)}{!orders.length && <p className="w-full py-6 text-center text-sm text-[#5B5870]">No job orders match your search.</p>}</div>;
 }
 
-function ComparisonCard({ title, jobOrder, metrics, children }: { title: string; jobOrder: string; metrics: { label: string; value: string }[]; children: React.ReactNode }) {
-  return <Card className="border-[#DCE5FF] bg-white"><CardContent className="p-4 sm:p-5"><h2 className="text-base font-semibold text-[#173A8A]">{title}</h2><p className="mb-3 mt-1 text-sm text-[#5B6B8A]">Job order {jobOrder || "—"}</p><div className="mb-4 grid grid-cols-3 gap-2">{metrics.map((metric) => <div key={metric.label} className="rounded-lg bg-[#F5F7FF] p-3"><p className="text-xs font-medium text-[#5B6B8A]">{metric.label}</p><p className="mt-1 text-sm font-bold text-[#173A8A]">{metric.value}</p></div>)}</div>{children}</CardContent></Card>;
+function ComparisonCard({ title, jobOrder, metrics, tone, children }: { title: string; jobOrder: string; metrics: { label: string; value: string }[]; tone: "amber" | "teal"; children: React.ReactNode }) {
+  const theme = tone === "amber" ? { bar: "bg-[#FFB020] text-[#382700]", metric: "bg-[#FFF4D9]" } : { bar: "bg-[#0FB5A6] text-[#062D2A]", metric: "bg-[#E6F8F4]" };
+  return <section className="tracker-enter overflow-hidden rounded-[24px] border border-[#E3E0EA] bg-[#FBFAF8] shadow-[0_18px_35px_-24px_rgba(30,27,75,0.42)]" style={{ animationDelay: tone === "amber" ? "340ms" : "410ms" }}>
+    <div className={`flex items-center justify-between px-5 py-4 ${theme.bar}`}><div><p className="text-xs font-bold uppercase tracking-[0.18em] opacity-75">{title === "Material issued" ? "Outward" : "Inward"}</p><h2 className="text-xl font-extrabold">{title}</h2></div><span className="rounded-full bg-white/25 px-3 py-1 text-xs font-bold">{jobOrder || "No job order"}</span></div>
+    <div className="p-4 sm:p-5"><div className="mb-4 grid grid-cols-3 gap-2">{metrics.map((metric) => <div key={metric.label} className={`rounded-xl p-3 ${theme.metric}`}><p className="text-xs font-bold uppercase tracking-wide text-[#5B5870]">{metric.label}</p><p className="mt-1 text-base font-extrabold text-[#1E1B4B]">{metric.value}</p></div>)}</div>{children}</div>
+  </section>;
 }
 
 type EntryRow = { date?: string; reference: string; pieces: number; weight: number };
-function EntryTable({ title, entries, empty }: { title: string; entries: EntryRow[]; empty?: string }) {
-  const totalPieces = entries.reduce((sum, entry) => sum + entry.pieces, 0);
-  const totalWeight = entries.reduce((sum, entry) => sum + entry.weight, 0);
-  return <section>
-    <h3 className="mb-2 text-sm font-semibold text-[#405579]">{title}</h3>
-    {entries.length ? <>
-      <div className="hidden overflow-x-auto md:block"><table className="w-full text-left text-sm"><thead className="border-b border-[#DCE5FF] text-xs font-semibold uppercase tracking-wide text-[#5B6B8A]"><tr><th className="px-2 py-2">Date</th><th className="px-2 py-2">Reference</th><th className="px-2 py-2 text-right">Pieces</th><th className="px-2 py-2 text-right">Weight</th></tr></thead><tbody>{entries.map((entry, index) => <tr key={`${entry.date}-${entry.reference}-${index}`} className="border-b border-[#EEF1FA]"><td className="px-2 py-2 text-[#344563]">{displayDate(entry.date)}</td><td className="px-2 py-2 text-[#344563]">{entry.reference || "—"}</td><td className="px-2 py-2 text-right tabular-nums text-[#173A8A]">{quantity(entry.pieces)} pcs</td><td className="px-2 py-2 text-right tabular-nums text-[#173A8A]">{quantity(entry.weight)} kg</td></tr>)}<tr className="bg-[#F5F7FF] font-semibold"><td className="px-2 py-2 text-[#173A8A]" colSpan={2}>Total</td><td className="px-2 py-2 text-right tabular-nums text-[#173A8A]">{quantity(totalPieces)} pcs</td><td className="px-2 py-2 text-right tabular-nums text-[#173A8A]">{quantity(totalWeight)} kg</td></tr></tbody></table></div>
-      <div className="space-y-2 md:hidden">{entries.map((entry, index) => <div key={`${entry.date}-${entry.reference}-${index}`} className="rounded-lg border border-[#E8EDFA] bg-white p-3"><div className="flex justify-between gap-3 text-sm"><span className="font-medium text-[#173A8A]">{displayDate(entry.date)}</span><span className="text-[#5B6B8A]">{entry.reference || "—"}</span></div><div className="mt-2 flex justify-between gap-3 text-sm"><span>{quantity(entry.pieces)} pcs</span><span>{quantity(entry.weight)} kg</span></div></div>)}<div className="flex justify-between rounded-lg bg-[#F5F7FF] p-3 text-sm font-semibold text-[#173A8A]"><span>Total</span><span>{quantity(totalPieces)} pcs · {quantity(totalWeight)} kg</span></div></div>
-    </> : empty ? <p className="rounded-lg bg-[#F8FAFF] px-3 py-4 text-sm text-[#5B6B8A]">{empty}</p> : <p className="rounded-lg bg-[#F8FAFF] px-3 py-4 text-sm text-[#5B6B8A]">No delivery entries.</p>}
+function EntryTimeline({ title, entries, empty }: { title: string; entries: EntryRow[]; empty?: string }) {
+  return <section><h3 className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-[#5B5870]">{title}</h3>
+    {entries.length ? <ol className="relative ml-2 space-y-3 border-l-2 border-dashed border-[#D8D4E1] pl-5">{entries.map((entry, index) => <li key={`${entry.date}-${entry.reference}-${index}`} className="relative rounded-2xl border border-[#E5E1E9] bg-white p-3 shadow-[0_8px_18px_-16px_rgba(30,27,75,0.5)]"><span className="absolute -left-[27px] top-4 h-3 w-3 rounded-full border-2 border-white bg-[#1E1B4B] ring-2 ring-[#D8D4E1]" /><div className="flex flex-wrap items-start justify-between gap-2"><span className="text-sm font-bold text-[#1E1B4B]">{displayDate(entry.date)}</span><span className="rounded-full bg-[#F0EEF5] px-2.5 py-1 text-xs font-semibold text-[#514C67]">{entry.reference || "No reference"}</span></div><div className="mt-3 grid grid-cols-2 gap-2"><p className="text-sm text-[#5B5870]">Pieces <strong className="ml-1 text-[#1E1B4B]">{quantity(entry.pieces)} pcs</strong></p><p className="text-right text-sm text-[#5B5870]">Weight <strong className="ml-1 text-[#1E1B4B]">{quantity(entry.weight)} kg</strong></p></div></li>)}</ol> : <p className="rounded-xl bg-white/80 p-4 text-sm text-[#5B5870]">{empty || "No entries recorded."}</p>}
   </section>;
+}
+
+function DeliveryEmpty({ pending }: { pending: number }) {
+  return <div className="rounded-[20px] border border-dashed border-[#A8DCD5] bg-[#F1FBF9] px-4 py-5 text-center">
+    <svg viewBox="0 0 150 82" className="mx-auto mb-2 h-16 w-32" role="img" aria-label="Delivery van waiting"><path d="M11 20h77v42H11z" fill="#C7F0E8" stroke="#087F73" strokeWidth="3" /><path d="M88 34h29l20 18v10H88z" fill="#D9F6F1" stroke="#087F73" strokeWidth="3" /><path d="M103 38v13h24" fill="none" stroke="#087F73" strokeWidth="3" /><circle cx="38" cy="64" r="9" fill="#1E1B4B" /><circle cx="38" cy="64" r="4" fill="#fff" /><circle cx="112" cy="64" r="9" fill="#1E1B4B" /><circle cx="112" cy="64" r="4" fill="#fff" /><path d="M20 30h42M20 39h32" stroke="#0FB5A6" strokeWidth="3" strokeLinecap="round" /></svg>
+    <p className="text-base font-bold text-[#1E1B4B]">Waiting for the first delivery</p><p className="mt-1 text-sm text-[#4B6670]">{quantity(pending)} pcs pending</p>
+  </div>;
 }
