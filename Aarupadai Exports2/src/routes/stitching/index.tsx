@@ -9,7 +9,8 @@ export const Route = createFileRoute("/stitching/")({
       search["section"] === "delivery" ||
       search["section"] === "issued" ||
       search["section"] === "received" ||
-      search["section"] === "voucher"
+      search["section"] === "voucher" ||
+      search["section"] === "report"
         ? (search["section"] as string)
         : "",
     jobOrder: typeof search["jobOrder"] === "string" ? search["jobOrder"] : "",
@@ -36,7 +37,7 @@ function StitchingIndexPage() {
 
   return (
     <StitchingWorkspace
-      section="overview"
+      section={section === "report" ? "report" : "overview"}
       jobOrder={jobOrder}
       onNavigate={(next: StitchingSection) => {
         if (next === "job-order") void navigate({ to: "/stitching/job-order" });
@@ -46,6 +47,7 @@ function StitchingIndexPage() {
         } else if (next === "voucher") {
           void navigate({ to: "/stitching/voucher", search: { jobOrder } });
         } else if (next === "inventory") void navigate({ to: "/stitching/inventory" });
+        else if (next === "report") void navigate({ to: "/stitching", search: { section: "report", jobOrder: "" } });
         else void navigate({ to: "/stitching", search: { section: "", jobOrder: "" } });
       }}
     />
