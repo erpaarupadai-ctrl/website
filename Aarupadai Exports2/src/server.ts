@@ -1,8 +1,8 @@
-import "@backend/utils/error-capture";
+import "../backend/utils/error-capture";
 
 import { handleBackendApi } from "../backend";
-import { consumeLastCapturedError } from "@backend/utils/error-capture";
-import { renderErrorPage } from "@backend/utils/error-page";
+import { consumeLastCapturedError } from "../backend/utils/error-capture";
+import { renderErrorPage } from "../backend/utils/error-page";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
