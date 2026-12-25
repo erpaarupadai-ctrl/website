@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Database, Search } from "lucide-react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, Search } from "lucide-react";
 import { API_PATHS } from "@shared/api";
 import type { ArticleData, ArticleRow } from "@shared/articles";
 import type { StitchingJobOrder } from "@shared/stitching";
@@ -95,7 +95,7 @@ async function loadInventoryData(): Promise<{ data: InventoryData; source: strin
     data,
     source: complete
       ? "Inventory refreshed from the database."
-      : "Database is unavailable. Showing saved browser data where available; use Fetch from database to retry.",
+      : "Database is unavailable. Showing saved browser data where available; reload this page to retry.",
   };
 }
 
@@ -119,7 +119,7 @@ function useInventoryData() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  return { ...data, loading, source, refresh };
+  return { ...data, loading, source };
 }
 
 function quantity(value: number | undefined): string {
@@ -127,7 +127,7 @@ function quantity(value: number | undefined): string {
 }
 
 function displayDate(value?: string): string {
-  if (!value) return "—";
+  if (!value) return "â€”";
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
@@ -135,7 +135,8 @@ function displayDate(value?: string): string {
 }
 
 export function StitchingInventory() {
-  const { articleData, orders, loading, source, refresh } = useInventoryData();
+  const { articleData, orders, loading, source } = useInventoryData();
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const articles = useMemo(() => {
@@ -167,14 +168,14 @@ export function StitchingInventory() {
         const colors = [...new Set([
           ...articleOrders.map((order) => order.color),
           ...stockRows.map((row) => String(row["colour"] ?? "")),
-        ].filter(Boolean))].join(", ") || "—";
+        ].filter(Boolean))].join(", ") || "â€”";
         const sizes = [...new Set([
           ...articleOrders.map((order) => order.size),
           ...stockRows.map((row) => String(row["size"] ?? "")),
-        ].filter(Boolean))].join(", ") || "—";
+        ].filter(Boolean))].join(", ") || "â€”";
         return {
           ...article,
-          articleName: article.articleName || articleOrders.find((order) => order.articleName)?.articleName || "—",
+          articleName: article.articleName || articleOrders.find((order) => order.articleName)?.articleName || "â€”",
           colors,
           sizes,
           jobOrderCount: articleOrders.length,
@@ -227,18 +228,15 @@ export function StitchingInventory() {
                     className="block w-full px-3 py-2 text-left text-sm text-[#173A8A] hover:bg-[#F1F5FF]"
                   >
                     <span className="font-semibold">{article.articleNumber}</span>
-                    {article.articleName !== "—" && <span className="ml-2 text-[#5B6B8A]">{article.articleName}</span>}
+                    {article.articleName !== "â€”" && <span className="ml-2 text-[#5B6B8A]">{article.articleName}</span>}
                   </button>
                 ))}
               </div>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg bg-[#173A8A] px-4 py-2 text-sm font-medium text-white hover:bg-[#102A70] disabled:cursor-wait disabled:opacity-60">
-              <Database className="h-4 w-4" /> {loading ? "Fetching…" : "Fetch from database"}
-            </button>
             <p role="status" className={`text-sm ${source.startsWith("Inventory refreshed") ? "text-[#287344]" : "text-[#8A5700]"}`}>
-              {source || "Loading article catalog and stitching records…"}
+              {source || "Loading article catalog and stitching recordsâ€¦"}
             </p>
           </div>
         </CardContent>
@@ -264,15 +262,21 @@ export function StitchingInventory() {
               </thead>
               <tbody>
                 {articles.map((article) => (
-                  <tr key={article.articleNumber} className="border-b border-[#E8EDFA] hover:bg-[#F5F7FF]">
-                    <td className="px-5 py-3 font-semibold text-[#173A8A]">
-                      <Link
-                        to="/stitching/inventory/$articleNumber"
-                        params={{ articleNumber: article.articleNumber }}
-                        className="hover:underline"
-                      >
-                        {article.articleNumber}
-                      </Link>
+                  <tr
+                    key={article.articleNumber}
+                    tabIndex={0}
+                    role="link"
+                    aria-label={`Open inventory details for article ${article.articleNumber}`}
+                    onClick={() => void navigate({ to: "/stitching/inventory/$articleNumber", params: { articleNumber: article.articleNumber } })}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        void navigate({ to: "/stitching/inventory/$articleNumber", params: { articleNumber: article.articleNumber } });
+                      }
+                    }}
+                    className="cursor-pointer border-b border-[#E8EDFA] hover:bg-[#F5F7FF] focus:bg-[#F1F5FF] focus:outline-none"
+                  >
+                    <td className="px-5 py-3 font-semibold text-[#173A8A]"><span className="hover:underline">{article.articleNumber}</span>
                     </td>
                     <td className="px-4 py-3 text-[#405579]">{article.articleName}</td>
                     <td className="px-4 py-3 text-[#405579]">{article.colors}</td>
@@ -285,7 +289,7 @@ export function StitchingInventory() {
                   <tr><td colSpan={6} className="px-5 py-8 text-center text-sm text-[#5B6B8A]">No matching articles found.</td></tr>
                 )}
                 {loading && (
-                  <tr><td colSpan={6} className="px-5 py-8 text-center text-sm text-[#5B6B8A]">Loading inventory…</td></tr>
+                  <tr><td colSpan={6} className="px-5 py-8 text-center text-sm text-[#5B6B8A]">Loading inventoryâ€¦</td></tr>
                 )}
               </tbody>
             </table>
@@ -319,9 +323,9 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
   const issuedPieces = voucher?.quantityTotal ?? issueEntries.reduce((sum, entry) => sum + (Number(entry.quantity) || 0), 0);
   const receivedPieces = deliveries.reduce((sum, entry) => sum + (Number(entry.pieces) || 0), 0);
   const receivedWeight = deliveries.reduce((sum, entry) => sum + (Number(entry.weightKg) || 0), 0);
-  const articleName = String(articleRecord?.["article_name"] ?? articleOrders.find((order) => order.articleName)?.articleName ?? "—");
-  const colors = [...new Set([...articleOrders.map((order) => order.color), ...stockRows.map((row) => String(row["colour"] ?? ""))].filter(Boolean))].join(", ") || "—";
-  const sizes = [...new Set([...articleOrders.map((order) => order.size), ...stockRows.map((row) => String(row["size"] ?? ""))].filter(Boolean))].join(", ") || "—";
+  const articleName = String(articleRecord?.["article_name"] ?? articleOrders.find((order) => order.articleName)?.articleName ?? "â€”");
+  const colors = [...new Set([...articleOrders.map((order) => order.color), ...stockRows.map((row) => String(row["colour"] ?? ""))].filter(Boolean))].join(", ") || "â€”";
+  const sizes = [...new Set([...articleOrders.map((order) => order.size), ...stockRows.map((row) => String(row["size"] ?? ""))].filter(Boolean))].join(", ") || "â€”";
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-[1500px] space-y-6 bg-white p-5 sm:p-8">
@@ -329,14 +333,14 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
         <ArrowLeft className="h-4 w-4" /> Back to Inventory
       </Link>
       <header>
-        <p className="text-sm font-medium text-[#5B6B8A]">Inventory · Article details</p>
+        <p className="text-sm font-medium text-[#5B6B8A]">Inventory Â· Article details</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#173A8A]">{articleNumber}</h1>
         <p className="mt-1 text-sm text-[#5B6B8A]">{articleName}</p>
       </header>
 
       {source && <p role="status" className="text-sm text-[#8A5700]">{source}</p>}
       {loading ? (
-        <Card className="border-[#DCE5FF] bg-white"><CardContent className="text-sm text-[#5B6B8A]">Loading article details…</CardContent></Card>
+        <Card className="border-[#DCE5FF] bg-white"><CardContent className="text-sm text-[#5B6B8A]">Loading article detailsâ€¦</CardContent></Card>
       ) : articleOrders.length === 0 && !articleRecord ? (
         <Card className="border-[#DCE5FF] bg-white"><CardContent className="text-sm text-[#5B6B8A]">No job orders were found for this article.</CardContent></Card>
       ) : (
@@ -347,16 +351,16 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
               <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Detail label="Article number" value={articleNumber} />
                 <Detail label="Article name" value={selectedOrder?.articleName || articleName} />
-                <Detail label="Category" value={String(articleRecord?.["category"] ?? "—")} />
-                <Detail label="Fabric type" value={String(articleRecord?.["fabric_type"] ?? "—")} />
-                <Detail label="PI number" value={selectedOrder?.piNumber || "—"} />
-                <Detail label="Stitching unit" value={selectedOrder?.unitName || "—"} />
+                <Detail label="Category" value={String(articleRecord?.["category"] ?? "â€”")} />
+                <Detail label="Fabric type" value={String(articleRecord?.["fabric_type"] ?? "â€”")} />
+                <Detail label="PI number" value={selectedOrder?.piNumber || "â€”"} />
+                <Detail label="Stitching unit" value={selectedOrder?.unitName || "â€”"} />
                 <Detail label="Color" value={selectedOrder?.color || colors} />
                 <Detail label="Size" value={selectedOrder?.size || sizes} />
                 <Detail label="Cutting" value={selectedOrder?.cutting === "with_cutting" ? "With cutting" : "Without cutting"} />
                 <Detail label="Job order quantity" value={`${quantity(selectedOrder?.itemCount)} pieces`} />
                 <Detail label="Completion date" value={displayDate(selectedOrder?.completionDate)} />
-                <Detail label="Rate per piece" value={selectedOrder ? `₹${Number(selectedOrder.ratePerPiece || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "—"} />
+                <Detail label="Rate per piece" value={selectedOrder ? `â‚¹${Number(selectedOrder.ratePerPiece || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "â€”"} />
               </dl>
             </CardContent>
           </Card>
@@ -369,7 +373,7 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
                 <select id="inventory_job_order" value={selectedNumber} onChange={(event) => setSelectedNumber(event.target.value)} className="w-full max-w-2xl rounded-lg border border-[#DCE5FF] bg-white px-3 py-2.5 text-sm text-[#173A8A] outline-none focus:ring-2 focus:ring-[#AFC3FF]">
                   {articleOrders.map((order) => (
                     <option key={order.jobOrderNumber} value={order.jobOrderNumber}>
-                      {order.jobOrderNumber} · {order.unitName} · {displayDate(order.createdAt)}
+                      {order.jobOrderNumber} Â· {order.unitName} Â· {displayDate(order.createdAt)}
                     </option>
                   ))}
                 </select>
@@ -391,7 +395,7 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
                 <div className="mb-4 grid grid-cols-2 gap-3">
                   <Summary label="Pieces issued" value={`${quantity(issuedPieces)} pieces`} />
                   <Summary label="Issued weight" value={`${quantity(voucher?.weightKg)} kg`} />
-                  <Summary label="Voucher number" value={voucher?.voucherNumber || "—"} />
+                  <Summary label="Voucher number" value={voucher?.voucherNumber || "â€”"} />
                   <Summary label="Issued date" value={displayDate(voucher?.issuedAt)} />
                 </div>
                 <h3 className="mb-2 text-sm font-semibold text-[#405579]">Issue entries</h3>
@@ -410,7 +414,7 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
                   <Summary label="Delivery entries" value={String(deliveries.length)} />
                 </div>
                 <h3 className="mb-2 text-sm font-semibold text-[#405579]">Delivery entries</h3>
-                <EntryTable empty="No received entries for this job order." headers={["Date", "DC number", "Pieces", "Weight (kg)"]} rows={deliveries.map((entry) => [displayDate(entry.date), entry.dcNumber || "—", quantity(entry.pieces), quantity(entry.weightKg)])} />
+                <EntryTable empty="No received entries for this job order." headers={["Date", "DC number", "Pieces", "Weight (kg)"]} rows={deliveries.map((entry) => [displayDate(entry.date), entry.dcNumber || "â€”", quantity(entry.pieces), quantity(entry.weightKg)])} />
                 {receivedRecord?.returnedItems && receivedRecord.returnedReason && <p className="mt-3 text-xs text-[#5B6B8A]">Return reason: {receivedRecord.returnedReason}</p>}
               </CardContent>
             </Card>
