@@ -260,30 +260,20 @@ export function StitchingInventory() {
                 </tr>
               </thead>
               <tbody>
-                {articles.map((article) => (
-                  <tr
-                    key={article.articleNumber}
-                    tabIndex={0}
-                    role="link"
-                    aria-label={`Open inventory details for article ${article.articleNumber}`}
-                    onClick={() => window.location.assign(`/stitching/inventory/${encodeURIComponent(article.articleNumber)}`)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        window.location.assign(`/stitching/inventory/${encodeURIComponent(article.articleNumber)}`);
-                      }
-                    }}
-                    className="cursor-pointer border-b border-[#E8EDFA] hover:bg-[#F5F7FF] focus:bg-[#F1F5FF] focus:outline-none"
-                  >
-                    <td className="px-5 py-3 font-semibold text-[#173A8A]"><span className="hover:underline">{article.articleNumber}</span>
-                    </td>
-                    <td className="px-4 py-3 text-[#405579]">{article.articleName}</td>
-                    <td className="px-4 py-3 text-[#405579]">{article.colors}</td>
-                    <td className="px-4 py-3 text-[#405579]">{article.sizes}</td>
-                    <td className="px-4 py-3 text-right text-[#405579]">{article.jobOrderCount}</td>
-                    <td className="px-5 py-3 text-right text-[#405579]">{quantity(article.pieces)}</td>
-                  </tr>
-                ))}
+                {articles.map((article) => {
+                  const href = `/stitching/inventory/${encodeURIComponent(article.articleNumber)}`;
+                  const linkClass = "block text-inherit no-underline hover:underline";
+                  return (
+                    <tr key={article.articleNumber} className="border-b border-[#E8EDFA] hover:bg-[#F5F7FF]">
+                      <td className="px-5 py-3 font-semibold text-[#173A8A]"><a href={href} className={linkClass}>{article.articleNumber}</a></td>
+                      <td className="px-4 py-3 text-[#405579]"><a href={href} className={linkClass}>{article.articleName}</a></td>
+                      <td className="px-4 py-3 text-[#405579]"><a href={href} className={linkClass}>{article.colors}</a></td>
+                      <td className="px-4 py-3 text-[#405579]"><a href={href} className={linkClass}>{article.sizes}</a></td>
+                      <td className="px-4 py-3 text-right text-[#405579]"><a href={href} className={linkClass}>{article.jobOrderCount}</a></td>
+                      <td className="px-5 py-3 text-right text-[#405579]"><a href={href} className={linkClass}>{quantity(article.pieces)}</a></td>
+                    </tr>
+                  );
+                })}
                 {!loading && articles.length === 0 && (
                   <tr><td colSpan={6} className="px-5 py-8 text-center text-sm text-[#5B6B8A]">No matching articles found.</td></tr>
                 )}
