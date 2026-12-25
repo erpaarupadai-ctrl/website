@@ -373,7 +373,7 @@ export function StitchingInventoryDetail({ articleNumber }: { articleNumber: str
                   <h2 className="text-base font-semibold text-[#173A8A]">Job orders</h2>
                   <p className="mt-1 text-sm text-[#5B6B8A]">Select a job order to update its status and production details.</p>
                 </div>
-                {articleOrders.length > 5 && (
+                {articleOrders.length > 0 && (
                   <label className="relative block w-full sm:w-72">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6B8A]" />
                     <input value={orderQuery} onChange={(event) => setOrderQuery(event.target.value)} placeholder="Search job orders" className="w-full rounded-lg border border-[#DCE5FF] py-2 pl-9 pr-3 text-sm text-[#173A8A] outline-none focus:ring-2 focus:ring-[#AFC3FF]" />
