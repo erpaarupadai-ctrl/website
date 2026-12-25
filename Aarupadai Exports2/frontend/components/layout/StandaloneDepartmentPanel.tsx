@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
-import { DEPARTMENT_LINKS } from "@shared/routes";
+import { ChevronLeft, ChevronRight, ClipboardCheck, Menu, PackageCheck, X, type LucideIcon } from "lucide-react";
+
+const DEPARTMENT_SECTIONS = [
+  { label: "Checking sheet", to: "/checking" as const, icon: ClipboardCheck },
+  { label: "Packing sheet", to: "/packing" as const, icon: PackageCheck },
+];
 
 export function StandaloneDepartmentPanel({
-  title,
   sectionLabel,
   iframeTitle,
   src,
-  icon: Icon,
 }: {
   title: string;
   sectionLabel: string;
@@ -17,10 +19,63 @@ export function StandaloneDepartmentPanel({
   icon: LucideIcon;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const activePath = src.includes("mode=packing") ? "/packing" : "/checking";
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (window.location.hash === "#mobile-menu") window.history.back();
+        else setDrawerOpen(false);
+      }
+    };
+    const closeOnBack = () => setDrawerOpen(false);
+    window.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("popstate", closeOnBack);
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("popstate", closeOnBack);
+    };
+  }, [drawerOpen]);
+
+  const openDrawer = () => {
+    window.history.pushState({ mobileMenu: true }, "", `${window.location.pathname}${window.location.search}#mobile-menu`);
+    setDrawerOpen(true);
+  };
+  const closeDrawer = () => {
+    if (window.location.hash === "#mobile-menu") window.history.back();
+    else setDrawerOpen(false);
+  };
+
   return (
     <main className="min-h-screen w-full bg-white text-[#173A8A]">
-      <div className={`relative grid min-h-screen grid-cols-1 transition-[grid-template-columns] ${collapsed ? "lg:grid-cols-[68px_minmax(0,1fr)]" : "lg:grid-cols-[250px_minmax(0,1fr)]"}`}>
-        <aside className="flex flex-col border-r border-[#DCE5FF] bg-white p-3">
+      <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-2 border-b border-[#DCE5FF] bg-white px-1.5 md:hidden">
+        <button type="button" aria-label="Open menu" onClick={openDrawer} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#173A8A] hover:bg-[#F1F5FF]">
+          <Menu className="h-6 w-6" />
+        </button>
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#173A8A] text-xs font-bold text-white">AE</div>
+        <span className="truncate text-sm font-semibold text-[#173A8A]">Aarupadai Exports</span>
+      </header>
+
+      <div className={`fixed inset-0 z-40 md:hidden ${drawerOpen ? "pointer-events-auto" : "pointer-events-none"}`} aria-hidden={!drawerOpen}>
+        <button type="button" tabIndex={drawerOpen ? 0 : -1} aria-label="Close menu" onClick={closeDrawer} className={`absolute inset-0 bg-[#17243B]/40 transition-opacity ${drawerOpen ? "opacity-100" : "opacity-0"}`} />
+        <aside className={`absolute inset-y-0 left-0 flex w-[75%] max-w-[300px] flex-col overflow-y-auto border-r border-[#DCE5FF] bg-white p-3 shadow-xl transition-transform duration-200 ${drawerOpen ? "translate-x-0" : "-translate-x-full"}`} aria-label="Sections">
+          <div className="mb-4 flex h-11 items-center justify-between px-1">
+            <div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#173A8A] text-xs font-bold text-white">AE</span><span className="text-sm font-semibold">Aarupadai Exports</span></div>
+            <button type="button" aria-label="Close menu" onClick={closeDrawer} className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-[#F1F5FF]"><X className="h-5 w-5" /></button>
+          </div>
+          <nav className="flex flex-col gap-2" aria-label="Sections">
+            {DEPARTMENT_SECTIONS.map(({ label, to, icon: SectionIcon }) => {
+              const active = activePath === to;
+              return <Link key={to} to={to} onClick={() => setDrawerOpen(false)} aria-current={active ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium ${active ? "bg-[#173A8A] text-white" : "text-[#173A8A] hover:bg-[#F1F5FF]"}`}><SectionIcon className={`h-5 w-5 shrink-0 ${active ? "text-[#B8C8FF]" : "text-[#5B6B8A]"}`} />{label}</Link>;
+            })}
+          </nav>
+        </aside>
+      </div>
+
+      <div className={`relative grid min-h-screen grid-cols-1 transition-[grid-template-columns] ${collapsed ? "md:grid-cols-[68px_minmax(0,1fr)]" : "md:grid-cols-[250px_minmax(0,1fr)]"}`}>
+        <aside className="hidden flex-col border-r border-[#DCE5FF] bg-white p-3 md:flex">
           <div className={`mb-3 flex items-center gap-2 ${collapsed ? "h-[88px] flex-col justify-center" : "h-[68px] px-2"}`}>
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#173A8A] text-sm font-bold text-white">AE</div>
             {!collapsed && <h1 className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-normal text-[#173A8A]">Aarupadai Exports</h1>}
@@ -35,28 +90,17 @@ export function StandaloneDepartmentPanel({
             </button>
           </div>
 
-          <nav aria-label={`${title} sections`} className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
-            <div title={collapsed ? sectionLabel : undefined} aria-current="page" className={`flex min-w-[48px] items-center gap-3 rounded-lg px-3 py-3 ${collapsed ? "justify-center" : ""} bg-[#173A8A] text-white`}>
-              <Icon className="h-5 w-5 shrink-0 text-[#B8C8FF]" />
-              {!collapsed && <span className="min-w-0 whitespace-nowrap text-sm font-medium">{sectionLabel}</span>}
-            </div>
+          <nav aria-label={`${sectionLabel} sections`} className="flex gap-2 overflow-x-auto md:flex-col md:overflow-visible">
+            {DEPARTMENT_SECTIONS.filter(({ to }) => to === activePath).map(({ label, icon: SectionIcon }) => <div key={label} title={collapsed ? label : undefined} aria-current="page" className={`flex min-w-[48px] items-center gap-3 rounded-lg px-3 py-3 ${collapsed ? "justify-center" : ""} bg-[#173A8A] text-white`}><SectionIcon className="h-5 w-5 shrink-0 text-[#B8C8FF]" />{!collapsed && <span className="min-w-0 whitespace-nowrap text-sm font-medium">{label}</span>}</div>)}
           </nav>
 
-          {!collapsed && <nav aria-label="Departments" className="mt-auto border-t border-[#DCE5FF] pt-3">
-            <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#5B6B8A]">Departments</p>
-            <div className="flex flex-col gap-0.5">
-              {DEPARTMENT_LINKS.filter((item) => item.label.toLowerCase() !== title.toLowerCase()).map((item) => (
-                <Link key={item.to} to={item.to} className="rounded-lg px-3 py-2 text-sm font-medium text-[#405579] transition hover:bg-[#F1F5FF] hover:text-[#173A8A]">{item.label}</Link>
-              ))}
-            </div>
-          </nav>}
         </aside>
 
-        <section className="min-w-0 overflow-x-hidden">
+        <section className="min-w-0 overflow-x-hidden pt-14 md:pt-0">
           <iframe
             title={iframeTitle}
             src={src}
-            className="block h-screen min-h-screen w-full border-0 bg-white"
+            className="block h-[calc(100dvh_-_56px)] min-h-[calc(100dvh_-_56px)] w-full border-0 bg-white md:h-screen md:min-h-screen"
           />
         </section>
       </div>

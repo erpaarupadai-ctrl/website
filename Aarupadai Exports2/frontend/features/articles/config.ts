@@ -20,7 +20,7 @@ export type ArticleTableConfig = {
 export const ARTICLE_TABLE_CONFIGS: Record<ArticleTableKey, ArticleTableConfig> = {
   articles: {
     title: "Articles",
-    note: "One row for each fabric or product.",
+    note: "One row for each fabric or product, with its consumption value and colors.",
     key: "article_no",
     singular: "article",
     fields: [
@@ -28,6 +28,7 @@ export const ARTICLE_TABLE_CONFIGS: Record<ArticleTableKey, ArticleTableConfig> 
       { key: "article_name", label: "Article name" },
       { key: "category", label: "Category", optional: true },
       { key: "fabric_type", label: "Fabric type", optional: true },
+      { key: "consumption_value", label: "Consumption value", type: "number", min: 0, step: "0.001" },
     ],
   },
   requirements: {

@@ -19,6 +19,7 @@ import { Route as StitchingInventoryRouteImport } from './routes/stitching/inven
 import { Route as StitchingIssuedRouteImport } from './routes/stitching/issued'
 import { Route as StitchingJobOrderRouteImport } from './routes/stitching/job-order'
 import { Route as StitchingJobOrderIssueStatusRouteImport } from './routes/stitching/job-order-issue-status'
+import { Route as StitchingPiEnquiryRouteImport } from './routes/stitching/pi-enquiry'
 import { Route as StitchingReceivedRouteImport } from './routes/stitching/received'
 import { Route as StitchingStitchingRouteImport } from './routes/stitching/stitching'
 import { Route as StitchingVoucherRouteImport } from './routes/stitching/voucher'
@@ -76,6 +77,11 @@ const StitchingJobOrderIssueStatusRoute =
     path: '/stitching/job-order-issue-status',
     getParentRoute: () => rootRouteImport,
   } as any)
+const StitchingPiEnquiryRoute = StitchingPiEnquiryRouteImport.update({
+  id: '/stitching/pi-enquiry',
+  path: '/stitching/pi-enquiry',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StitchingReceivedRoute = StitchingReceivedRouteImport.update({
   id: '/stitching/received',
   path: '/stitching/received',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/stitching/issued': typeof StitchingIssuedRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
+  '/stitching/pi-enquiry': typeof StitchingPiEnquiryRoute
   '/stitching/received': typeof StitchingReceivedRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
   '/stitching/voucher': typeof StitchingVoucherRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/stitching/issued': typeof StitchingIssuedRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
+  '/stitching/pi-enquiry': typeof StitchingPiEnquiryRoute
   '/stitching/received': typeof StitchingReceivedRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
   '/stitching/voucher': typeof StitchingVoucherRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/stitching/issued': typeof StitchingIssuedRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
+  '/stitching/pi-enquiry': typeof StitchingPiEnquiryRoute
   '/stitching/received': typeof StitchingReceivedRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
   '/stitching/voucher': typeof StitchingVoucherRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/stitching/issued'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
+    | '/stitching/pi-enquiry'
     | '/stitching/received'
     | '/stitching/stitching'
     | '/stitching/voucher'
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/stitching/issued'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
+    | '/stitching/pi-enquiry'
     | '/stitching/received'
     | '/stitching/stitching'
     | '/stitching/voucher'
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/stitching/issued'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
+    | '/stitching/pi-enquiry'
     | '/stitching/received'
     | '/stitching/stitching'
     | '/stitching/voucher'
@@ -217,6 +229,7 @@ export interface RootRouteChildren {
   StitchingIssuedRoute: typeof StitchingIssuedRoute
   StitchingJobOrderRoute: typeof StitchingJobOrderRoute
   StitchingJobOrderIssueStatusRoute: typeof StitchingJobOrderIssueStatusRoute
+  StitchingPiEnquiryRoute: typeof StitchingPiEnquiryRoute
   StitchingReceivedRoute: typeof StitchingReceivedRoute
   StitchingStitchingRoute: typeof StitchingStitchingRoute
   StitchingVoucherRoute: typeof StitchingVoucherRoute
@@ -295,6 +308,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StitchingJobOrderIssueStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stitching/pi-enquiry': {
+      id: '/stitching/pi-enquiry'
+      path: '/stitching/pi-enquiry'
+      fullPath: '/stitching/pi-enquiry'
+      preLoaderRoute: typeof StitchingPiEnquiryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stitching/received': {
       id: '/stitching/received'
       path: '/stitching/received'
@@ -356,6 +376,7 @@ const rootRouteChildren: RootRouteChildren = {
   StitchingIssuedRoute: StitchingIssuedRoute,
   StitchingJobOrderRoute: StitchingJobOrderRoute,
   StitchingJobOrderIssueStatusRoute: StitchingJobOrderIssueStatusRoute,
+  StitchingPiEnquiryRoute: StitchingPiEnquiryRoute,
   StitchingReceivedRoute: StitchingReceivedRoute,
   StitchingStitchingRoute: StitchingStitchingRoute,
   StitchingVoucherRoute: StitchingVoucherRoute,

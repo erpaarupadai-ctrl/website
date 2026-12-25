@@ -1,6 +1,7 @@
 import {
   ARTICLE_TABLE_SCHEMAS,
   isArticleTableKey,
+  articleColors,
   type ArticleTableSchema,
 } from "@shared/articles";
 import { API_PATHS } from "@shared/api";
@@ -30,6 +31,7 @@ function validateAndNormalizeRow(
   }
 
   const values = columns.map((column) => {
+    if (column === "colors") return JSON.stringify(articleColors(body[column]));
     if (schema.numeric.includes(column)) {
       const parsed = Number(body[column] ?? 0);
       return Number.isFinite(parsed) ? parsed : NaN;

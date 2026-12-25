@@ -51,13 +51,13 @@ tfoot td{font-weight:700;border-bottom:none}
 .hero .sub{color:#e5edff}
 button:hover{border-color:#102a70}button.pri:hover,.tabs button.on:hover{background:#102a70;border-color:#102a70}
 input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+@media(max-width:767px){main{width:100%;max-width:none;margin:0;padding:12px 12px 32px}.card{padding:16px;margin-bottom:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field-wide{grid-column:1/-1}input,select{height:44px;min-width:0;padding:9px 10px;font-size:16px}.form-actions{width:100%;height:48px;margin-top:2px}.tw{overflow-x:hidden}table{min-width:0;width:100%;table-layout:fixed}th,td{padding:7px 4px;font-size:10px;overflow-wrap:anywhere}th{font-size:10px}.quit-status{white-space:normal}.row{gap:8px}.row button{min-width:0}.row #p_report{flex:1 1 100%!important}.row #p_add{flex:1 1 100%}.info{gap:6px 10px;font-size:12px}.modal{padding:12px}}
 </style>
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/jspdf-autotable-3.8.2.min.js"></script>
 </head>
 <body>
 <main>
-<header class="hero"><h1>Aarupadai Exports</h1><p class="sub" id="page_sub">Checking &amp; Packing</p><div class="bar"></div></header>
 <nav class="tabs"><button id="t_chk" class="on">Checking sheets</button><button id="t_pck">Packing</button></nav>
 
 <!-- CHECKING -->
@@ -65,14 +65,14 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 <section id="setup" class="card">
   <h2 class="sec">Shift details</h2>
   <div class="grid">
-    <div><label>Contractor name</label><input id="s_con"></div>
-    <div><label>Team lead</label><input id="s_lead"></div>
+    <div class="field-wide"><label>Contractor name</label><input id="s_con"></div>
+    <div class="field-wide"><label>Team lead</label><input id="s_lead"></div>
     <div><label>Shift</label><select id="s_shift"><option value="4">4 hrs</option><option value="8">8 hrs</option></select></div>
     <div><label>Amount per person (₹)</label><input id="s_amt" type="number" min="0" inputmode="decimal" value="350"></div>
-    <div><label>No. of persons</label><input id="s_cnt" type="number" min="1" max="100" inputmode="numeric" value="10"></div>
+    <div class="field-wide"><label>No. of persons</label><input id="s_cnt" type="number" min="1" max="100" inputmode="numeric" value="10"></div>
   </div>
   <div class="err" id="s_err"></div>
-  <button class="pri" id="start">Start shift</button>
+  <button class="pri form-actions" id="start">Start shift</button>
 </section>
 <section id="work" class="hide">
   <div class="card row"><div class="info" id="info"></div><button class="sm" id="reset">Start new shift</button></div>
@@ -284,7 +284,7 @@ $("p_report").onclick=function(){
   out(doc,"Aarupadai-Packing-Report","p_err");
 };
 
-show();pRender();if(pageMode==="checking"||pageMode==="packing"){document.querySelector(".tabs").classList.add("hide");$("pg_chk").classList.toggle("hide",pageMode!=="checking");$("pg_pck").classList.toggle("hide",pageMode!=="packing");$("page_sub").textContent=pageMode==="checking"?"Checking sheets":"Packing";}else tab(ld("aa-tab")==="pck"?"pck":"chk");
+show();pRender();if(pageMode==="checking"||pageMode==="packing"){document.querySelector(".tabs").classList.add("hide");$("pg_chk").classList.toggle("hide",pageMode!=="checking");$("pg_pck").classList.toggle("hide",pageMode!=="packing");var pageSub=$("page_sub");if(pageSub)pageSub.textContent=pageMode==="checking"?"Checking sheets":"Packing";}else tab(ld("aa-tab")==="pck"?"pck":"chk");
 (async function hydrateFromBackend(){
   if(!window.fetch)return;
   try{

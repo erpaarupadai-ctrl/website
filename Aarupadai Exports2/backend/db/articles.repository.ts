@@ -10,7 +10,7 @@ export async function listAllArticleData(db: D1Database): Promise<ArticleData> {
   const [articles, requirements, stock] = await Promise.all([
     db
       .prepare(
-        "SELECT article_no, article_name, category, fabric_type FROM articles ORDER BY article_no",
+        "SELECT article_no, article_name, category, fabric_type, consumption_value, colors FROM articles ORDER BY article_no",
       )
       .all<ArticleRow>(),
     db

@@ -20,9 +20,9 @@ export const ARTICLE_TABLE_SCHEMAS: Record<ArticleTableKey, ArticleTableSchema> 
   articles: {
     sql: "articles",
     primaryKey: "article_no",
-    columns: ["article_no", "article_name", "category", "fabric_type"],
+    columns: ["article_no", "article_name", "category", "fabric_type", "consumption_value", "colors"],
     required: ["article_no", "article_name"],
-    numeric: [],
+    numeric: ["consumption_value"],
   },
   requirements: {
     sql: "article_requirements",
@@ -39,6 +39,21 @@ export const ARTICLE_TABLE_SCHEMAS: Record<ArticleTableKey, ArticleTableSchema> 
     numeric: ["qty_in_stock"],
   },
 };
+
+export function articleColors(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map((color) => String(color).trim()).filter(Boolean);
+  }
+  const text = String(value ?? "").trim();
+  if (!text) return [];
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (Array.isArray(parsed)) return parsed.map((color) => String(color).trim()).filter(Boolean);
+  } catch {
+    // Older or manually entered values may be comma separated.
+  }
+  return text.split(",").map((color) => color.trim()).filter(Boolean);
+}
 
 export function isArticleTableKey(value: string | undefined): value is ArticleTableKey {
   return value === "articles" || value === "requirements" || value === "stock";

@@ -9,7 +9,7 @@ import {
   fetchArticleData,
   updateArticleRow,
 } from "@frontend/api/articles.api";
-import type { ArticleData, ArticleRow, ArticleTableKey } from "@shared/articles";
+import { articleColors, type ArticleData, type ArticleRow, type ArticleTableKey } from "@shared/articles";
 import { ARTICLE_TABLE_CONFIGS } from "./config";
 import { DataTableCard } from "./DataTableCard";
 
@@ -53,6 +53,9 @@ export function ArticlesPanel() {
         field.type === "number" ? Number(row[field.key]) : String(row[field.key] ?? "").trim(),
       ]),
     );
+    if (table === "articles") {
+      values["colors"] = JSON.stringify(articleColors(editor?.row?.["colors"]));
+    }
     try {
       if (editing) {
         await updateArticleRow(table, String(originalKey), values);
@@ -87,6 +90,32 @@ export function ArticlesPanel() {
       await load();
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "Could not delete this row.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addArticleColor(row: ArticleRow, color: string) {
+    const colors = articleColors(row["colors"]);
+    if (colors.some((existing) => existing.toLocaleLowerCase() === color.toLocaleLowerCase())) {
+      setError(`The color “${color}” is already listed for this article.`);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await updateArticleRow("articles", String(row["article_no"]), {
+        article_name: String(row["article_name"] ?? ""),
+        category: String(row["category"] ?? ""),
+        fabric_type: String(row["fabric_type"] ?? ""),
+        consumption_value: Number(row["consumption_value"]) || 0,
+        colors: JSON.stringify([...colors, color]),
+      });
+      setNotice(`Color “${color}” added to ${String(row["article_no"])}.`);
+      await load();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Could not add this color.");
     } finally {
       setBusy(false);
     }
@@ -154,6 +183,7 @@ export function ArticlesPanel() {
             onAdd={() => setEditor({ table, row: null })}
             onEdit={(row) => setEditor({ table, row })}
             onDelete={(row) => void remove(table, row)}
+            onAddColor={addArticleColor}
             editor={editor?.table === table ? editor : null}
             onCancel={() => setEditor(null)}
             onSave={(row, editing) => void save(table, row, editing)}

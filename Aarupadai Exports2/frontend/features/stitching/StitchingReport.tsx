@@ -77,6 +77,7 @@ function SearchField({ label, value, onChange, placeholder, suggestions }: { lab
 }
 
 function ReportTable({ title, records }: { title: string; records: WorkRecord[] }) {
+  const isIssued = title === "Issued";
   return (
     <Card className="rounded-2xl border-[#DCE5FF] bg-white shadow-sm">
       <CardContent className="p-0">
@@ -90,9 +91,12 @@ function ReportTable({ title, records }: { title: string; records: WorkRecord[] 
           </div>
         </div>
         <table className="w-full table-fixed text-left text-xs sm:text-sm">
-            <colgroup><col className="w-[17%]" /><col className="w-[14%]" /><col className="w-[15%]" /><col className="w-[27%]" /><col className="w-[27%]" /></colgroup>
-            <thead className="bg-[#FAFBFF] text-[10px] uppercase tracking-wide text-[#5B6B8A] sm:text-xs"><tr className="border-b border-[#E8EDFA]"><th className="break-words px-2 py-3 font-medium sm:px-3">Date</th><th className="break-words px-1 py-3 text-right font-medium sm:px-2">Quantity</th><th className="break-words px-1 py-3 text-right font-medium sm:px-2">Weight (kg)</th><th className="break-words px-2 py-3 font-medium sm:px-3">Vendor name</th><th className="break-words px-2 py-3 font-medium sm:px-3">Job-order number</th></tr></thead>
-            <tbody>{records.length ? records.map((record, index) => <tr key={`${record.jobOrderNumber}-${record.date}-${index}`} className="border-b border-[#E8EDFA] last:border-0"><td className="break-words px-2 py-3 text-[#405579] sm:px-3">{new Date(`${record.date}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td><td className="break-words px-1 py-3 text-right text-[#405579] sm:px-2">{record.quantity.toLocaleString("en-IN")}</td><td className="break-words px-1 py-3 text-right text-[#405579] sm:px-2">{record.weight.toFixed(1)}</td><td className="break-words px-2 py-3 font-medium text-[#173A8A] sm:px-3">{record.vendorName}</td><td className="break-words px-2 py-3 font-medium text-[#3459A6] sm:px-3">{record.jobOrderNumber}</td></tr>) : <tr><td colSpan={5} className="px-2 py-10 text-center text-sm text-[#71809D]">No {title.toLowerCase()} records match these filters.</td></tr>}</tbody>
+            <colgroup><col className="w-[13%]" /><col className="w-[22%]" /><col className="w-[24%]" /><col className="w-[12%]" /><col className="w-[12%]" /><col className="w-[17%]" /></colgroup>
+            <thead className="bg-[#FAFBFF] text-[10px] uppercase tracking-wide text-[#5B6B8A] sm:text-xs"><tr className="border-b border-[#E8EDFA]"><th className="break-words px-2 py-3 font-medium sm:px-3">Date</th><th className="break-words px-2 py-3 font-medium sm:px-3">Job-order number</th><th className="break-words px-2 py-3 font-medium sm:px-3">Vendor name</th><th className="break-words px-1 py-3 text-right font-medium sm:px-2">Quantity</th><th className="break-words px-1 py-3 text-right font-medium sm:px-2">Weight (kg)</th><th className="break-words px-2 py-3 text-right font-medium sm:px-3">{isIssued ? "Pieces to issue" : "Pieces to receive"}</th></tr></thead>
+            <tbody>{records.length ? records.map((record, index) => {
+              const remaining = Math.max(0, record.targetQuantity - record.quantity);
+              return <tr key={`${record.jobOrderNumber}-${record.date}-${index}`} className="border-b border-[#E8EDFA] last:border-0"><td className="break-words px-2 py-3 text-[#405579] sm:px-3">{new Date(`${record.date}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</td><td className="break-words px-2 py-3 font-medium text-[#3459A6] sm:px-3">{record.jobOrderNumber}</td><td className="break-words px-2 py-3 font-medium text-[#173A8A] sm:px-3">{record.vendorName}</td><td className="break-words px-1 py-3 text-right text-[#405579] sm:px-2">{record.quantity.toLocaleString("en-IN")}</td><td className="break-words px-1 py-3 text-right text-[#405579] sm:px-2">{record.weight.toFixed(1)}</td><td className="break-words px-2 py-3 text-right font-medium text-[#405579] sm:px-3">{remaining.toLocaleString("en-IN")} pcs</td></tr>;
+            }) : <tr><td colSpan={6} className="px-2 py-10 text-center text-sm text-[#71809D]">No {title.toLowerCase()} records match these filters.</td></tr>}</tbody>
           </table>
       </CardContent>
     </Card>
