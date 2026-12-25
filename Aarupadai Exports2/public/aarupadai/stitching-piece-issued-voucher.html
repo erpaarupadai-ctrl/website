@@ -41,10 +41,9 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
         <div><label for="article">Article</label><input id="article" readonly></div>
         <div><label for="color">Color</label><input id="color" readonly></div>
         <div><label for="size">Size</label><input id="size" readonly></div>
-        <div><label for="quantity">Job order quantity total</label><input id="quantity" readonly></div>
+        <div><label for="quantity">Job order quantity total</label><input id="quantity" readonly><small id="quantity_meters_note" style="display:block;margin-top:5px;color:var(--mute);font-size:12px"></small></div>
         <div><label>Cutting</label><input id="cutting_status" readonly></div>
         <div><label>Consumption value (pieces per meter)</label><input id="consumption_display" readonly></div>
-        <div><label>Calculated meters</label><input id="calculated_meters" readonly></div>
       </div>
     </section>
     <section id="expected_meters_section" class="card">
@@ -98,7 +97,7 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
     $("quantity").value=Number(order.itemCount||0).toLocaleString("en-IN")+" pieces";
     $("cutting_status").value=order.cutting==="with_cutting"?"With cutting":"Without cutting";
     $("consumption_display").value=Number(order.consumptionValue||0).toLocaleString("en-IN",{maximumFractionDigits:2})+" pieces per meter";
-    $("calculated_meters").value=meters.toLocaleString("en-IN",{maximumFractionDigits:2})+" meters";
+    $("quantity_meters_note").textContent="in "+meters.toLocaleString("en-IN",{maximumFractionDigits:2})+" meters";
     meterEntries=[];
     $("quantity_entry_header").textContent="Pieces";
     $("quantity_balance_label").textContent="Balance pieces to issue";
@@ -143,7 +142,7 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
     }
     section("Voucher details",[["Voucher number",voucher.voucherNumber],["Issued at",new Date(voucher.issuedAt).toLocaleString("en-IN")]]);
     section("Job order and vendor",[["Job order number",voucher.jobOrderNumber],["Vendor name",voucher.vendorName],["Phone number",voucher.phone]]);
-    section("Article issued",[["PI number",voucher.piNumber],["Article",voucher.articleNumber],["Color",voucher.color],["Size",voucher.size],["Cutting",voucher.cutting],["Quantity",voucher.quantity+" pieces"],["Consumption (pieces per meter)",String(voucher.consumptionValue)],["Calculated meters",Number(voucher.calculatedMeters||0).toLocaleString("en-IN",{maximumFractionDigits:2})+" meters"],["Total recorded weight",""+voucher.weightKg+" kg"]]);
+    section("Article issued",[["PI number",voucher.piNumber],["Article",voucher.articleNumber],["Color",voucher.color],["Size",voucher.size],["Cutting",voucher.cutting],["Quantity",voucher.quantity+" pieces (in "+Number(voucher.calculatedMeters||0).toLocaleString("en-IN",{maximumFractionDigits:2})+" meters)"],["Consumption (pieces per meter)",String(voucher.consumptionValue)],["Total recorded weight",""+voucher.weightKg+" kg"]]);
     section("Issued quantity and weight entries",voucher.quantityEntries.map(function(entry,index){return ["Entry "+(index+1)+" â€” "+entry.quantity.toLocaleString("en-IN")+" "+voucher.quantityUnit,entry.weightKg.toLocaleString("en-IN")+" kg"]}).concat([["Total issued",Number(voucher.quantityTotal||0).toLocaleString("en-IN")+" "+voucher.quantityUnit],["Total weight",Number(voucher.weightKg||0).toLocaleString("en-IN")+" kg"]]));
     section("Wash care",[["Wash care 1",voucher.washTag1],["Wash care 2",voucher.washTag2||"Not provided"]]);
     if(voucher.additionalComponents)section("Additional components",[["Details",voucher.additionalComponents]]);
