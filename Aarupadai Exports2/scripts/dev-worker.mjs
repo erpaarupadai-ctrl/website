@@ -21,6 +21,26 @@ function build() {
   });
 }
 
+function applyLocalMigrations() {
+  return new Promise((resolve, reject) => {
+    const child = start(node, [
+      wrangler,
+      "d1",
+      "migrations",
+      "apply",
+      "aarupadai-stitching-job-orders",
+      "--local",
+      "--persist-to",
+      ".wrangler/state",
+      "--config",
+      "wrangler.toml",
+      "--force",
+    ]);
+    child.once("error", reject);
+    child.once("exit", (code) => code === 0 ? resolve() : reject(new Error(`D1 migrations exited with code ${code}`)));
+  });
+}
+
 function stop() {
   for (const child of children) child.kill("SIGTERM");
 }
@@ -46,7 +66,9 @@ process.once("SIGTERM", stop);
 
 try {
   await build();
-  const modeArgs = process.env.WRANGLER_REMOTE === "true" ? ["--remote"] : ["--persist-to", ".wrangler/state"];
+  const remote = process.env.WRANGLER_REMOTE === "true";
+  if (!remote) await applyLocalMigrations();
+  const modeArgs = remote ? ["--remote"] : ["--persist-to", ".wrangler/state"];
   const worker = start(node, [wrangler, "dev", ".output/server/index.mjs", "--config", ".output/server/wrangler.json", ...modeArgs, "--port", port, "--show-interactive-dev-session", "false"]);
   await waitForWorker(worker);
 } catch (error) {
