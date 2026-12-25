@@ -76,7 +76,7 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
   $("returned_pieces").addEventListener("change",function(){record.returnedPieces=Number(this.value)||0;saveRecord().catch(function(err){$("error").textContent=err.message||"Could not save returned items.";$("error").style.display="block"})});$("returned_reason").addEventListener("change",function(){record.returnedReason=this.value.trim();saveRecord().catch(function(err){$("error").textContent=err.message||"Could not save returned items.";$("error").style.display="block"})});
   $("save_page").addEventListener("click",async function(){
     $("error").style.display="none";$("save_status").textContent="";
-    var inputs=Array.from($("deliveries").querySelectorAll("tr:last-child input")),hasPending=inputs.some(function(input){return input.value.trim()!==""});
+    var inputs=Array.from($("deliveries").querySelectorAll("tr:last-child input")),hasPending=inputs.slice(1).some(function(input){return input.value.trim()!==""});
     if(hasPending){var row=Object.fromEntries(inputs.map(function(input,index){return [["date","dcNumber","pieces","weightKg","billNumber"][index],input]}));if(!await addDelivery(row))return}
     record.returnedItems=$("returned_toggle").checked;
     if(record.returnedItems){record.returnedPieces=Number($("returned_pieces").value)||0;record.returnedReason=$("returned_reason").value.trim();if(!(record.returnedPieces>0)||!record.returnedReason){$("error").textContent="Enter the returned piece count and reason, or switch off Returned items.";$("error").style.display="block";return}}
