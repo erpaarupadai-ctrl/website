@@ -47,6 +47,42 @@ export async function readStitchingJobOrders(): Promise<StitchingJobOrder[]> {
   return apiFetch<StitchingJobOrder[]>(API_PATHS.stitchingJobOrders);
 }
 
+export type StitchingQuantityEntry = { date?: string; quantity?: number; weightKg?: number };
+export type StitchingDeliveryEntry = { date?: string; dcNumber?: string; pieces?: number; weightKg?: number; billNumber?: string };
+export type StitchingVoucher = {
+  jobOrderNumber: string;
+  voucherNumber?: string;
+  issuedAt?: string;
+  quantityTotal?: number;
+  weightKg?: number;
+  quantityEntries?: StitchingQuantityEntry[];
+};
+export type StitchingReceivedRecord = {
+  jobOrderNumber: string;
+  deliveries?: StitchingDeliveryEntry[];
+  returnedItems?: boolean;
+  returnedPieces?: number;
+  returnedReason?: string;
+};
+
+export async function readStitchingVouchers(): Promise<StitchingVoucher[]> {
+  return apiFetch<StitchingVoucher[]>(API_PATHS.stitchingVouchers);
+}
+
+export async function readStitchingReceived(): Promise<StitchingReceivedRecord[]> {
+  return apiFetch<StitchingReceivedRecord[]>(API_PATHS.stitchingReceived);
+}
+
+export async function readStitchingInventoryRecords() {
+  await migrateLegacyStitchingData();
+  const [orders, vouchers, received] = await Promise.all([
+    apiFetch<StitchingJobOrder[]>(API_PATHS.stitchingJobOrders),
+    readStitchingVouchers(),
+    readStitchingReceived(),
+  ]);
+  return { orders, vouchers, received };
+}
+
 export function writeStitchingJobOrder(order: StitchingJobOrder): Promise<ApiOkResponse> {
   return apiPostJson<ApiOkResponse>(API_PATHS.stitchingJobOrders, order, "POST");
 }
