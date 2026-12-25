@@ -1,10 +1,14 @@
 # Aarupadai Exports
 
-The website contains four work areas:
+The website contains five work areas:
 
 | Route | Purpose |
 | --- | --- |
 | `/` | Redirects to `/checking` |
+| `/cutting` | Cutting overview & today's jobs backed by Cloudflare D1 |
+| `/cutting/create` | Create or edit cutting job order (`?edit=`) |
+| `/cutting/jobs` | Search, filter, inspect & manage saved cutting jobs (`?jobOrder=`) |
+| `/cutting/voucher` | Confirm & print cutting issued vouchers (`?jobOrder=`) |
 | `/checking` | Standalone checking sheet panel |
 | `/packing` | Standalone packing sheet panel |
 | `/articles` | Articles, requirements, and stock management backed by Cloudflare D1 (`/article` redirects here) |
@@ -53,6 +57,14 @@ site/                # Separate static Cloudflare Pages publish root
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Health & D1 connectivity check |
+| `GET` | `/api/cutting/summary` | Cutting overview totals & today's jobs (`?date=YYYY-MM-DD`) |
+| `GET` | `/api/cutting/next-job-no` | Preview next cutting job order number (`?year=YYYY`) |
+| `GET` | `/api/cutting/jobs/facets` | Autocomplete facet values for cutting search filters |
+| `GET/POST` | `/api/cutting/jobs` | List/search or create cutting job order |
+| `GET/PUT/DELETE` | `/api/cutting/jobs/:jobOrderNo` | Read, update, or delete single cutting job order |
+| `POST` | `/api/cutting/jobs/:jobOrderNo/issue` | Confirm & issue cutting voucher |
+| `POST` | `/api/cutting/jobs/:jobOrderNo/unissue` | Reopen confirmed cutting voucher to pending |
+| `GET` | `/api/cutting/jobs/:jobOrderNo/voucher` | Printable voucher payload & stitching handoff URL |
 | `GET` | `/api/articles` | List all articles, requirements & stock |
 | `GET/POST` | `/api/articles/:table` | List or create row (`articles`, `requirements`, `stock`) |
 | `GET/PUT/DELETE` | `/api/articles/:table/:id` | Read, update, or delete single row |

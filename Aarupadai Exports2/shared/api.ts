@@ -9,6 +9,10 @@ export type ApiOkResponse = {
 export const API_PATHS = {
   health: "/api/health",
   articles: "/api/articles",
+  cuttingSummary: "/api/cutting/summary",
+  cuttingNextJobNo: "/api/cutting/next-job-no",
+  cuttingJobs: "/api/cutting/jobs",
+  cuttingJobFacets: "/api/cutting/jobs/facets",
   stitchingJobOrders: "/api/stitching/job-orders",
   stitchingVouchers: "/api/stitching/vouchers",
   stitchingReceived: "/api/stitching/received",

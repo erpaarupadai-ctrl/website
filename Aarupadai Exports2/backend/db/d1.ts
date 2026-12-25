@@ -11,6 +11,7 @@ export type D1Statement = {
 
 export type D1Database = {
   prepare: (query: string) => D1Statement;
+  batch: (statements: D1Statement[]) => Promise<unknown[]>;
 };
 
 export type D1Environment = {

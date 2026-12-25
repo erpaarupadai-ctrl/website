@@ -34,6 +34,13 @@ function createMockDb(options?: { changes?: number; rows?: Record<string, unknow
       };
       return stmt;
     },
+    async batch(statements: D1Statement[]) {
+      const results: unknown[] = [];
+      for (const stmt of statements) {
+        results.push(await stmt.run());
+      }
+      return results;
+    },
   };
 
   return { db, queries };
@@ -317,6 +324,125 @@ describe("Backend API dispatcher", () => {
     const emptyPacking = await handleBackendApi(new Request("http://localhost/api/packing/day"), env);
     expect(emptyPacking?.status).toBe(200);
     expect(await emptyPacking?.json()).toEqual({ lead: "", people: [] });
+  });
+
+  it("validates cutting API payloads, job order numbers, and missing bindings", async () => {
+    const downRes = await handleBackendApi(new Request("http://localhost/api/cutting/summary"), {});
+    expect(downRes?.status).toBe(503);
+
+    const { db } = createMockDb({ changes: 0, rows: [] });
+    const env = { STITCHING_JOB_ORDERS_DB: db };
+
+    const badJobId = await handleBackendApi(
+      new Request("http://localhost/api/cutting/jobs/BAD-ID"),
+      env,
+    );
+    expect(badJobId?.status).toBe(400);
+
+    const missingJob = await handleBackendApi(
+      new Request("http://localhost/api/cutting/jobs/CUT-2026-9999"),
+      env,
+    );
+    expect(missingJob?.status).toBe(404);
+
+    const badCreate = await handleBackendApi(
+      new Request("http://localhost/api/cutting/jobs", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          piNo: "",
+          orderDate: "2026-12-25",
+          completionDate: "2026-12-20",
+          contactNo: "123",
+          rows: [],
+        }),
+      }),
+      env,
+    );
+    expect(badCreate?.status).toBe(400);
+    const badCreateBody = (await badCreate?.json()) as {
+      error: string;
+      fieldErrors: Record<string, string>;
+    };
+    expect(badCreateBody.fieldErrors["piNo"]).toBeTruthy();
+    expect(badCreateBody.fieldErrors["completionDate"]).toBeTruthy();
+    expect(badCreateBody.fieldErrors["contactNo"]).toBeTruthy();
+    expect(badCreateBody.fieldErrors["rows"]).toBeTruthy();
+  });
+
+  it("handles cutting next-job-no, facets, summary, and voucher endpoints", async () => {
+    const { db } = createMockDb({
+      changes: 1,
+      rows: [
+        {
+          job_order_no: "CUT-2026-0001",
+          pi_no: "PI-2026-1001",
+          order_date: "2026-12-25",
+          completion_date: "2026-12-29",
+          article_no: "ART-2045",
+          colour: "Navy Blue",
+          team_name: "Murugan Cutting Unit",
+          contact_no: "9876543210",
+          address: "Karur",
+          fabric_quality: "20s Cotton Twill",
+          fabric_width: 60,
+          end_condition: "Clean",
+          pcs_rate: 12.5,
+          total_pcs: 250,
+          total_amount: 3125,
+          status: "pending",
+          voucher_issued_at: null,
+          created_at: "2026-12-25T04:00:00.000Z",
+          updated_at: "2026-12-25T04:00:00.000Z",
+          last_seq: 1,
+          value: "PI-2026-1001",
+          count: 1,
+          total_jobs: 1,
+          todays_orders: 1,
+          pending_count: 1,
+          confirmed_count: 0,
+          total_pieces: 250,
+          id: "item-1",
+          sort_order: 0,
+          cutting_size: "40 x 60 cm",
+          size_tolerance: "±0.5 cm",
+          pieces: 250,
+          event_type: "CREATED",
+          note: "Created",
+        },
+      ],
+    });
+    const env = { STITCHING_JOB_ORDERS_DB: db };
+
+    const nextRes = await handleBackendApi(
+      new Request("http://localhost/api/cutting/next-job-no?year=2026"),
+      env,
+    );
+    expect(nextRes?.status).toBe(200);
+    expect(await nextRes?.json()).toEqual({ jobOrderNo: "CUT-2026-0002" });
+
+    const facetsRes = await handleBackendApi(
+      new Request("http://localhost/api/cutting/jobs/facets"),
+      env,
+    );
+    expect(facetsRes?.status).toBe(200);
+
+    const summaryRes = await handleBackendApi(
+      new Request("http://localhost/api/cutting/summary?date=2026-12-25"),
+      env,
+    );
+    expect(summaryRes?.status).toBe(200);
+    const summaryBody = (await summaryRes?.json()) as { totalJobs: number; totalPieces: number };
+    expect(summaryBody.totalJobs).toBe(1);
+    expect(summaryBody.totalPieces).toBe(250);
+
+    const voucherRes = await handleBackendApi(
+      new Request("http://localhost/api/cutting/jobs/CUT-2026-0001/voucher"),
+      env,
+    );
+    expect(voucherRes?.status).toBe(200);
+    const voucherBody = (await voucherRes?.json()) as { stitchingHandoffUrl: string };
+    expect(voucherBody.stitchingHandoffUrl).toContain("/stitching/voucher?jobOrder=CUT-2026-0001");
   });
 });
 

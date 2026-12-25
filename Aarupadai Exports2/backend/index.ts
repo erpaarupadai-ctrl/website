@@ -1,5 +1,6 @@
 import { handleArticlesApi } from "./routes/articles.api";
 import { handleCheckingApi } from "./routes/checking.api";
+import { handleCuttingApi } from "./routes/cutting.api";
 import { handleHealthApi } from "./routes/health.api";
 import { handleDepartmentExportsApi } from "./routes/department-exports.api";
 import { handlePackingApi } from "./routes/packing.api";
@@ -11,6 +12,9 @@ export async function handleBackendApi(request: Request, env: unknown): Promise<
 
   const departmentExportsResponse = await handleDepartmentExportsApi(request, env);
   if (departmentExportsResponse) return departmentExportsResponse;
+
+  const cuttingResponse = await handleCuttingApi(request, env);
+  if (cuttingResponse) return cuttingResponse;
 
   const articlesResponse = await handleArticlesApi(request, env);
   if (articlesResponse) return articlesResponse;

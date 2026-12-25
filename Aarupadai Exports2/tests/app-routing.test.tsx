@@ -10,6 +10,10 @@ describe("App routing", () => {
 
   const expectedRoutes = [
     ["/", "/"],
+    ["/cutting", "/cutting/"],
+    ["/cutting/create", "/cutting/create"],
+    ["/cutting/jobs", "/cutting/jobs"],
+    ["/cutting/voucher", "/cutting/voucher"],
     ["/checking", "/checking"],
     ["/packing", "/packing"],
     ["/articles", "/articles"],
