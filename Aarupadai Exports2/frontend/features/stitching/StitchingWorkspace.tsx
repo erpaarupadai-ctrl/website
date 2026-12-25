@@ -11,6 +11,7 @@ import {
   type StitchingSection,
 } from "./config";
 import { StitchingOverview } from "./StitchingOverview";
+import { StitchingInventory } from "./StitchingInventory";
 
 export function StitchingWorkspace({
   section,
@@ -134,7 +135,9 @@ export function StitchingWorkspace({
         </aside>
 
         <section className="min-w-0 overflow-x-hidden">
-          {section === "overview" ? (
+          {section === "inventory" ? (
+            <StitchingInventory />
+          ) : section === "overview" ? (
             <StitchingOverview orders={orders} issuedCount={issuedCount} onOpen={onNavigate} />
           ) : (
             <div className="bg-white">

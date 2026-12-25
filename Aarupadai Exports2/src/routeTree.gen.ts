@@ -15,12 +15,14 @@ import { Route as ArticlesRouteImport } from './routes/articles'
 import { Route as CheckingRouteImport } from './routes/checking'
 import { Route as PackingRouteImport } from './routes/packing'
 import { Route as StitchingIndexRouteImport } from './routes/stitching/index'
+import { Route as StitchingInventoryRouteImport } from './routes/stitching/inventory'
 import { Route as StitchingIssuedRouteImport } from './routes/stitching/issued'
 import { Route as StitchingJobOrderRouteImport } from './routes/stitching/job-order'
 import { Route as StitchingJobOrderIssueStatusRouteImport } from './routes/stitching/job-order-issue-status'
 import { Route as StitchingReceivedRouteImport } from './routes/stitching/received'
 import { Route as StitchingStitchingRouteImport } from './routes/stitching/stitching'
 import { Route as StitchingVoucherRouteImport } from './routes/stitching/voucher'
+import { Route as StitchingInventoryArticleNumberRouteImport } from './routes/stitching/inventory.$articleNumber'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -50,6 +52,11 @@ const PackingRoute = PackingRouteImport.update({
 const StitchingIndexRoute = StitchingIndexRouteImport.update({
   id: '/stitching/',
   path: '/stitching/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StitchingInventoryRoute = StitchingInventoryRouteImport.update({
+  id: '/stitching/inventory',
+  path: '/stitching/inventory',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StitchingIssuedRoute = StitchingIssuedRouteImport.update({
@@ -83,6 +90,12 @@ const StitchingVoucherRoute = StitchingVoucherRouteImport.update({
   path: '/stitching/voucher',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StitchingInventoryArticleNumberRoute =
+  StitchingInventoryArticleNumberRouteImport.update({
+    id: '/$articleNumber',
+    path: '/$articleNumber',
+    getParentRoute: () => StitchingInventoryRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -90,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/articles': typeof ArticlesRoute
   '/checking': typeof CheckingRoute
   '/packing': typeof PackingRoute
+  '/stitching/inventory': typeof StitchingInventoryRouteWithChildren
   '/stitching/issued': typeof StitchingIssuedRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
@@ -97,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/stitching/stitching': typeof StitchingStitchingRoute
   '/stitching/voucher': typeof StitchingVoucherRoute
   '/stitching/': typeof StitchingIndexRoute
+  '/stitching/inventory/$articleNumber': typeof StitchingInventoryArticleNumberRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -104,6 +119,7 @@ export interface FileRoutesByTo {
   '/articles': typeof ArticlesRoute
   '/checking': typeof CheckingRoute
   '/packing': typeof PackingRoute
+  '/stitching/inventory': typeof StitchingInventoryRouteWithChildren
   '/stitching/issued': typeof StitchingIssuedRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
@@ -111,6 +127,7 @@ export interface FileRoutesByTo {
   '/stitching/stitching': typeof StitchingStitchingRoute
   '/stitching/voucher': typeof StitchingVoucherRoute
   '/stitching': typeof StitchingIndexRoute
+  '/stitching/inventory/$articleNumber': typeof StitchingInventoryArticleNumberRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -119,6 +136,7 @@ export interface FileRoutesById {
   '/articles': typeof ArticlesRoute
   '/checking': typeof CheckingRoute
   '/packing': typeof PackingRoute
+  '/stitching/inventory': typeof StitchingInventoryRouteWithChildren
   '/stitching/issued': typeof StitchingIssuedRoute
   '/stitching/job-order': typeof StitchingJobOrderRoute
   '/stitching/job-order-issue-status': typeof StitchingJobOrderIssueStatusRoute
@@ -126,6 +144,7 @@ export interface FileRoutesById {
   '/stitching/stitching': typeof StitchingStitchingRoute
   '/stitching/voucher': typeof StitchingVoucherRoute
   '/stitching/': typeof StitchingIndexRoute
+  '/stitching/inventory/$articleNumber': typeof StitchingInventoryArticleNumberRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -135,6 +154,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/checking'
     | '/packing'
+    | '/stitching/inventory'
     | '/stitching/issued'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
@@ -142,6 +162,7 @@ export interface FileRouteTypes {
     | '/stitching/stitching'
     | '/stitching/voucher'
     | '/stitching/'
+    | '/stitching/inventory/$articleNumber'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -149,6 +170,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/checking'
     | '/packing'
+    | '/stitching/inventory'
     | '/stitching/issued'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
@@ -156,6 +178,7 @@ export interface FileRouteTypes {
     | '/stitching/stitching'
     | '/stitching/voucher'
     | '/stitching'
+    | '/stitching/inventory/$articleNumber'
   id:
     | '__root__'
     | '/'
@@ -163,6 +186,7 @@ export interface FileRouteTypes {
     | '/articles'
     | '/checking'
     | '/packing'
+    | '/stitching/inventory'
     | '/stitching/issued'
     | '/stitching/job-order'
     | '/stitching/job-order-issue-status'
@@ -170,6 +194,7 @@ export interface FileRouteTypes {
     | '/stitching/stitching'
     | '/stitching/voucher'
     | '/stitching/'
+    | '/stitching/inventory/$articleNumber'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -178,6 +203,7 @@ export interface RootRouteChildren {
   ArticlesRoute: typeof ArticlesRoute
   CheckingRoute: typeof CheckingRoute
   PackingRoute: typeof PackingRoute
+  StitchingInventoryRoute: typeof StitchingInventoryRouteWithChildren
   StitchingIssuedRoute: typeof StitchingIssuedRoute
   StitchingJobOrderRoute: typeof StitchingJobOrderRoute
   StitchingJobOrderIssueStatusRoute: typeof StitchingJobOrderIssueStatusRoute
@@ -231,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StitchingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stitching/inventory': {
+      id: '/stitching/inventory'
+      path: '/stitching/inventory'
+      fullPath: '/stitching/inventory'
+      preLoaderRoute: typeof StitchingInventoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stitching/issued': {
       id: '/stitching/issued'
       path: '/stitching/issued'
@@ -273,8 +306,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StitchingVoucherRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stitching/inventory/$articleNumber': {
+      id: '/stitching/inventory/$articleNumber'
+      path: '/$articleNumber'
+      fullPath: '/stitching/inventory/$articleNumber'
+      preLoaderRoute: typeof StitchingInventoryArticleNumberRouteImport
+      parentRoute: typeof StitchingInventoryRoute
+    }
   }
 }
+
+interface StitchingInventoryRouteChildren {
+  StitchingInventoryArticleNumberRoute: typeof StitchingInventoryArticleNumberRoute
+}
+
+const StitchingInventoryRouteChildren: StitchingInventoryRouteChildren = {
+  StitchingInventoryArticleNumberRoute: StitchingInventoryArticleNumberRoute,
+}
+
+const StitchingInventoryRouteWithChildren =
+  StitchingInventoryRoute._addFileChildren(StitchingInventoryRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -282,6 +333,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArticlesRoute: ArticlesRoute,
   CheckingRoute: CheckingRoute,
   PackingRoute: PackingRoute,
+  StitchingInventoryRoute: StitchingInventoryRouteWithChildren,
   StitchingIssuedRoute: StitchingIssuedRoute,
   StitchingJobOrderRoute: StitchingJobOrderRoute,
   StitchingJobOrderIssueStatusRoute: StitchingJobOrderIssueStatusRoute,

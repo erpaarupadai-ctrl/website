@@ -22,6 +22,7 @@ function StitchingReceivedPage() {
         else if (next === "job-order") void navigate({ to: "/stitching/job-order" });
         else if (next === "delivery") void navigate({ to: "/stitching/issued" });
         else if (next === "voucher") void navigate({ to: "/stitching/voucher", search: { jobOrder } });
+        else if (next === "inventory") void navigate({ to: "/stitching/inventory" });
       }}
     />
   );

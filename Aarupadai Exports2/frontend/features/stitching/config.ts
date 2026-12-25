@@ -1,6 +1,6 @@
-import { ClipboardList, FilePlus2, LayoutDashboard, PackageCheck } from "lucide-react";
+import { ClipboardList, FilePlus2, LayoutDashboard, PackageCheck, Warehouse } from "lucide-react";
 
-export type StitchingSection = "overview" | "job-order" | "delivery" | "received" | "voucher";
+export type StitchingSection = "overview" | "job-order" | "delivery" | "received" | "voucher" | "inventory";
 
 export type StitchingSectionConfig = {
   id: StitchingSection;
@@ -14,6 +14,7 @@ export const STITCHING_SECTIONS: StitchingSectionConfig[] = [
   { id: "job-order", label: "Create job order", description: "Send work to a unit", icon: FilePlus2 },
   { id: "delivery", label: "Stitching Issued", description: "Record work issued", icon: ClipboardList },
   { id: "received", label: "Stitching Received", description: "Record work delivered", icon: PackageCheck },
+  { id: "inventory", label: "Inventory", description: "Article and work status", icon: Warehouse },
 ];
 
 export function stitchingSectionTitle(section: StitchingSection): string {
