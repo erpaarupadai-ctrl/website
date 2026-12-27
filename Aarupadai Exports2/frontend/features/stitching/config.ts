@@ -1,6 +1,6 @@
-import { ClipboardList, FilePlus2, LayoutDashboard, PackageCheck, Warehouse, FileBarChart2, Search } from "lucide-react";
+import { ClipboardList, FilePlus2, LayoutDashboard, PackageCheck, Warehouse, FileBarChart2, Search, Users } from "lucide-react";
 
-export type StitchingSection = "overview" | "job-order" | "delivery" | "received" | "voucher" | "inventory" | "report" | "pi-enquiry";
+export type StitchingSection = "overview" | "job-order" | "delivery" | "received" | "voucher" | "inventory" | "vendors" | "report" | "pi-enquiry";
 
 export type StitchingSectionConfig = {
   id: StitchingSection;
@@ -11,11 +11,12 @@ export type StitchingSectionConfig = {
 
 export const STITCHING_SECTIONS: StitchingSectionConfig[] = [
   { id: "overview", label: "Overview", description: "Orders and activity", icon: LayoutDashboard },
+  { id: "pi-enquiry", label: "PI Enquiry", description: "Check PI stitching quantities", icon: Search },
   { id: "job-order", label: "Create job order", description: "Send work to a unit", icon: FilePlus2 },
   { id: "delivery", label: "Stitching Issued", description: "Record work issued", icon: ClipboardList },
-  { id: "pi-enquiry", label: "PI Enquiry", description: "Check PI stitching quantities", icon: Search },
   { id: "received", label: "Stitching Received", description: "Record work delivered", icon: PackageCheck },
   { id: "inventory", label: "Inventory", description: "Article and work status", icon: Warehouse },
+  { id: "vendors", label: "Vendors", description: "Vendor details and order history", icon: Users },
   { id: "report", label: "Report", description: "Issued and delivered work", icon: FileBarChart2 },
 ];
 

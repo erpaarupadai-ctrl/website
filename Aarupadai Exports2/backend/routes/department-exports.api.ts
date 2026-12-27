@@ -17,8 +17,8 @@ export async function handleDepartmentExportsApi(request: Request, env: unknown)
     }
     if (request.method === "GET") {
       const department = url.searchParams.get("department");
-      if (department !== "checking" && department !== "packing") return jsonResponse({ error: "Choose checking or packing history." }, 400);
-      return jsonResponse(await listDepartmentExports(db, department));
+      if (department && department !== "checking" && department !== "packing") return jsonResponse({ error: "Choose checking or packing history." }, 400);
+      return jsonResponse(await listDepartmentExports(db, department ?? undefined));
     }
     if (request.method === "POST") {
       const body = await readJsonBody(request);

@@ -13,7 +13,9 @@ function orderFromRow(row: Record<string, unknown>): StitchingJobOrder {
     Object.entries(STITCHING_ORDER_FIELDS).map(([key, column]) => [
       key,
       row[column] ??
-        (key === "issueStatus"
+        (key === "piTotalPieces"
+          ? null
+          : key === "issueStatus"
           ? "not_issued"
           : key === "issuedAt" || key === "voucherNumber"
             ? null
@@ -59,7 +61,9 @@ export async function upsertJobOrder(
   const values = Object.keys(STITCHING_ORDER_FIELDS).map(
     (key) =>
       order[key] ??
-      (key === "issueStatus"
+      (key === "piTotalPieces"
+        ? null
+        : key === "issueStatus"
         ? "not_issued"
         : key === "issuedAt" || key === "voucherNumber"
           ? null

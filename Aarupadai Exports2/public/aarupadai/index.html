@@ -58,8 +58,6 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 </head>
 <body>
 <main>
-<nav class="tabs"><button id="t_chk" class="on">Checking sheets</button><button id="t_pck">Packing</button></nav>
-
 <!-- CHECKING -->
 <div id="pg_chk">
 <section id="setup" class="card">
@@ -75,7 +73,7 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
   <button class="pri form-actions" id="start">Start shift</button>
 </section>
 <section id="work" class="hide">
-  <div class="card row"><div class="info" id="info"></div><a class="sm" href="/checking/history" target="_top">Export history</a><button class="sm" id="reset">Start new shift</button></div>
+  <div class="card row"><div class="info" id="info"></div><button class="sm" id="reset">Start new shift</button></div>
   <div class="card tw">
     <table>
       <thead><tr><th style="width:36px">#</th><th>Name</th><th>Add pieces</th><th class="num">Total pieces</th><th>Work status</th></tr></thead>
@@ -91,8 +89,8 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 <div id="pg_pck" class="hide">
   <div class="card">
     <h2 class="sec">Packing details</h2>
-    <label>Team lead name</label><input id="p_lead" placeholder="Team lead">
-    <div style="margin-top:12px"><a class="sm" href="/packing/history" target="_top">Export history</a></div>
+    <label>Contractor name</label><input id="p_contractor" placeholder="Contractor">
+    <label style="margin-top:12px">Team lead name</label><input id="p_lead" placeholder="Team lead">
   </div>
   <div class="card tw">
     <table>
@@ -123,6 +121,20 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
     <div id="m_price_w"><label>Price per pack</label><input id="m_price" type="number" min="0" step="0.01" inputmode="decimal"></div>
     <div class="err" id="m_err"></div>
     <div class="row" style="justify-content:flex-end"><button id="m_cancel">Cancel</button><button class="pri" id="m_save">Add</button></div>
+  </div>
+</div>
+
+<div id="overtime_modal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="overtime_title">
+  <div class="card">
+    <h2 style="margin:0 0 6px;font-size:18px" id="overtime_title">Record overtime</h2>
+    <p id="overtime_person" style="margin:0 0 14px;color:#5b6b8a;font-size:13px"></p>
+    <label for="overtime_hours">Overtime hours</label>
+    <input id="overtime_hours" type="number" min="0" step="0.25" inputmode="decimal" placeholder="e.g. 2">
+    <div style="height:10px"></div>
+    <label for="overtime_pay">Extra pay (Rs.)</label>
+    <input id="overtime_pay" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 250">
+    <div class="err" id="overtime_err"></div>
+    <div class="row" style="justify-content:flex-end"><button id="overtime_cancel">Cancel</button><button class="pri" id="overtime_save">Save overtime</button></div>
   </div>
 </div>
 
@@ -162,8 +174,8 @@ function arm(b,key,label,fn){var on=false;b.onclick=function(){if(!on){on=true;b
 
 /* tabs */
 var pageMode=new URLSearchParams(location.search).get("mode");
-function tab(p){$("pg_chk").classList.toggle("hide",p!=="chk");$("pg_pck").classList.toggle("hide",p!=="pck");$("t_chk").classList.toggle("on",p==="chk");$("t_pck").classList.toggle("on",p==="pck");sv("aa-tab",p)}
-$("t_chk").onclick=function(){tab("chk")};$("t_pck").onclick=function(){tab("pck")};
+function tab(p){$("pg_chk").classList.toggle("hide",p!=="chk");$("pg_pck").classList.toggle("hide",p!=="pck");if($("t_chk"))$("t_chk").classList.toggle("on",p==="chk");if($("t_pck"))$("t_pck").classList.toggle("on",p==="pck");sv("aa-tab",p)}
+if($("t_chk"))$("t_chk").onclick=function(){tab("chk")};if($("t_pck"))$("t_pck").onclick=function(){tab("pck")};
 
 /* shared modal */
 var mode=null,mi=null;
@@ -199,6 +211,9 @@ function out(doc,name,msgId,record){var m=$(msgId);var savedLocally=false;try{va
 /* CHECKING */
 var KEY="qc-shift-v1",S=ld(KEY);
 function tot(p){return p.entries.reduce(function(a,e){return a+e.pcs},0)}
+function overtimeHours(p){return Number(p.overtimeHours)||0}
+function overtimePay(p){return Number(p.overtimePay)||0}
+function totalOvertimePay(){return S.people.reduce(function(sum,p){return sum+overtimePay(p)},0)}
 function show(){$("setup").classList.toggle("hide",!!S);$("work").classList.toggle("hide",!S);if(S)render()}
 function render(){
   var c=S.setup;
@@ -206,13 +221,20 @@ function render(){
   var h="";
   S.people.forEach(function(p,i){
     var log=p.entries.map(function(e){return"<div>PI "+esc(e.po||"-")+" · Art. "+esc(e.art)+" · "+e.pcs+" pcs · "+fmt(e.ts)+"</div>"}).join("");
-    var workStatus=p.quitAt?'<span class="quit-status">Quit at<br>'+fmtFull(p.quitAt)+'</span>':'<button class="sm" data-cquit="'+i+'">Mark as quit</button>';
+    var workStatus=(p.quitAt?'<span class="quit-status">Quit at<br>'+fmtFull(p.quitAt)+'</span>':'<button class="sm" data-cquit="'+i+'">Mark as quit</button>')+'<button class="sm" data-overtime="'+i+'">Overtime</button>'+(overtimeHours(p)||overtimePay(p)?'<div class="log">'+overtimeHours(p)+' hrs · '+rs(overtimePay(p))+' extra</div>':'');
     var addPieces=p.quitAt?'<button class="sm pri" disabled title="This person has been marked as quit">+ Add pieces</button>':'<button class="sm pri" data-add="'+i+'">+ Add pieces</button>';
     h+='<tr><td>'+(i+1)+'</td><td><input data-name="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td><td>'+addPieces+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td class="num"><b>'+tot(p)+'</b></td><td>'+workStatus+'</td></tr>';
   });
   $("tbody").innerHTML=h;
   $("grand").textContent=S.people.reduce(function(a,p){return a+tot(p)},0);
 }
+var overtimePersonIndex=null;
+function openOvertime(index){var person=S.people[index];overtimePersonIndex=index;$("overtime_person").textContent=person.name||"Person "+(index+1);$("overtime_hours").value=overtimeHours(person)||"";$("overtime_pay").value=overtimePay(person)||"";$("overtime_err").textContent="";$("overtime_modal").classList.remove("hide");$("overtime_hours").focus()}
+function closeOvertime(){$("overtime_modal").classList.add("hide");overtimePersonIndex=null}
+$("overtime_cancel").onclick=closeOvertime;
+$("overtime_modal").addEventListener("click",function(e){if(e.target===$("overtime_modal"))closeOvertime()});
+$("overtime_modal").addEventListener("keydown",function(e){if(e.key==="Escape")closeOvertime();if(e.key==="Enter")$("overtime_save").click()});
+$("overtime_save").onclick=function(){if(overtimePersonIndex===null||!S)return;var hours=Number($("overtime_hours").value),pay=Number($("overtime_pay").value);if($("overtime_hours").value===""||!Number.isFinite(hours)||hours<0){$("overtime_err").textContent="Enter valid overtime hours.";return}if($("overtime_pay").value===""||!Number.isFinite(pay)||pay<0){$("overtime_err").textContent="Enter a valid extra pay amount.";return}S.people[overtimePersonIndex].overtimeHours=hours;S.people[overtimePersonIndex].overtimePay=pay;sv(KEY,S);closeOvertime();render()};
 $("start").onclick=function(){
   var n=parseInt($("s_cnt").value,10),a=parseFloat($("s_amt").value),con=$("s_con").value.trim(),lead=$("s_lead").value.trim();
   if(!con){$("s_err").textContent="Please enter the contractor name.";return}
@@ -222,23 +244,22 @@ $("start").onclick=function(){
   S={setup:{con:con,lead:lead,shift:$("s_shift").value,amt:a,count:n,rate:1},people:ps};sv(KEY,S);show();
 };
 $("tbody").addEventListener("input",function(e){var i=e.target.getAttribute("data-name");if(i!==null){S.people[+i].name=e.target.value;sv(KEY,S)}});
-$("tbody").addEventListener("click",function(e){var q=e.target.getAttribute("data-cquit");if(q!==null){S.people[+q].quitAt=Date.now();sv(KEY,S);render();return}var a=e.target.getAttribute("data-add");if(a!==null){var p=S.people[+a];openM("chk",+a,"Add pieces: "+(p.name||"Person "+(+a+1)))}});
-arm($("reset"),0,"Start new shift",function(){S=null;rm(KEY);show()});
-$("report").onclick=function(){
+$("tbody").addEventListener("click",function(e){var q=e.target.getAttribute("data-cquit");if(q!==null){S.people[+q].quitAt=Date.now();sv(KEY,S);render();return}var o=e.target.getAttribute("data-overtime");if(o!==null){openOvertime(+o);return}var a=e.target.getAttribute("data-add");if(a!==null){var p=S.people[+a];openM("chk",+a,"Add pieces: "+(p.name||"Person "+(+a+1)))}});
+arm($("reset"),0,"Start new shift",function(){S=null;rm(KEY);show()});$("report").onclick=function(){
   var doc=mk("r_err");if(!doc)return;var c=S.setup,W=210,now=new Date();
-  var g=S.people.reduce(function(a,p){return a+tot(p)},0),pay=c.amt*c.count,net=Math.round((g-pay)*100)/100;
+  var g=S.people.reduce(function(a,p){return a+tot(p)},0),basePay=c.amt*c.count,overtimeTotal=totalOvertimePay(),pay=basePay+overtimeTotal,net=Math.round((g-pay)*100)/100;
   var nEnt=S.people.reduce(function(a,p){return a+p.entries.length},0);
   var reportId=docId();head(doc,"Checking Sheets",reportId);
-  var y=doc.T({startY:50,head:[["Shift details",""]],body:[["Report ID",reportId],["Contractor",c.con],["Team lead",c.lead||"-"],["Shift",c.shift+" hrs"],["Date",now.toLocaleDateString("en-IN")],["Amount per person",rs(c.amt)],["No. of persons",String(c.count)]],columnStyles:{0:{cellWidth:60,fontStyle:"bold"}}});
-  var rows=S.people.map(function(p,i){return[String(i+1),p.name||"Person "+(i+1),String(p.entries.length),String(tot(p))]});
-  rows.push(["","Total",String(nEnt),String(g)]);
-  y=doc.T({startY:y+8,head:[["#","Name","Entries","Total pieces"]],body:rows,columnStyles:{2:{halign:"right"},3:{halign:"right"}}});
+  var y=doc.T({startY:50,head:[["Shift details",""]],body:[["Report ID",reportId],["Contractor",c.con],["Team lead",c.lead||"-"],["Shift",c.shift+" hrs"],["Date",now.toLocaleDateString("en-IN")],["Amount per person",rs(c.amt)],["No. of persons",String(c.count)],["Total overtime pay",rs(overtimeTotal)],["Total payout including overtime",rs(pay)]],columnStyles:{0:{cellWidth:72,fontStyle:"bold"}}});
+  var rows=S.people.map(function(p,i){return[String(i+1),p.name||"Person "+(i+1),String(p.entries.length),String(tot(p)),String(overtimeHours(p)),rs(overtimePay(p))]});
+  rows.push(["","Total",String(nEnt),String(g),String(S.people.reduce(function(sum,p){return sum+overtimeHours(p)},0)),rs(overtimeTotal)]);
+  y=doc.T({startY:y+8,head:[["#","Name","Entries","Total pieces","OT hours","OT pay"]],body:rows,columnStyles:{2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"}}});
   var all=[];S.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.art,e.pcs,e.po||"-"])})});all.sort(function(a,b){return a[0]-b[0]});
   if(all.length)y=doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Pieces"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[4]),String(r[2]),String(r[3])]}),columnStyles:{4:{halign:"right"}}});
   if(all.length){var articleCounts={};all.forEach(function(r){articleCounts[r[2]]=(articleCounts[r[2]]||0)+r[3]});var batch=Object.keys(articleCounts).sort().map(function(a){return[a,String(articleCounts[a])]});y=doc.T({startY:y+8,head:[["Article no.","No. of pieces"]],body:batch,columnStyles:{1:{halign:"right"}}});}
   y+=10;if(y>225){doc.addPage();y=20}
   doc.setTextColor(0);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text("Profit / Loss Summary",14,y);
-  y=doc.T({startY:y+4,head:[["Item","Amount"]],body:[["Total payout ("+c.count+" x "+rs(c.amt)+")",rs(pay)],["Total pieces checked",String(g)]],columnStyles:{1:{halign:"right"}}});
+  y=doc.T({startY:y+4,head:[["Item","Amount"]],body:[["Base payout ("+c.count+" x "+rs(c.amt)+")",rs(basePay)],["Overtime extra pay",rs(overtimeTotal)],["Total payout including overtime",rs(pay)],["Total pieces checked",String(g)]],columnStyles:{1:{halign:"right"}}});
   y+=8;if(y>255){doc.addPage();y=20}
   if(net<0){var col=[23,58,138];
   doc.setFillColor(col[0],col[1],col[2]);doc.roundedRect(14,y,W-28,24,3,3,"F");
@@ -248,10 +269,11 @@ $("report").onclick=function(){
 };
 
 /* PACKING */
-var PK="pack-day-v1",P=ld(PK)||{lead:"",people:[]};
+var PK="pack-day-v1",P=ld(PK)||{contractor:"",lead:"",people:[]};
 function ptot(p){return p.entries.reduce(function(a,e){return a+e.n},0)}
 function ppay(p){return p.entries.reduce(function(a,e){return a+e.n*(e.price||0)},0)}
 function pRender(){
+  $("p_contractor").value=P.contractor||"";
   $("p_lead").value=P.lead;
   $("p_empty").classList.toggle("hide",P.people.length>0);
   var h="";
@@ -265,17 +287,18 @@ function pRender(){
   $("p_grand").textContent=P.people.reduce(function(a,p){return a+ptot(p)},0);
 }
 $("p_lead").addEventListener("input",function(e){P.lead=e.target.value;sv(PK,P)});
+$("p_contractor").addEventListener("input",function(e){P.contractor=e.target.value;sv(PK,P)});
 $("p_add").onclick=function(){P.people.push({name:"",entries:[]});sv(PK,P);pRender();var n=document.querySelector('[data-pn="'+(P.people.length-1)+'"]');if(n)n.focus()};
 $("p_body").addEventListener("input",function(e){var t=e.target,a=t.getAttribute("data-pn"),b=t.getAttribute("data-pd");
   if(a!==null)P.people[+a].name=t.value;else return;sv(PK,P)});
 $("p_body").addEventListener("click",function(e){var a=e.target.getAttribute("data-padd");if(a!==null){var p=P.people[+a];openM("pck",+a,"Add entry: "+(p.name||"Person "+(+a+1)))}});
-arm($("p_reset"),0,"Start new sheet",function(){P={lead:"",people:[]};rm(PK);pRender()});
+arm($("p_reset"),0,"Start new sheet",function(){P={contractor:"",lead:"",people:[]};rm(PK);pRender()});
 $("p_report").onclick=function(){
   var doc=mk("p_err");if(!doc)return;
   if(!P.people.length){$("p_err").textContent="Add at least one person before exporting.";return}
   var g=P.people.reduce(function(a,p){return a+ptot(p)},0),nEnt=P.people.reduce(function(a,p){return a+p.entries.length},0);
   var reportId=docId();head(doc,"Daily Packing",reportId);
-  var y=doc.T({startY:50,head:[["Packing details",""]],body:[["Report ID",reportId],["Team lead",P.lead||"-"],["No. of persons",String(P.people.length)],["Total packets",String(g)]],columnStyles:{0:{cellWidth:60,fontStyle:"bold"}}});
+  var y=doc.T({startY:50,head:[["Packing details",""]],body:[["Report ID",reportId],["Contractor",P.contractor||"-"],["Team lead",P.lead||"-"],["No. of persons",String(P.people.length)],["Total packets",String(g)]],columnStyles:{0:{cellWidth:60,fontStyle:"bold"}}});
   var rows=P.people.map(function(p,i){return[p.name||"Person "+(i+1),rs(ppay(p))]});
   rows.push(["Total payout",rs(P.people.reduce(function(a,p){return a+ppay(p)},0))]);
   y=doc.T({startY:y+8,head:[["Name of person","Amount to pay"]],body:rows,columnStyles:{1:{halign:"right"}}});
@@ -285,7 +308,7 @@ $("p_report").onclick=function(){
   out(doc,"Aarupadai-Packing-Report","p_err",{id:reportId,department:"packing",createdAt:new Date().toISOString(),payload:JSON.parse(JSON.stringify(P))});
 };
 
-show();pRender();if(pageMode==="checking"||pageMode==="packing"){document.querySelector(".tabs").classList.add("hide");$("pg_chk").classList.toggle("hide",pageMode!=="checking");$("pg_pck").classList.toggle("hide",pageMode!=="packing");var pageSub=$("page_sub");if(pageSub)pageSub.textContent=pageMode==="checking"?"Checking sheets":"Packing";}else tab(ld("aa-tab")==="pck"?"pck":"chk");
+show();pRender();if(pageMode==="checking"||pageMode==="packing"){$("pg_chk").classList.toggle("hide",pageMode!=="checking");$("pg_pck").classList.toggle("hide",pageMode!=="packing");var pageSub=$("page_sub");if(pageSub)pageSub.textContent=pageMode==="checking"?"Checking sheets":"Packing";}else tab(ld("aa-tab")==="pck"?"pck":"chk");
 (async function hydrateFromBackend(){
   if(!window.fetch)return;
   try{

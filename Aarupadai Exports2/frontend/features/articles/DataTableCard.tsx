@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@frontend/components/ui/button";
 import { Card, CardContent } from "@frontend/components/ui/card";
 import { articleColors, type ArticleRow, type ArticleTableKey } from "@shared/articles";
@@ -14,7 +14,6 @@ export function DataTableCard({
   onAdd,
   onEdit,
   onDelete,
-  onAddColor,
   editor,
   onCancel,
   onSave,
@@ -26,37 +25,28 @@ export function DataTableCard({
   onAdd: () => void;
   onEdit: (row: ArticleRow) => void;
   onDelete: (row: ArticleRow) => void;
-  onAddColor: (row: ArticleRow, color: string) => Promise<void>;
   editor: { table: ArticleTableKey; row: ArticleRow | null } | null;
   onCancel: () => void;
   onSave: (row: ArticleRow, editing: boolean) => void;
 }) {
   const config = ARTICLE_TABLE_CONFIGS[table];
-  const [colorArticle, setColorArticle] = useState("");
-  const [colorValue, setColorValue] = useState("");
-  const [savingColor, setSavingColor] = useState(false);
-
-  async function saveColor(row: ArticleRow) {
-    const color = colorValue.trim();
-    if (!color) return;
-    setSavingColor(true);
-    try {
-      await onAddColor(row, color);
-      setColorValue("");
-      setColorArticle("");
-    } finally {
-      setSavingColor(false);
-    }
-  }
-
+  const [search, setSearch] = useState("");
+  const filteredRows = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    if (!query) return rows;
+    return rows.filter((row) => {
+      const values = [...config.fields.map((field) => row[field.key]), ...(table === "articles" ? [articleColors(row["colors"]).join(" ")] : [])];
+      return values.some((value) => String(value ?? "").toLocaleLowerCase().includes(query));
+    });
+  }, [articleColors, config.fields, rows, search, table]);
   return (
     <Card className="border-[#DCE5FF] shadow-sm">
       <CardContent className="p-0 sm:p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCE5FF] px-5 py-4">
-          <div>
-            <h2 className="font-semibold text-[#173A8A]">{config.title}</h2>
-            <p className="mt-1 text-xs text-[#5B6B8A]">{config.note}</p>
-          </div>
+          <label className="relative min-w-56 flex-1 sm:max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71809D]" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${config.title.toLocaleLowerCase()}...`} aria-label={`Search ${config.title.toLocaleLowerCase()}`} className="h-10 w-full rounded-lg border border-[#DCE5FF] bg-white pl-9 pr-3 text-sm text-[#24364F] outline-none placeholder:text-[#71809D] focus:border-[#173A8A] focus:ring-2 focus:ring-[#173A8A]/10" />
+          </label>
           <Button className="bg-[#173A8A] hover:bg-[#102A70]" onClick={onAdd} disabled={busy}>
             <Plus className="h-4 w-4" /> Add {config.singular}
           </Button>
@@ -84,14 +74,18 @@ export function DataTableCard({
                   </th>
                 ))}
                 {table === "articles" && <th className="px-3 py-3 font-semibold">Color</th>}
-                <th className="px-3 py-3">Actions</th>
+                {table !== "articles" && <th className="px-3 py-3">Actions</th>}
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {filteredRows.map((row) => (
                 <tr
                   key={String(row[config.key])}
-                  className="border-b border-[#DCE5FF] odd:bg-white even:bg-[#F6F8FC]"
+                  onClick={table === "articles" ? () => window.location.assign(`/articles/view/${encodeURIComponent(String(row["article_no"]))}`) : undefined}
+                  onKeyDown={table === "articles" ? (event) => { if (event.key === "Enter" || event.key === " ") window.location.assign(`/articles/view/${encodeURIComponent(String(row["article_no"]))}`); } : undefined}
+                  role={table === "articles" ? "link" : undefined}
+                  tabIndex={table === "articles" ? 0 : undefined}
+                  className={`border-b border-[#DCE5FF] odd:bg-white even:bg-[#F6F8FC] ${table === "articles" ? "cursor-pointer hover:bg-[#EEF3FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#173A8A]" : ""}`}
                 >
                   {config.fields.map((field) => (
                     <td key={field.key} className="px-3 py-2.5 text-[#24364F]">
@@ -104,24 +98,10 @@ export function DataTableCard({
                         {articleColors(row["colors"]).map((color) => (
                           <span key={color} className="rounded-full bg-[#EDF1FF] px-2.5 py-1 text-xs font-medium text-[#173A8A]">{color}</span>
                         ))}
-                        <button
-                          type="button"
-                          aria-label={`Add color to ${String(row["article_no"])}`}
-                          onClick={() => { setColorArticle(String(row["article_no"])); setColorValue(""); }}
-                          disabled={busy || savingColor}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE5FF] text-[#173A8A] hover:bg-[#F1F5FF] disabled:opacity-50"
-                        ><Plus className="h-4 w-4" /></button>
-                        {colorArticle === String(row["article_no"]) && (
-                          <form className="flex basis-full items-center gap-1.5 pt-1" onSubmit={(event) => { event.preventDefault(); void saveColor(row); }}>
-                            <input autoFocus value={colorValue} onChange={(event) => setColorValue(event.target.value)} placeholder="Enter color" aria-label="Color name" className="h-9 min-w-0 flex-1 rounded-md border border-[#DCE5FF] px-2 text-sm outline-none focus:border-[#6B88D6]" />
-                            <button type="submit" aria-label="Save color" disabled={!colorValue.trim() || savingColor} className="flex h-9 w-9 items-center justify-center rounded-md bg-[#173A8A] text-white disabled:opacity-50"><Check className="h-4 w-4" /></button>
-                            <button type="button" aria-label="Cancel adding color" onClick={() => { setColorArticle(""); setColorValue(""); }} className="flex h-9 w-9 items-center justify-center rounded-md border border-[#DCE5FF] text-[#5B6B8A]"><X className="h-4 w-4" /></button>
-                          </form>
-                        )}
                       </div>
                     </td>
                   )}
-                  <td className="whitespace-nowrap px-3 py-2.5">
+                  {table !== "articles" && <td className="whitespace-nowrap px-3 py-2.5">
                     <Button
                       size="sm"
                       variant="ghost"
@@ -142,16 +122,16 @@ export function DataTableCard({
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
-                  </td>
+                  </td>}
                 </tr>
               ))}
-              {rows.length === 0 && (
+              {filteredRows.length === 0 && (
                 <tr>
                   <td
                     colSpan={config.fields.length + (table === "articles" ? 2 : 1)}
                     className="px-4 py-8 text-center text-[#5B6B8A]"
                   >
-                    No rows yet. Add the first one above.
+                    {rows.length === 0 ? "No rows yet. Add the first one above." : "No matching rows found."}
                   </td>
                 </tr>
               )}

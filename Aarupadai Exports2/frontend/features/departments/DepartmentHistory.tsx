@@ -5,13 +5,13 @@ import { fetchDepartmentExport, fetchDepartmentExports } from "@frontend/api/dep
 
 type Department = DepartmentExport["department"];
 
-export function DepartmentHistory({ department, reportId }: { department: Department; reportId?: string }) {
+export function DepartmentHistory({ department, reportId }: { department?: Department; reportId?: string } = {}) {
   const [records, setRecords] = useState<DepartmentExport[]>([]);
   const [selected, setSelected] = useState<DepartmentExport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const checking = department === "checking";
-  const title = checking ? "Checking sheet history" : "Packing sheet history";
+  const title = department ? (checking ? "Checking sheet history" : "Packing sheet history") : "History";
   const basePath = checking ? "/checking" : "/packing";
   const Icon = checking ? ClipboardCheck : PackageCheck;
 
@@ -19,7 +19,7 @@ export function DepartmentHistory({ department, reportId }: { department: Depart
     let active = true;
     setLoading(true);
     const load = async () => {
-      const local = readLocalExports().filter((item) => item.department === department);
+      const local = readLocalExports().filter((item) => !department || item.department === department);
       if (reportId) {
         try { return [await fetchDepartmentExport(reportId)]; }
         catch { return local.filter((item) => item.id === reportId); }
@@ -32,7 +32,7 @@ export function DepartmentHistory({ department, reportId }: { department: Depart
     };
     void load().then((items) => {
       if (!active) return;
-      const filtered = items.filter((item) => item.department === department);
+      const filtered = items.filter((item) => !department || item.department === department);
       setRecords(filtered);
       setSelected(reportId ? filtered[0] ?? null : null);
     }).catch((loadError: unknown) => {
@@ -46,7 +46,7 @@ export function DepartmentHistory({ department, reportId }: { department: Depart
       <div className="mx-auto max-w-6xl space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <a href={basePath} className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-[#5B6B8A] hover:text-[#173A8A]"><ArrowLeft className="h-4 w-4" /> Back to {checking ? "Checking" : "Packing"}</a>
+            {department && <a href={basePath} className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-[#5B6B8A] hover:text-[#173A8A]"><ArrowLeft className="h-4 w-4" /> Back to {checking ? "Checking" : "Packing"}</a>}
             <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8EFFF]"><Icon className="h-5 w-5" /></span><h1 className="text-2xl font-semibold">{reportId ? "Export details" : title}</h1></div>
             <p className="mt-1 text-sm text-[#5B6B8A]">Saved reports created when you export a sheet.</p>
           </div>
@@ -59,12 +59,19 @@ export function DepartmentHistory({ department, reportId }: { department: Depart
         ) : records.length ? (
           <div className="overflow-hidden rounded-2xl border border-[#DCE5FF] bg-white shadow-sm">
             <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm">
+              {!department && <><thead className="bg-[#173A8A] text-white"><tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Contractor name</th><th className="px-4 py-3">Team lead name</th><th className="px-4 py-3">Pieces checking/packed</th></tr></thead><tbody>{records.map((record) => {
+                const summary = summarize(record);
+                const detailPath = `${record.department}/history/${encodeURIComponent(record.id)}`;
+                return <tr key={record.id} role="link" tabIndex={0} onClick={() => window.location.assign(`/${detailPath}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") window.location.assign(`/${detailPath}`); }} className="cursor-pointer border-t border-[#E4EAF8] hover:bg-[#F7F9FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#173A8A]"><td className="px-4 py-3">{formatDate(record.createdAt)}</td><td className="px-4 py-3">{summary.contractor || "—"}</td><td className="px-4 py-3">{summary.lead || "—"}</td><td className="px-4 py-3">{summary.total} {record.department === "checking" ? "pieces" : "packets"}</td></tr>;
+              })}</tbody></>}
+              {department && <>
               <thead className="bg-[#173A8A] text-white"><tr><th className="px-4 py-3">Exported</th><th className="px-4 py-3">Report ID</th><th className="px-4 py-3">{checking ? "Contractor" : "Team lead"}</th><th className="px-4 py-3">People</th><th className="px-4 py-3">{checking ? "Pieces checked" : "Packets"}</th><th className="px-4 py-3">Open</th></tr></thead>
               <tbody>{records.map((record) => {
                 const summary = summarize(record);
                 const detailPath = `${basePath}/history/${encodeURIComponent(record.id)}`;
                 return <tr key={record.id} role="link" tabIndex={0} onClick={() => window.location.assign(detailPath)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") window.location.assign(detailPath); }} className="cursor-pointer border-t border-[#E4EAF8] hover:bg-[#F7F9FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#173A8A]"><td className="px-4 py-3">{formatDate(record.createdAt)}</td><td className="px-4 py-3 font-semibold">{record.id}</td><td className="px-4 py-3">{summary.lead || "—"}</td><td className="px-4 py-3">{summary.people}</td><td className="px-4 py-3">{summary.total}</td><td className="px-4 py-3"><a className="font-semibold underline underline-offset-2" href={detailPath}>View report</a></td></tr>;
               })}</tbody>
+              </>}
             </table></div>
           </div>
         ) : <EmptyState message="No exports saved yet. Export a sheet to add it here." />}
@@ -83,10 +90,10 @@ function readLocalExports(): DepartmentExport[] {
 function summarize(record: DepartmentExport) {
   if (record.department === "checking") {
     const payload = record.payload as CheckingShift;
-    return { lead: payload.setup.con, people: payload.people.length, total: payload.people.reduce((sum, person) => sum + person.entries.reduce((entrySum, entry) => entrySum + entry.pcs, 0), 0) };
+    return { contractor: payload.setup.con, lead: payload.setup.lead, people: payload.people.length, total: payload.people.reduce((sum, person) => sum + person.entries.reduce((entrySum, entry) => entrySum + entry.pcs, 0), 0) };
   }
   const payload = record.payload as PackingDay;
-  return { lead: payload.lead, people: payload.people.length, total: payload.people.reduce((sum, person) => sum + person.entries.reduce((entrySum, entry) => entrySum + entry.n, 0), 0) };
+  return { contractor: payload.contractor ?? "", lead: payload.lead, people: payload.people.length, total: payload.people.reduce((sum, person) => sum + person.entries.reduce((entrySum, entry) => entrySum + entry.n, 0), 0) };
 }
 
 function ExportDetail({ record }: { record: DepartmentExport }) {

@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { Button } from "@frontend/components/ui/button";
 import type { ArticleRow, ArticleTableKey } from "@shared/articles";
 import { ARTICLE_TABLE_CONFIGS } from "./config";
+import { ArticleSearchInput } from "./ArticleSearchInput";
 
 export function EditorForm({
   table,
@@ -42,22 +43,12 @@ export function EditorForm({
           <label key={field.key} className="text-xs font-medium text-[#405579]">
             {field.label}
             {field.type === "article" ? (
-              <select
-                required
-                className="mt-1 block h-10 w-full rounded-md border border-[#DCE5FF] bg-white px-3 text-sm text-[#173A8A]"
+              <ArticleSearchInput
                 value={String(values[field.key] ?? "")}
-                onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}
-              >
-                <option value="">Choose article</option>
-                {articleOptions.map((article) => (
-                  <option
-                    key={String(article["article_no"])}
-                    value={String(article["article_no"])}
-                  >
-                    {article["article_no"]} · {article["article_name"]}
-                  </option>
-                ))}
-              </select>
+                options={articleOptions}
+                onChange={(value) => setValues({ ...values, [field.key]: value })}
+                className="mt-1 block h-10 w-full rounded-md border border-[#DCE5FF] bg-white px-3 text-sm text-[#173A8A] placeholder:text-[#71809D]"
+              />
             ) : (
               <input
                 required={!field.optional}

@@ -1,11 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, ClipboardCheck, Menu, PackageCheck, X, type LucideIcon } from "lucide-react";
-
-const DEPARTMENT_SECTIONS = [
-  { label: "Checking sheet", to: "/checking" as const, icon: ClipboardCheck },
-  { label: "Packing sheet", to: "/packing" as const, icon: PackageCheck },
-];
+import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight, ClipboardCheck, History, Menu, PackageCheck, X, type LucideIcon } from "lucide-react";
 
 export function StandaloneDepartmentPanel({
   sectionLabel,
@@ -20,7 +15,15 @@ export function StandaloneDepartmentPanel({
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const activePath = src.includes("mode=packing") ? "/packing" : "/checking";
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const department = src.includes("mode=packing") ? "packing" : "checking";
+  const sheetPath = department === "packing" ? "/packing" : "/checking";
+  const historyPath = department === "packing" ? "/packing/history" : "/checking/history";
+  const activePath = pathname.startsWith(historyPath) ? historyPath : sheetPath;
+  const sections = [
+    { label: department === "packing" ? "Packing sheet" : "Checking sheet", to: sheetPath, icon: department === "packing" ? PackageCheck : ClipboardCheck },
+    { label: department === "packing" ? "Packing history" : "Checking history", to: historyPath, icon: History },
+  ] as const;
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -66,7 +69,7 @@ export function StandaloneDepartmentPanel({
             <button type="button" aria-label="Close menu" onClick={closeDrawer} className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-[#F1F5FF]"><X className="h-5 w-5" /></button>
           </div>
           <nav className="flex flex-col gap-2" aria-label="Sections">
-            {DEPARTMENT_SECTIONS.filter(({ to }) => to === activePath).map(({ label, to, icon: SectionIcon }) => {
+            {sections.map(({ label, to, icon: SectionIcon }) => {
               const active = activePath === to;
               return <Link key={to} to={to} onClick={() => setDrawerOpen(false)} aria-current={active ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium ${active ? "bg-[#173A8A] text-white" : "text-[#173A8A] hover:bg-[#F1F5FF]"}`}><SectionIcon className={`h-5 w-5 shrink-0 ${active ? "text-[#B8C8FF]" : "text-[#5B6B8A]"}`} />{label}</Link>;
             })}
@@ -91,17 +94,20 @@ export function StandaloneDepartmentPanel({
           </div>
 
           <nav aria-label={`${sectionLabel} sections`} className="flex gap-2 overflow-x-auto md:flex-col md:overflow-visible">
-            {DEPARTMENT_SECTIONS.filter(({ to }) => to === activePath).map(({ label, icon: SectionIcon }) => <div key={label} title={collapsed ? label : undefined} aria-current="page" className={`flex min-w-[48px] items-center gap-3 rounded-lg px-3 py-3 ${collapsed ? "justify-center" : ""} bg-[#173A8A] text-white`}><SectionIcon className="h-5 w-5 shrink-0 text-[#B8C8FF]" />{!collapsed && <span className="min-w-0 whitespace-nowrap text-sm font-medium">{label}</span>}</div>)}
+            {sections.map(({ label, to, icon: SectionIcon }) => {
+              const active = to === activePath;
+              return <Link key={to} to={to} title={collapsed ? label : undefined} aria-current={active ? "page" : undefined} className={`flex min-w-[48px] items-center gap-3 rounded-lg px-3 py-3 ${collapsed ? "justify-center" : ""} ${active ? "bg-[#173A8A] text-white" : "text-[#173A8A] hover:bg-[#F1F5FF]"}`}><SectionIcon className={`h-5 w-5 shrink-0 ${active ? "text-[#B8C8FF]" : "text-[#5B6B8A]"}`} />{!collapsed && <span className="min-w-0 whitespace-nowrap text-sm font-medium">{label}</span>}</Link>;
+            })}
           </nav>
 
         </aside>
 
         <section className="min-w-0 overflow-x-hidden pt-14 md:pt-0">
-          <iframe
+          {pathname.startsWith(historyPath) ? <Outlet /> : <iframe
             title={iframeTitle}
             src={src}
             className="block h-[calc(100dvh_-_56px)] min-h-[calc(100dvh_-_56px)] w-full border-0 bg-white md:h-screen md:min-h-screen"
-          />
+          />}
         </section>
       </div>
     </main>

@@ -10,6 +10,8 @@ export type CheckingPerson = {
   name: string;
   entries: CheckingEntry[];
   quitAt?: number;
+  overtimeHours?: number;
+  overtimePay?: number;
 };
 
 export type CheckingShiftSetup = {
@@ -41,6 +43,7 @@ export type PackingPerson = {
 };
 
 export type PackingDay = {
+  contractor?: string;
   lead: string;
   people: PackingPerson[];
 };

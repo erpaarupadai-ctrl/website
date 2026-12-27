@@ -13,15 +13,20 @@ import {
 import { StitchingOverview } from "./StitchingOverview";
 import { StitchingInventory } from "./StitchingInventory";
 import { StitchingReport } from "./StitchingReport";
+import { StitchingVendors } from "./StitchingVendors";
 
 export function StitchingWorkspace({
   section,
   jobOrder,
   onNavigate,
+  jobOrderPrefill,
+  vendorId,
 }: {
   section: StitchingSection;
   jobOrder: string;
   onNavigate: (next: StitchingSection) => void;
+  jobOrderPrefill?: { piNumber: string; articleNumber: string; articleName: string; color: string; quantity: number; maxQuantity: number; demo: boolean };
+  vendorId?: string;
 }) {
   const [orders, setOrders] = useState<StitchingJobOrder[]>([]);
   const [collapsed, setCollapsed] = useState(false);
@@ -34,6 +39,10 @@ export function StitchingWorkspace({
   }, [section]);
 
   const issuedCount = orders.filter((order) => order.issueStatus === "issued").length;
+  const resolvedSrc = resolveStitchingSectionSrc(section, jobOrder);
+  const iframeSrc = section === "job-order" && jobOrderPrefill
+    ? `${resolvedSrc}?${new URLSearchParams({ piNumber: jobOrderPrefill.piNumber, articleNumber: jobOrderPrefill.articleNumber, articleName: jobOrderPrefill.articleName, color: jobOrderPrefill.color, quantity: String(jobOrderPrefill.quantity), maxQuantity: String(jobOrderPrefill.maxQuantity), ...(jobOrderPrefill.demo ? { demo: "1" } : {}) }).toString()}`
+    : resolvedSrc;
 
   return (
     <div className="min-h-screen bg-white">
@@ -79,7 +88,7 @@ export function StitchingWorkspace({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onNavigate(item.id)}
+                  onClick={() => item.id === "vendors" ? window.location.assign("/stitching/vendors") : onNavigate(item.id)}
                   aria-current={active ? "page" : undefined}
                   title={collapsed ? item.label : undefined}
                   className={`flex min-w-[48px] items-center gap-3 rounded-lg px-3 py-3 text-left transition lg:min-w-0 ${
@@ -142,12 +151,14 @@ export function StitchingWorkspace({
             <StitchingReport />
           ) : section === "overview" ? (
             <StitchingOverview orders={orders} issuedCount={issuedCount} onOpen={onNavigate} />
+          ) : section === "vendors" ? (
+            <StitchingVendors vendorId={vendorId} />
           ) : (
             <div className="bg-white">
               <iframe
                 key={`${section}-${jobOrder}`}
                 title={`Stitching ${stitchingSectionTitle(section)}`}
-                src={resolveStitchingSectionSrc(section, jobOrder)}
+                src={iframeSrc}
                 className="block h-screen min-h-screen w-full border-0 bg-white"
               />
             </div>

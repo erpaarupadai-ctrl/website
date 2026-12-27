@@ -2,8 +2,8 @@ import { API_PATHS } from "@shared/api";
 import type { DepartmentExport } from "@shared/department-sheets";
 import { apiFetch, apiPostJson } from "./client";
 
-export function fetchDepartmentExports(department: DepartmentExport["department"]): Promise<DepartmentExport[]> {
-  return apiFetch<DepartmentExport[]>(`${API_PATHS.departmentExports}?department=${department}`);
+export function fetchDepartmentExports(department?: DepartmentExport["department"]): Promise<DepartmentExport[]> {
+  return apiFetch<DepartmentExport[]>(`${API_PATHS.departmentExports}${department ? `?department=${department}` : ""}`);
 }
 
 export function fetchDepartmentExport(id: string): Promise<DepartmentExport> {

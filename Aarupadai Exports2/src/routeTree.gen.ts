@@ -13,7 +13,11 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArticleRouteImport } from './routes/article'
 import { Route as ArticlesRouteImport } from './routes/articles'
 import { Route as CheckingRouteImport } from './routes/checking'
+import { Route as HistoryRouteImport } from './routes/history'
 import { Route as PackingRouteImport } from './routes/packing'
+import { Route as PurchaseOrderRouteImport } from './routes/purchaseOrder'
+import { Route as ArticlesRequirementsRouteImport } from './routes/articles.requirements'
+import { Route as ArticlesStockRouteImport } from './routes/articles.stock'
 import { Route as CheckingHistoryRouteImport } from './routes/checking.history'
 import { Route as CuttingIndexRouteImport } from './routes/cutting/index'
 import { Route as CuttingCreateRouteImport } from './routes/cutting/create'
@@ -28,11 +32,15 @@ import { Route as StitchingJobOrderIssueStatusRouteImport } from './routes/stitc
 import { Route as StitchingPiEnquiryRouteImport } from './routes/stitching/pi-enquiry'
 import { Route as StitchingReceivedRouteImport } from './routes/stitching/received'
 import { Route as StitchingStitchingRouteImport } from './routes/stitching/stitching'
+import { Route as StitchingVendorsRouteImport } from './routes/stitching/vendors'
 import { Route as StitchingVoucherRouteImport } from './routes/stitching/voucher'
+import { Route as ArticlesCreateTableRouteImport } from './routes/articles.create.$table'
+import { Route as ArticlesViewArticleNumberRouteImport } from './routes/articles.view.$articleNumber'
 import { Route as CheckingHistoryReportIdRouteImport } from './routes/checking.history.$reportId'
 import { Route as PackingHistoryReportIdRouteImport } from './routes/packing.history.$reportId'
 import { Route as StitchingInventoryIndexRouteImport } from './routes/stitching/inventory.index'
 import { Route as StitchingInventoryArticleNumberRouteImport } from './routes/stitching/inventory.$articleNumber'
+import { Route as StitchingVendorVendorIdRouteImport } from './routes/stitching/vendor.$vendorId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -54,10 +62,30 @@ const CheckingRoute = CheckingRouteImport.update({
   path: '/checking',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HistoryRoute = HistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PackingRoute = PackingRouteImport.update({
   id: '/packing',
   path: '/packing',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PurchaseOrderRoute = PurchaseOrderRouteImport.update({
+  id: '/purchaseOrder',
+  path: '/purchaseOrder',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticlesRequirementsRoute = ArticlesRequirementsRouteImport.update({
+  id: '/requirements',
+  path: '/requirements',
+  getParentRoute: () => ArticlesRoute,
+} as any)
+const ArticlesStockRoute = ArticlesStockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
+  getParentRoute: () => ArticlesRoute,
 } as any)
 const CheckingHistoryRoute = CheckingHistoryRouteImport.update({
   id: '/history',
@@ -130,11 +158,27 @@ const StitchingStitchingRoute = StitchingStitchingRouteImport.update({
   path: '/stitching/stitching',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StitchingVendorsRoute = StitchingVendorsRouteImport.update({
+  id: '/stitching/vendors',
+  path: '/stitching/vendors',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StitchingVoucherRoute = StitchingVoucherRouteImport.update({
   id: '/stitching/voucher',
   path: '/stitching/voucher',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArticlesCreateTableRoute = ArticlesCreateTableRouteImport.update({
+  id: '/create/$table',
+  path: '/create/$table',
+  getParentRoute: () => ArticlesRoute,
+} as any)
+const ArticlesViewArticleNumberRoute =
+  ArticlesViewArticleNumberRouteImport.update({
+    id: '/view/$articleNumber',
+    path: '/view/$articleNumber',
+    getParentRoute: () => ArticlesRoute,
+  } as any)
 const CheckingHistoryReportIdRoute = CheckingHistoryReportIdRouteImport.update({
   id: '/$reportId',
   path: '/$reportId',
@@ -156,13 +200,22 @@ const StitchingInventoryArticleNumberRoute =
     path: '/$articleNumber',
     getParentRoute: () => StitchingInventoryRoute,
   } as any)
+const StitchingVendorVendorIdRoute = StitchingVendorVendorIdRouteImport.update({
+  id: '/stitching/vendor/$vendorId',
+  path: '/stitching/vendor/$vendorId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/article': typeof ArticleRoute
-  '/articles': typeof ArticlesRoute
+  '/articles': typeof ArticlesRouteWithChildren
   '/checking': typeof CheckingRouteWithChildren
+  '/history': typeof HistoryRoute
   '/packing': typeof PackingRouteWithChildren
+  '/purchaseOrder': typeof PurchaseOrderRoute
+  '/articles/requirements': typeof ArticlesRequirementsRoute
+  '/articles/stock': typeof ArticlesStockRoute
   '/checking/history': typeof CheckingHistoryRouteWithChildren
   '/cutting/create': typeof CuttingCreateRoute
   '/cutting/jobs': typeof CuttingJobsRoute
@@ -175,20 +228,28 @@ export interface FileRoutesByFullPath {
   '/stitching/pi-enquiry': typeof StitchingPiEnquiryRoute
   '/stitching/received': typeof StitchingReceivedRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
+  '/stitching/vendors': typeof StitchingVendorsRoute
   '/stitching/voucher': typeof StitchingVoucherRoute
   '/cutting/': typeof CuttingIndexRoute
   '/stitching/': typeof StitchingIndexRoute
+  '/articles/create/$table': typeof ArticlesCreateTableRoute
+  '/articles/view/$articleNumber': typeof ArticlesViewArticleNumberRoute
   '/checking/history/$reportId': typeof CheckingHistoryReportIdRoute
   '/packing/history/$reportId': typeof PackingHistoryReportIdRoute
   '/stitching/inventory/$articleNumber': typeof StitchingInventoryArticleNumberRoute
+  '/stitching/vendor/$vendorId': typeof StitchingVendorVendorIdRoute
   '/stitching/inventory/': typeof StitchingInventoryIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/article': typeof ArticleRoute
-  '/articles': typeof ArticlesRoute
+  '/articles': typeof ArticlesRouteWithChildren
   '/checking': typeof CheckingRouteWithChildren
+  '/history': typeof HistoryRoute
   '/packing': typeof PackingRouteWithChildren
+  '/purchaseOrder': typeof PurchaseOrderRoute
+  '/articles/requirements': typeof ArticlesRequirementsRoute
+  '/articles/stock': typeof ArticlesStockRoute
   '/checking/history': typeof CheckingHistoryRouteWithChildren
   '/cutting/create': typeof CuttingCreateRoute
   '/cutting/jobs': typeof CuttingJobsRoute
@@ -200,21 +261,29 @@ export interface FileRoutesByTo {
   '/stitching/pi-enquiry': typeof StitchingPiEnquiryRoute
   '/stitching/received': typeof StitchingReceivedRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
+  '/stitching/vendors': typeof StitchingVendorsRoute
   '/stitching/voucher': typeof StitchingVoucherRoute
   '/cutting': typeof CuttingIndexRoute
   '/stitching': typeof StitchingIndexRoute
+  '/articles/create/$table': typeof ArticlesCreateTableRoute
+  '/articles/view/$articleNumber': typeof ArticlesViewArticleNumberRoute
   '/checking/history/$reportId': typeof CheckingHistoryReportIdRoute
   '/packing/history/$reportId': typeof PackingHistoryReportIdRoute
   '/stitching/inventory/$articleNumber': typeof StitchingInventoryArticleNumberRoute
+  '/stitching/vendor/$vendorId': typeof StitchingVendorVendorIdRoute
   '/stitching/inventory': typeof StitchingInventoryIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/article': typeof ArticleRoute
-  '/articles': typeof ArticlesRoute
+  '/articles': typeof ArticlesRouteWithChildren
   '/checking': typeof CheckingRouteWithChildren
+  '/history': typeof HistoryRoute
   '/packing': typeof PackingRouteWithChildren
+  '/purchaseOrder': typeof PurchaseOrderRoute
+  '/articles/requirements': typeof ArticlesRequirementsRoute
+  '/articles/stock': typeof ArticlesStockRoute
   '/checking/history': typeof CheckingHistoryRouteWithChildren
   '/cutting/create': typeof CuttingCreateRoute
   '/cutting/jobs': typeof CuttingJobsRoute
@@ -227,12 +296,16 @@ export interface FileRoutesById {
   '/stitching/pi-enquiry': typeof StitchingPiEnquiryRoute
   '/stitching/received': typeof StitchingReceivedRoute
   '/stitching/stitching': typeof StitchingStitchingRoute
+  '/stitching/vendors': typeof StitchingVendorsRoute
   '/stitching/voucher': typeof StitchingVoucherRoute
   '/cutting/': typeof CuttingIndexRoute
   '/stitching/': typeof StitchingIndexRoute
+  '/articles/create/$table': typeof ArticlesCreateTableRoute
+  '/articles/view/$articleNumber': typeof ArticlesViewArticleNumberRoute
   '/checking/history/$reportId': typeof CheckingHistoryReportIdRoute
   '/packing/history/$reportId': typeof PackingHistoryReportIdRoute
   '/stitching/inventory/$articleNumber': typeof StitchingInventoryArticleNumberRoute
+  '/stitching/vendor/$vendorId': typeof StitchingVendorVendorIdRoute
   '/stitching/inventory/': typeof StitchingInventoryIndexRoute
 }
 export interface FileRouteTypes {
@@ -242,7 +315,11 @@ export interface FileRouteTypes {
     | '/article'
     | '/articles'
     | '/checking'
+    | '/history'
     | '/packing'
+    | '/purchaseOrder'
+    | '/articles/requirements'
+    | '/articles/stock'
     | '/checking/history'
     | '/cutting/create'
     | '/cutting/jobs'
@@ -255,12 +332,16 @@ export interface FileRouteTypes {
     | '/stitching/pi-enquiry'
     | '/stitching/received'
     | '/stitching/stitching'
+    | '/stitching/vendors'
     | '/stitching/voucher'
     | '/cutting/'
     | '/stitching/'
+    | '/articles/create/$table'
+    | '/articles/view/$articleNumber'
     | '/checking/history/$reportId'
     | '/packing/history/$reportId'
     | '/stitching/inventory/$articleNumber'
+    | '/stitching/vendor/$vendorId'
     | '/stitching/inventory/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -268,7 +349,11 @@ export interface FileRouteTypes {
     | '/article'
     | '/articles'
     | '/checking'
+    | '/history'
     | '/packing'
+    | '/purchaseOrder'
+    | '/articles/requirements'
+    | '/articles/stock'
     | '/checking/history'
     | '/cutting/create'
     | '/cutting/jobs'
@@ -280,12 +365,16 @@ export interface FileRouteTypes {
     | '/stitching/pi-enquiry'
     | '/stitching/received'
     | '/stitching/stitching'
+    | '/stitching/vendors'
     | '/stitching/voucher'
     | '/cutting'
     | '/stitching'
+    | '/articles/create/$table'
+    | '/articles/view/$articleNumber'
     | '/checking/history/$reportId'
     | '/packing/history/$reportId'
     | '/stitching/inventory/$articleNumber'
+    | '/stitching/vendor/$vendorId'
     | '/stitching/inventory'
   id:
     | '__root__'
@@ -293,7 +382,11 @@ export interface FileRouteTypes {
     | '/article'
     | '/articles'
     | '/checking'
+    | '/history'
     | '/packing'
+    | '/purchaseOrder'
+    | '/articles/requirements'
+    | '/articles/stock'
     | '/checking/history'
     | '/cutting/create'
     | '/cutting/jobs'
@@ -306,24 +399,30 @@ export interface FileRouteTypes {
     | '/stitching/pi-enquiry'
     | '/stitching/received'
     | '/stitching/stitching'
+    | '/stitching/vendors'
     | '/stitching/voucher'
     | '/cutting/'
     | '/stitching/'
+    | '/articles/create/$table'
+    | '/articles/view/$articleNumber'
     | '/checking/history/$reportId'
     | '/packing/history/$reportId'
     | '/stitching/inventory/$articleNumber'
+    | '/stitching/vendor/$vendorId'
     | '/stitching/inventory/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ArticleRoute: typeof ArticleRoute
-  ArticlesRoute: typeof ArticlesRoute
+  ArticlesRoute: typeof ArticlesRouteWithChildren
   CheckingRoute: typeof CheckingRouteWithChildren
+  HistoryRoute: typeof HistoryRoute
   PackingRoute: typeof PackingRouteWithChildren
   CuttingCreateRoute: typeof CuttingCreateRoute
   CuttingJobsRoute: typeof CuttingJobsRoute
   CuttingVoucherRoute: typeof CuttingVoucherRoute
+  PurchaseOrderRoute: typeof PurchaseOrderRoute
   StitchingInventoryRoute: typeof StitchingInventoryRouteWithChildren
   StitchingIssuedRoute: typeof StitchingIssuedRoute
   StitchingJobOrderRoute: typeof StitchingJobOrderRoute
@@ -331,9 +430,11 @@ export interface RootRouteChildren {
   StitchingPiEnquiryRoute: typeof StitchingPiEnquiryRoute
   StitchingReceivedRoute: typeof StitchingReceivedRoute
   StitchingStitchingRoute: typeof StitchingStitchingRoute
+  StitchingVendorsRoute: typeof StitchingVendorsRoute
   StitchingVoucherRoute: typeof StitchingVoucherRoute
   CuttingIndexRoute: typeof CuttingIndexRoute
   StitchingIndexRoute: typeof StitchingIndexRoute
+  StitchingVendorVendorIdRoute: typeof StitchingVendorVendorIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -366,12 +467,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/history': {
+      id: '/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/packing': {
       id: '/packing'
       path: '/packing'
       fullPath: '/packing'
       preLoaderRoute: typeof PackingRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/purchaseOrder': {
+      id: '/purchaseOrder'
+      path: '/purchaseOrder'
+      fullPath: '/purchaseOrder'
+      preLoaderRoute: typeof PurchaseOrderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/articles/requirements': {
+      id: '/articles/requirements'
+      path: '/requirements'
+      fullPath: '/articles/requirements'
+      preLoaderRoute: typeof ArticlesRequirementsRouteImport
+      parentRoute: typeof ArticlesRoute
+    }
+    '/articles/stock': {
+      id: '/articles/stock'
+      path: '/stock'
+      fullPath: '/articles/stock'
+      preLoaderRoute: typeof ArticlesStockRouteImport
+      parentRoute: typeof ArticlesRoute
     }
     '/checking/history': {
       id: '/checking/history'
@@ -471,12 +600,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StitchingStitchingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stitching/vendors': {
+      id: '/stitching/vendors'
+      path: '/stitching/vendors'
+      fullPath: '/stitching/vendors'
+      preLoaderRoute: typeof StitchingVendorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stitching/voucher': {
       id: '/stitching/voucher'
       path: '/stitching/voucher'
       fullPath: '/stitching/voucher'
       preLoaderRoute: typeof StitchingVoucherRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/articles/create/$table': {
+      id: '/articles/create/$table'
+      path: '/create/$table'
+      fullPath: '/articles/create/$table'
+      preLoaderRoute: typeof ArticlesCreateTableRouteImport
+      parentRoute: typeof ArticlesRoute
+    }
+    '/articles/view/$articleNumber': {
+      id: '/articles/view/$articleNumber'
+      path: '/view/$articleNumber'
+      fullPath: '/articles/view/$articleNumber'
+      preLoaderRoute: typeof ArticlesViewArticleNumberRouteImport
+      parentRoute: typeof ArticlesRoute
     }
     '/checking/history/$reportId': {
       id: '/checking/history/$reportId'
@@ -506,8 +656,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StitchingInventoryArticleNumberRouteImport
       parentRoute: typeof StitchingInventoryRoute
     }
+    '/stitching/vendor/$vendorId': {
+      id: '/stitching/vendor/$vendorId'
+      path: '/stitching/vendor/$vendorId'
+      fullPath: '/stitching/vendor/$vendorId'
+      preLoaderRoute: typeof StitchingVendorVendorIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
+
+interface ArticlesRouteChildren {
+  ArticlesRequirementsRoute: typeof ArticlesRequirementsRoute
+  ArticlesStockRoute: typeof ArticlesStockRoute
+  ArticlesCreateTableRoute: typeof ArticlesCreateTableRoute
+  ArticlesViewArticleNumberRoute: typeof ArticlesViewArticleNumberRoute
+}
+
+const ArticlesRouteChildren: ArticlesRouteChildren = {
+  ArticlesRequirementsRoute: ArticlesRequirementsRoute,
+  ArticlesStockRoute: ArticlesStockRoute,
+  ArticlesCreateTableRoute: ArticlesCreateTableRoute,
+  ArticlesViewArticleNumberRoute: ArticlesViewArticleNumberRoute,
+}
+
+const ArticlesRouteWithChildren = ArticlesRoute._addFileChildren(
+  ArticlesRouteChildren,
+)
 
 interface CheckingHistoryRouteChildren {
   CheckingHistoryReportIdRoute: typeof CheckingHistoryReportIdRoute
@@ -572,12 +747,14 @@ const StitchingInventoryRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ArticleRoute: ArticleRoute,
-  ArticlesRoute: ArticlesRoute,
+  ArticlesRoute: ArticlesRouteWithChildren,
   CheckingRoute: CheckingRouteWithChildren,
+  HistoryRoute: HistoryRoute,
   PackingRoute: PackingRouteWithChildren,
   CuttingCreateRoute: CuttingCreateRoute,
   CuttingJobsRoute: CuttingJobsRoute,
   CuttingVoucherRoute: CuttingVoucherRoute,
+  PurchaseOrderRoute: PurchaseOrderRoute,
   StitchingInventoryRoute: StitchingInventoryRouteWithChildren,
   StitchingIssuedRoute: StitchingIssuedRoute,
   StitchingJobOrderRoute: StitchingJobOrderRoute,
@@ -585,9 +762,11 @@ const rootRouteChildren: RootRouteChildren = {
   StitchingPiEnquiryRoute: StitchingPiEnquiryRoute,
   StitchingReceivedRoute: StitchingReceivedRoute,
   StitchingStitchingRoute: StitchingStitchingRoute,
+  StitchingVendorsRoute: StitchingVendorsRoute,
   StitchingVoucherRoute: StitchingVoucherRoute,
   CuttingIndexRoute: CuttingIndexRoute,
   StitchingIndexRoute: StitchingIndexRoute,
+  StitchingVendorVendorIdRoute: StitchingVendorVendorIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
