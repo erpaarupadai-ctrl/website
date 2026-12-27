@@ -315,15 +315,25 @@ describe("Backend API dispatcher", () => {
       new Request("http://localhost/api/packing/day", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ lead: "Meena", people: [{ name: "P1", entries: [] }] }),
+        body: JSON.stringify({
+          contractor: "Selvam Packers",
+          lead: "Meena",
+          people: [{ name: "P1", entries: [] }],
+        }),
       }),
       env,
     );
     expect(okPacking?.status).toBe(200);
+    const okPackingBody = (await okPacking?.json()) as {
+      ok: boolean;
+      summary: { contractor: string; lead: string };
+    };
+    expect(okPackingBody.summary.contractor).toBe("Selvam Packers");
+    expect(okPackingBody.summary.lead).toBe("Meena");
 
     const emptyPacking = await handleBackendApi(new Request("http://localhost/api/packing/day"), env);
     expect(emptyPacking?.status).toBe(200);
-    expect(await emptyPacking?.json()).toEqual({ lead: "", people: [] });
+    expect(await emptyPacking?.json()).toEqual({ contractor: "", lead: "", people: [] });
   });
 
   it("validates cutting API payloads, job order numbers, and missing bindings", async () => {
@@ -443,6 +453,103 @@ describe("Backend API dispatcher", () => {
     expect(voucherRes?.status).toBe(200);
     const voucherBody = (await voucherRes?.json()) as { stitchingHandoffUrl: string };
     expect(voucherBody.stitchingHandoffUrl).toContain("/stitching/voucher?jobOrder=CUT-2026-0001");
+  });
+
+  it("computes checking/packing summaries, preserves contractor & overtime, and validates exports", async () => {
+    const { db } = createMockDb({ changes: 1, rows: [] });
+    const env = { STITCHING_JOB_ORDERS_DB: db };
+
+    const badOt = await handleBackendApi(
+      new Request("http://localhost/api/checking/shift", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          setup: { con: "Ravi", lead: "Kumar", shift: "8", amt: 350, count: 1 },
+          people: [{ name: "A", entries: [], overtimeHours: -2, overtimePay: 100 }],
+        }),
+      }),
+      env,
+    );
+    expect(badOt?.status).toBe(400);
+
+    const okChk = await handleBackendApi(
+      new Request("http://localhost/api/checking/shift", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          setup: { con: "Ravi", lead: "Kumar", shift: "8", amt: 350, count: 2 },
+          people: [
+            {
+              name: "A",
+              entries: [{ pcs: 40, po: "PI-100", art: "ART-1", ts: 1000 }],
+              overtimeHours: 2,
+              overtimePay: 150,
+            },
+            {
+              name: "B",
+              entries: [{ pcs: 60, pi: "PI-100", art: "ART-1", ts: 2000 }],
+            },
+          ],
+        }),
+      }),
+      env,
+    );
+    expect(okChk?.status).toBe(200);
+    const chkBody = (await okChk?.json()) as {
+      summary: { totalPieces: number; totalOvertimeHours: number; totalOvertimePay: number; totalPayout: number };
+    };
+    expect(chkBody.summary.totalPieces).toBe(100);
+    expect(chkBody.summary.totalOvertimeHours).toBe(2);
+    expect(chkBody.summary.totalOvertimePay).toBe(150);
+    expect(chkBody.summary.totalPayout).toBe(850);
+
+    const badExp = await handleBackendApi(
+      new Request("http://localhost/api/department-exports", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: "E-1", department: "packing", payload: { lead: "M", people: "bad" } }),
+      }),
+      env,
+    );
+    expect(badExp?.status).toBe(400);
+
+    const okExp = await handleBackendApi(
+      new Request("http://localhost/api/department-exports", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          id: "E-1",
+          department: "packing",
+          payload: {
+            contractor: "Selvam Packers",
+            lead: "Meena",
+            people: [
+              { name: "P1", entries: [{ pi: "PI-100", art: "ART-1", n: 10, price: 25, ts: 3000 }] },
+            ],
+          },
+        }),
+      }),
+      env,
+    );
+    expect(okExp?.status).toBe(201);
+    const expBody = (await okExp?.json()) as {
+      summary: { contractor: string; totalQty: number; totalPayout: number };
+    };
+    expect(expBody.summary.contractor).toBe("Selvam Packers");
+    expect(expBody.summary.totalQty).toBe(10);
+    expect(expBody.summary.totalPayout).toBe(250);
+
+    const flowRes = await handleBackendApi(
+      new Request("http://localhost/api/department-exports/flow?piNo=PI-100"),
+      env,
+    );
+    expect(flowRes?.status).toBe(200);
+
+    const delExp = await handleBackendApi(
+      new Request("http://localhost/api/department-exports/E-1", { method: "DELETE" }),
+      env,
+    );
+    expect(delExp?.status).toBe(200);
   });
 });
 

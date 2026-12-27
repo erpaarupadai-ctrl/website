@@ -419,10 +419,10 @@ export interface RootRouteChildren {
   CheckingRoute: typeof CheckingRouteWithChildren
   HistoryRoute: typeof HistoryRoute
   PackingRoute: typeof PackingRouteWithChildren
+  PurchaseOrderRoute: typeof PurchaseOrderRoute
   CuttingCreateRoute: typeof CuttingCreateRoute
   CuttingJobsRoute: typeof CuttingJobsRoute
   CuttingVoucherRoute: typeof CuttingVoucherRoute
-  PurchaseOrderRoute: typeof PurchaseOrderRoute
   StitchingInventoryRoute: typeof StitchingInventoryRouteWithChildren
   StitchingIssuedRoute: typeof StitchingIssuedRoute
   StitchingJobOrderRoute: typeof StitchingJobOrderRoute
@@ -751,10 +751,10 @@ const rootRouteChildren: RootRouteChildren = {
   CheckingRoute: CheckingRouteWithChildren,
   HistoryRoute: HistoryRoute,
   PackingRoute: PackingRouteWithChildren,
+  PurchaseOrderRoute: PurchaseOrderRoute,
   CuttingCreateRoute: CuttingCreateRoute,
   CuttingJobsRoute: CuttingJobsRoute,
   CuttingVoucherRoute: CuttingVoucherRoute,
-  PurchaseOrderRoute: PurchaseOrderRoute,
   StitchingInventoryRoute: StitchingInventoryRouteWithChildren,
   StitchingIssuedRoute: StitchingIssuedRoute,
   StitchingJobOrderRoute: StitchingJobOrderRoute,

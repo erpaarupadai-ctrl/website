@@ -63,8 +63,8 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 <section id="setup" class="card">
   <h2 class="sec">Shift details</h2>
   <div class="grid">
-    <div class="field-wide"><label>Contractor name</label><input id="s_con"></div>
-    <div class="field-wide"><label>Team lead</label><input id="s_lead"></div>
+    <div class="field-wide"><label>Contractor name</label><input id="s_con" list="ae_con_list"></div>
+    <div class="field-wide"><label>Team lead</label><input id="s_lead" list="ae_lead_list"></div>
     <div><label>Shift</label><select id="s_shift"><option value="4">4 hrs</option><option value="8">8 hrs</option></select></div>
     <div><label>Amount per person (₹)</label><input id="s_amt" type="number" min="0" inputmode="decimal" value="350"></div>
     <div class="field-wide"><label>No. of persons</label><input id="s_cnt" type="number" min="1" max="100" inputmode="numeric" value="10"></div>
@@ -89,8 +89,8 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 <div id="pg_pck" class="hide">
   <div class="card">
     <h2 class="sec">Packing details</h2>
-    <label>Contractor name</label><input id="p_contractor" placeholder="Contractor">
-    <label style="margin-top:12px">Team lead name</label><input id="p_lead" placeholder="Team lead">
+    <label>Contractor name</label><input id="p_contractor" list="ae_con_list" placeholder="Contractor">
+    <label style="margin-top:12px">Team lead name</label><input id="p_lead" list="ae_lead_list" placeholder="Team lead">
   </div>
   <div class="card tw">
     <table>
@@ -114,9 +114,9 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 <div id="modal" class="modal hide">
   <div class="card">
     <h2 style="margin:0 0 10px;font-size:18px" id="m_title">Add entry</h2>
-    <div id="m_po_w"><label>PI number</label><input id="m_po"><div style="height:10px"></div></div>
-    <div id="m_pi_w"><label>PI number</label><input id="m_pi"><div style="height:10px"></div></div>
-    <label>Article number</label><input id="m_art"><div style="height:10px"></div>
+    <div id="m_po_w"><label>PI number</label><input id="m_po" list="ae_pi_list"><div style="height:10px"></div></div>
+    <div id="m_pi_w"><label>PI number</label><input id="m_pi" list="ae_pi_list"><div style="height:10px"></div></div>
+    <label>Article number</label><input id="m_art" list="ae_art_list"><div id="m_flow_hint" class="log" style="margin:4px 0 8px"></div>
     <label id="m_n_l">No. of packs</label><input id="m_n" type="number" min="1" inputmode="numeric">
     <div id="m_price_w"><label>Price per pack</label><input id="m_price" type="number" min="0" step="0.01" inputmode="decimal"></div>
     <div class="err" id="m_err"></div>
@@ -137,6 +137,11 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
     <div class="row" style="justify-content:flex-end"><button id="overtime_cancel">Cancel</button><button class="pri" id="overtime_save">Save overtime</button></div>
   </div>
 </div>
+
+<datalist id="ae_pi_list"></datalist>
+<datalist id="ae_art_list"></datalist>
+<datalist id="ae_con_list"></datalist>
+<datalist id="ae_lead_list"></datalist>
 
 <script>
 var $=function(i){return document.getElementById(i)};
@@ -159,8 +164,9 @@ document.addEventListener("click",function(e){
 function ld(k){try{var r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){return null}}
 var syncTimers={};
 function apiEndpointForKey(k){if(k==="qc-shift-v1")return "/api/checking/shift";if(k==="pack-day-v1")return "/api/packing/day";return null}
-function scheduleRemoteSave(k,v){var ep=apiEndpointForKey(k);if(!ep||!window.fetch)return;clearTimeout(syncTimers[k]);syncTimers[k]=setTimeout(function(){fetch(ep,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(v)}).catch(function(err){console.warn("Could not sync "+k+" to backend.",err)})},250)}
-function remoteDelete(k){var ep=apiEndpointForKey(k);if(!ep||!window.fetch)return;clearTimeout(syncTimers[k]);fetch(ep,{method:"DELETE"}).catch(function(err){console.warn("Could not clear "+k+" on backend.",err)})}
+function setSyncMsg(k,text,isErr){var el=$(k==="pack-day-v1"?"p_err":"r_err");if(!el)return;el.className=isErr?"err":"err ok";el.textContent=text}
+function scheduleRemoteSave(k,v){var ep=apiEndpointForKey(k);if(!ep||!window.fetch)return;clearTimeout(syncTimers[k]);syncTimers[k]=setTimeout(function(){fetch(ep,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(v)}).then(function(res){if(!res.ok){return res.json().catch(function(){return{}}).then(function(err){setSyncMsg(k,err.error||"Could not save changes to database.",true)})}else{var el=$(k==="pack-day-v1"?"p_err":"r_err");if(el&&el.textContent.indexOf("Could not save")===0)el.textContent="";void loadFlowData()}}).catch(function(err){console.warn("Could not sync "+k+" to backend.",err);setSyncMsg(k,"Offline: saved in browser only until reconnected.",true)})},250)}
+function remoteDelete(k){var ep=apiEndpointForKey(k);if(!ep||!window.fetch)return;clearTimeout(syncTimers[k]);fetch(ep,{method:"DELETE"}).then(function(){void loadFlowData()}).catch(function(err){console.warn("Could not clear "+k+" on backend.",err)})}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}scheduleRemoteSave(k,v)}
 function rm(k){try{localStorage.removeItem(k)}catch(e){}remoteDelete(k)}
 function inr(n){return(n<0?"-":"")+"₹"+Math.abs(n).toLocaleString("en-IN",{maximumFractionDigits:2})}
@@ -178,10 +184,15 @@ function tab(p){$("pg_chk").classList.toggle("hide",p!=="chk");$("pg_pck").class
 if($("t_chk"))$("t_chk").onclick=function(){tab("chk")};if($("t_pck"))$("t_pck").onclick=function(){tab("pck")};
 
 /* shared modal */
-var mode=null,mi=null;
+var mode=null,mi=null,flowRows=[];
+function fillDatalist(id,items){var dl=$(id);if(!dl||!Array.isArray(items))return;dl.innerHTML=items.map(function(v){return'<option value="'+esc(v)+'"></option>'}).join("")}
+function updateFlowHint(){var hint=$("m_flow_hint");if(!hint)return;var pi=(mode==="pck"?$("m_pi").value:$("m_po").value).trim().toLowerCase();var art=$("m_art").value.trim().toLowerCase();if(!pi&&!art){hint.textContent="";return}var match=flowRows.find(function(r){return(!pi||String(r.piNo||"").toLowerCase()===pi)&&(!art||String(r.articleNo||"").toLowerCase()===art)});if(!match){hint.textContent="";return}if(mode==="pck"){hint.textContent="Checked: "+match.checkedPcs+" pcs · Packed: "+match.packedPackets+" packs · Remaining to pack: "+match.remainingToPack}else{hint.textContent="Cutting: "+match.cuttingPcs+" · Stitching ord/rec: "+match.stitchingOrdered+"/"+match.stitchingReceived+" · Checked: "+match.checkedPcs+" pcs"}}
+function loadFlowData(){if(!window.fetch)return;return fetch("/api/department-exports/flow",{cache:"no-store"}).then(function(r){return r.ok?r.json():[]}).then(function(rows){if(Array.isArray(rows)){flowRows=rows;updateFlowHint()}}).catch(function(){})}
+function loadSuggestions(){if(!window.fetch)return;var ep=pageMode==="packing"?"/api/packing/suggestions":"/api/checking/suggestions";return fetch(ep,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(s){if(!s)return;fillDatalist("ae_pi_list",s.piNos);fillDatalist("ae_art_list",s.articleNos);fillDatalist("ae_con_list",s.contractors);fillDatalist("ae_lead_list",s.teamLeads)}).catch(function(){})}
+["m_po","m_pi","m_art"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",updateFlowHint)});
 function openM(m,i,title){mode=m;mi=i;$("m_title").textContent=title;$("m_price_w").classList.toggle("hide",m!=="pck");$("m_pi_w").classList.toggle("hide",m!=="pck");$("m_po_w").classList.toggle("hide",m!=="chk");$("m_po").value="";$("m_n_l").textContent=m==="pck"?"No. of packs":"No. of pieces";$("m_pi").value="";$("m_n").value="";$("m_price").value="";$("m_err").textContent="";
-  var L=m==="pck"?P.people[i].entries:S.people[i].entries,last=L[L.length-1];$("m_art").value=last?last.art:"";if(m==="pck"&&last)$("m_pi").value=last.pi;if(m==="chk"&&last)$("m_po").value=last.po||"";
-  $("modal").classList.remove("hide");(m==="pck"?$("m_pi"):$("m_po")).focus()}
+  var L=m==="pck"?P.people[i].entries:S.people[i].entries,last=L[L.length-1];$("m_art").value=last?last.art:"";if(m==="pck"&&last)$("m_pi").value=last.pi;if(m==="chk"&&last)$("m_po").value=last.pi||last.po||"";
+  updateFlowHint();$("modal").classList.remove("hide");(m==="pck"?$("m_pi"):$("m_po")).focus()}
 function closeM(){$("modal").classList.add("hide");mode=null}
 $("m_cancel").onclick=closeM;
 $("m_save").onclick=function(){
@@ -191,7 +202,7 @@ $("m_save").onclick=function(){
   if(!art){$("m_err").textContent="Enter the article number.";return}
   if(!(n>=1)){$("m_err").textContent=mode==="pck"?"Enter the number of packs.":"Enter the number of pieces.";return}
   if(mode==="pck"){if(isNaN(price)||price<0){$("m_err").textContent="Enter a valid price.";return}P.people[mi].entries.push({pi:pi,art:art,n:n,price:price,ts:Date.now()});sv(PK,P);closeM();pRender()}
-  else{S.people[mi].entries.push({pcs:n,po:po,art:art,ts:Date.now()});sv(KEY,S);closeM();render()}
+  else{S.people[mi].entries.push({pcs:n,po:po,pi:po,art:art,ts:Date.now()});sv(KEY,S);closeM();render()}
 };
 $("modal").addEventListener("keydown",function(e){if(e.key==="Enter")$("m_save").click();if(e.key==="Escape")closeM()});
 
@@ -206,7 +217,7 @@ function mk(msgId){var m=$(msgId);m.className="err";m.textContent="";
   var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
   var base={theme:"grid",headStyles:{fillColor:[11,42,107],textColor:255},styles:{fontSize:10}};
   doc.T=function(o){doc.autoTable(Object.assign({},base,o));return doc.lastAutoTable.finalY};return doc}
-function out(doc,name,msgId,record){var m=$(msgId);var savedLocally=false;try{var history=ld("ae-department-exports-v1")||[];history=history.filter(function(item){return item.id!==record.id});history.unshift(record);localStorage.setItem("ae-department-exports-v1",JSON.stringify(history));savedLocally=true}catch(e){}fetch("/api/department-exports",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(record)}).catch(function(err){console.warn("Export history will use this browser's saved copy.",err)}).finally(function(){try{doc.save(name+"-"+today()+".pdf");m.className="err ok";m.textContent=savedLocally?"Report exported and saved to history.":"Report exported; local history storage is unavailable."}catch(e){m.textContent="Could\u2019t save the report ("+((e&&e.code)||"error")+")."}})}
+function out(doc,name,msgId,record){var m=$(msgId);var savedLocally=false;var savedRemote=false;try{var history=ld("ae-department-exports-v1")||[];history=history.filter(function(item){return item.id!==record.id});history.unshift(record);localStorage.setItem("ae-department-exports-v1",JSON.stringify(history));savedLocally=true}catch(e){}fetch("/api/department-exports",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(record)}).then(function(res){savedRemote=res.ok;if(!res.ok)console.warn("Backend export save failed:",res.status)}).catch(function(err){console.warn("Export history will use this browser's saved copy.",err)}).finally(function(){try{doc.save(name+"-"+today()+".pdf");m.className="err ok";m.textContent=savedRemote?"Report exported and saved to database & history.":(savedLocally?"Report exported and saved in browser history only.":"Report exported; history storage unavailable.")}catch(e){m.textContent="Could\u2019t save the report ("+((e&&e.code)||"error")+")."}})}
 
 /* CHECKING */
 var KEY="qc-shift-v1",S=ld(KEY);
@@ -323,11 +334,13 @@ show();pRender();if(pageMode==="checking"||pageMode==="packing"){$("pg_chk").cla
     }
     if(res[1].ok){
       var remoteDay=await res[1].json();
-      var hasRemote=remoteDay&&(remoteDay.lead||(Array.isArray(remoteDay.people)&&remoteDay.people.length>0));
-      var hasLocal=P&&(P.lead||(Array.isArray(P.people)&&P.people.length>0));
+      var hasRemote=remoteDay&&(remoteDay.contractor||remoteDay.lead||(Array.isArray(remoteDay.people)&&remoteDay.people.length>0));
+      var hasLocal=P&&(P.contractor||P.lead||(Array.isArray(P.people)&&P.people.length>0));
       if(hasRemote){P=remoteDay;try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}pRender()}
       else if(hasLocal){scheduleRemoteSave(PK,P)}
     }
+    void loadSuggestions();
+    void loadFlowData();
   }catch(err){console.warn("Using local browser cache because backend API could not be reached.",err)}
 })();
 </script>
