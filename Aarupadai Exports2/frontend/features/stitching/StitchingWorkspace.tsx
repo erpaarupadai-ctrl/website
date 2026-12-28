@@ -38,7 +38,6 @@ export function StitchingWorkspace({
       .catch((error: unknown) => console.error(error));
   }, [section]);
 
-  const issuedCount = orders.filter((order) => order.issueStatus === "issued").length;
   const resolvedSrc = resolveStitchingSectionSrc(section, jobOrder);
   const iframeSrc = section === "job-order" && jobOrderPrefill
     ? `${resolvedSrc}?${new URLSearchParams({ piNumber: jobOrderPrefill.piNumber, articleNumber: jobOrderPrefill.articleNumber, articleName: jobOrderPrefill.articleName, color: jobOrderPrefill.color, quantity: String(jobOrderPrefill.quantity), maxQuantity: String(jobOrderPrefill.maxQuantity), ...(jobOrderPrefill.demo ? { demo: "1" } : {}) }).toString()}`
@@ -150,7 +149,7 @@ export function StitchingWorkspace({
           ) : section === "report" ? (
             <StitchingReport />
           ) : section === "overview" ? (
-            <StitchingOverview orders={orders} issuedCount={issuedCount} onOpen={onNavigate} />
+            <StitchingOverview orders={orders} onOpen={onNavigate} />
           ) : section === "vendors" ? (
             <StitchingVendors vendorId={vendorId} />
           ) : (

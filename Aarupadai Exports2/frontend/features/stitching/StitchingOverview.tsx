@@ -1,62 +1,133 @@
-import { ArrowRight, ClipboardCheck, Clock3, FilePlus2, PackageCheck, Scissors } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, CalendarClock, ClipboardCheck, FilePlus2, PackageCheck, Truck } from "lucide-react";
 import { Button } from "@frontend/components/ui/button";
-import { calculateJobOrderAmount, type StitchingJobOrder } from "@shared/stitching";
+import { readStitchingReceived, type StitchingDeliveryEntry } from "@frontend/api/stitching.api";
+import { type StitchingJobOrder } from "@shared/stitching";
 import type { StitchingSection } from "./config";
+
+type RecentDelivery = StitchingDeliveryEntry & {
+  jobOrderNumber: string;
+  unitName: string;
+  articleName: string;
+};
 
 export function StitchingOverview({
   orders,
-  issuedCount,
   onOpen,
 }: {
   orders: StitchingJobOrder[];
-  issuedCount: number;
   onOpen: (section: StitchingSection) => void;
 }) {
-  const awaiting = orders.filter((order) => order.issueStatus !== "issued");
-  const sorted = [...orders].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
-  const totalPieces = orders.reduce((sum, order) => sum + (Number(order.itemCount) || 0), 0);
-  const totalValue = orders.reduce((sum, order) => sum + calculateJobOrderAmount(order), 0);
-  const stats = [
-    { label: "Total job orders", value: orders.length.toLocaleString("en-IN"), detail: "All recorded orders", icon: Scissors, tone: "bg-[#EEF3FF] text-[#3459A6]" },
-    { label: "Awaiting issue", value: awaiting.length.toLocaleString("en-IN"), detail: "Ready to send to units", icon: Clock3, tone: "bg-[#FFF5DF] text-[#936300]" },
-    { label: "Work issued", value: issuedCount.toLocaleString("en-IN"), detail: "Orders sent to units", icon: ClipboardCheck, tone: "bg-[#EAF6EF] text-[#287344]" },
-    { label: "Pieces ordered", value: totalPieces.toLocaleString("en-IN"), detail: `Order value ₹${totalValue.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`, icon: PackageCheck, tone: "bg-[#F2ECFF] text-[#6543A5]" },
-  ];
+  const [deliveryRecords, setDeliveryRecords] = useState<Awaited<ReturnType<typeof readStitchingReceived>>>([]);
+  const [deliveriesLoading, setDeliveriesLoading] = useState(true);
 
-  return <main className="mx-auto w-full max-w-[1500px] space-y-6 p-4 sm:p-7 lg:p-9">
-    <header className="flex flex-col gap-5 rounded-3xl bg-[#173A8A] px-5 py-6 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-8">
-      <div><p className="text-sm font-medium text-[#C9D7FF]">STITCHING WORKSPACE</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Dashboard</h1><p className="mt-2 max-w-xl text-sm text-[#E1E9FF]">Review job order progress and move work through the stitching workflow.</p></div>
-      <Button className="h-12 bg-white px-5 text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("job-order")}><FilePlus2 className="h-4 w-4"/>Create job order</Button>
-    </header>
+  useEffect(() => {
+    let active = true;
+    void readStitchingReceived()
+      .then((records) => {
+        if (active) setDeliveryRecords(records);
+      })
+      .catch((error: unknown) => console.error("Could not load recent stitching deliveries.", error))
+      .finally(() => {
+        if (active) setDeliveriesLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
 
-    <section aria-label="Stitching summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map(({ label, value, detail, icon: Icon, tone }) => <article key={label} className="rounded-2xl border border-[#E3EAF8] bg-white p-5 shadow-sm"><div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium text-[#5B6B8A]">{label}</p><p className="mt-2 text-3xl font-semibold tracking-tight text-[#173A8A]">{value}</p></div><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}><Icon className="h-5 w-5"/></span></div><p className="mt-3 text-xs text-[#71809D]">{detail}</p></article>)}
-    </section>
+  const orderByNumber = useMemo(
+    () => new Map(orders.map((order) => [order.jobOrderNumber, order])),
+    [orders],
+  );
+  const waitingForIssue = useMemo(
+    () => orders
+      .filter((order) => order.issueStatus !== "issued")
+      .sort((a, b) => priorityDate(a).localeCompare(priorityDate(b))),
+    [orders],
+  );
+  const recentDeliveries = useMemo<RecentDelivery[]>(() => deliveryRecords
+    .flatMap((record) => (record.deliveries ?? []).map((delivery) => {
+      const order = orderByNumber.get(record.jobOrderNumber);
+      return {
+        ...delivery,
+        jobOrderNumber: record.jobOrderNumber,
+        unitName: order?.unitName ?? "",
+        articleName: order?.articleName || order?.articleNumber || "",
+      };
+    }))
+    .sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")))
+    .slice(0, 6), [deliveryRecords, orderByNumber]);
 
-    <section aria-label="Stitching workflow" className="grid gap-3 md:grid-cols-3">
-      <WorkflowCard title="Issue work" description={`${awaiting.length} job ${awaiting.length === 1 ? "order is" : "orders are"} waiting to be issued.`} action="Open issue list" icon={ClipboardCheck} onClick={() => onOpen("delivery")} />
-      <WorkflowCard title="Record returned work" description="Enter quantities and delivery details received from units." action="Open received" icon={PackageCheck} onClick={() => onOpen("received")} />
-      <WorkflowCard title="Check inventory" description="See issued, returned, and remaining quantities by article." action="Open inventory" icon={Scissors} onClick={() => onOpen("inventory")} />
-    </section>
+  return (
+    <main className="mx-auto w-full max-w-[1500px] space-y-5 p-4 sm:p-7 lg:p-9">
+      <header className="flex flex-col gap-5 rounded-3xl bg-[#173A8A] px-5 py-6 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-8">
+        <div>
+          <p className="text-sm font-medium text-[#C9D7FF]">STITCHING WORKSPACE</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Work queues</h1>
+          <p className="mt-2 max-w-xl text-sm text-[#E1E9FF]">See what needs issuing and which deliveries have arrived most recently.</p>
+        </div>
+        <Button className="h-12 bg-white px-5 text-[#173A8A] hover:bg-[#EEF3FF]" onClick={() => onOpen("job-order")}>
+          <FilePlus2 className="h-4 w-4" /> Create job order
+        </Button>
+      </header>
 
-    <section className="overflow-hidden rounded-2xl border border-[#DCE5FF] bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDFA] px-5 py-4 sm:px-6"><div><h2 className="text-lg font-semibold text-[#173A8A]">Recent job orders</h2><p className="mt-1 text-sm text-[#66748F]">Latest activity, with orders awaiting issue shown first.</p></div><Button variant="outline" className="border-[#DCE5FF] text-[#173A8A]" onClick={() => onOpen("delivery")}>View issue list<ArrowRight className="h-4 w-4"/></Button></div>
-      {sorted.length ? <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-[#F7F9FF] text-xs font-semibold uppercase tracking-wide text-[#5B6B8A]"><tr><th className="px-5 py-3">Job order</th><th className="px-4 py-3">Unit</th><th className="px-4 py-3">PI / Article</th><th className="px-4 py-3 text-right">Quantity</th><th className="px-4 py-3 text-right">Amount</th><th className="px-5 py-3">Status</th></tr></thead><tbody>{[...sorted.filter((order) => order.issueStatus !== "issued"), ...sorted.filter((order) => order.issueStatus === "issued")].slice(0, 8).map((order) => <tr key={order.jobOrderNumber} className="border-t border-[#EDF1F8] hover:bg-[#FAFBFF]"><td className="whitespace-nowrap px-5 py-3.5 font-semibold text-[#173A8A]">{order.jobOrderNumber}<span className="mt-0.5 block text-xs font-normal text-[#71809D]">{formatDate(order.createdAt)}</span></td><td className="px-4 py-3.5">{order.unitName || "—"}</td><td className="px-4 py-3.5"><span className="block">{order.piNumber || "—"}</span><span className="mt-0.5 block text-xs text-[#71809D]">{order.articleNumber}{order.articleName ? ` · ${order.articleName}` : ""}</span></td><td className="whitespace-nowrap px-4 py-3.5 text-right">{Number(order.itemCount || 0).toLocaleString("en-IN")} {order.quantityUnit}</td><td className="whitespace-nowrap px-4 py-3.5 text-right">₹{calculateJobOrderAmount(order).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</td><td className="px-5 py-3.5"><StatusPill issued={order.issueStatus === "issued"}/></td></tr>)}</tbody></table></div> : <div className="px-6 py-12 text-center"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF3FF] text-[#3459A6]"><Scissors className="h-5 w-5"/></div><h3 className="mt-3 font-semibold text-[#173A8A]">No stitching job orders yet</h3><p className="mt-1 text-sm text-[#66748F]">Create a job order to start tracking stitching work.</p><Button className="mt-4 bg-[#173A8A] text-white" onClick={() => onOpen("job-order")}><FilePlus2 className="h-4 w-4"/>Create job order</Button></div>}
-      {sorted.length > 8 && <div className="border-t border-[#E8EDFA] px-5 py-3 text-xs text-[#66748F]">Showing 8 of {sorted.length.toLocaleString("en-IN")} job orders.</div>}
-    </section>
-  </main>;
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <section aria-labelledby="waiting-issue-title" className="overflow-hidden rounded-2xl border border-[#DCE5FF] bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDFA] px-5 py-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF5DF] text-[#936300]"><ClipboardCheck className="h-5 w-5" /></span>
+              <div><h2 id="waiting-issue-title" className="text-lg font-semibold text-[#173A8A]">Waiting for issue</h2><p className="mt-0.5 text-sm text-[#66748F]">Orders ready to be sent to stitching units</p></div>
+              <span className="rounded-full bg-[#FFF5DF] px-2.5 py-1 text-sm font-semibold text-[#805A00]">{waitingForIssue.length}</span>
+            </div>
+            <Button variant="outline" className="border-[#DCE5FF] text-[#173A8A]" onClick={() => onOpen("delivery")}>Open issue list <ArrowRight className="h-4 w-4" /></Button>
+          </div>
+          {waitingForIssue.length ? (
+            <ul className="divide-y divide-[#EDF1F8]">
+              {waitingForIssue.slice(0, 8).map((order) => <li key={order.jobOrderNumber}>
+                <button type="button" onClick={() => onOpen("delivery")} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-[#F8FAFF] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#173A8A] sm:px-6">
+                  <span className="min-w-0"><span className="block truncate font-semibold text-[#173A8A]">{order.jobOrderNumber}</span><span className="mt-1 block truncate text-sm text-[#405579]">{order.unitName || "Unit not entered"} · {order.piNumber || "No PI"}</span><span className="mt-1 block truncate text-xs text-[#71809D]">{order.articleNumber}{order.articleName ? ` · ${order.articleName}` : ""}</span></span>
+                  <span className="shrink-0 text-right"><span className="block whitespace-nowrap font-semibold text-[#17243B]">{Number(order.itemCount).toLocaleString("en-IN")} {order.quantityUnit}</span><span className="mt-1 flex items-center justify-end gap-1 text-xs text-[#71809D]"><CalendarClock className="h-3.5 w-3.5" />Due {formatDate(order.completionDate)}</span></span>
+                </button>
+              </li>)}
+            </ul>
+          ) : <EmptyQueue icon={ClipboardCheck} message="No job orders are waiting to be issued." />}
+          {waitingForIssue.length > 8 && <div className="border-t border-[#E8EDFA] px-5 py-3 text-xs text-[#66748F]">Showing 8 of {waitingForIssue.length.toLocaleString("en-IN")} waiting orders.</div>}
+        </section>
+
+        <section aria-labelledby="recent-deliveries-title" className="overflow-hidden rounded-2xl border border-[#DCE5FF] bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8EDFA] px-5 py-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF6EF] text-[#287344]"><PackageCheck className="h-5 w-5" /></span>
+              <div><h2 id="recent-deliveries-title" className="text-lg font-semibold text-[#173A8A]">Recently arrived deliveries</h2><p className="mt-0.5 text-sm text-[#66748F]">Latest pieces received from stitching units</p></div>
+              <span className="rounded-full bg-[#EAF6EF] px-2.5 py-1 text-sm font-semibold text-[#287344]">{recentDeliveries.length}</span>
+            </div>
+            <Button variant="outline" className="border-[#DCE5FF] text-[#173A8A]" onClick={() => onOpen("received")}>Open received <ArrowRight className="h-4 w-4" /></Button>
+          </div>
+          {deliveriesLoading ? <div className="px-6 py-10 text-center text-sm text-[#66748F]">Loading recent deliveries…</div> : recentDeliveries.length ? (
+            <ul className="divide-y divide-[#EDF1F8]">
+              {recentDeliveries.map((delivery, index) => <li key={`${delivery.jobOrderNumber}-${delivery.date}-${delivery.dcNumber}-${index}`}>
+                <button type="button" onClick={() => onOpen("received")} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-[#F8FAFF] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#173A8A] sm:px-6">
+                  <span className="min-w-0"><span className="block truncate font-semibold text-[#173A8A]">{delivery.jobOrderNumber}</span><span className="mt-1 block truncate text-sm text-[#405579]">{delivery.unitName || "Unit not entered"} · {delivery.articleName || "Article not entered"}</span><span className="mt-1 flex items-center gap-1 text-xs text-[#71809D]"><Truck className="h-3.5 w-3.5" />{delivery.dcNumber || "No delivery challan"} · {formatDate(delivery.date)}</span></span>
+                  <span className="shrink-0 text-right"><span className="block whitespace-nowrap font-semibold text-[#17243B]">{Number(delivery.pieces || 0).toLocaleString("en-IN")} pcs</span><span className="mt-1 block text-xs text-[#71809D]">{Number(delivery.weightKg || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })} kg</span></span>
+                </button>
+              </li>)}
+            </ul>
+          ) : <EmptyQueue icon={PackageCheck} message="No deliveries have been recorded yet." />}
+        </section>
+      </div>
+    </main>
+  );
 }
 
-function WorkflowCard({ title, description, action, icon: Icon, onClick }: { title: string; description: string; action: string; icon: typeof Scissors; onClick: () => void }) {
-  return <button type="button" onClick={onClick} className="group flex min-h-40 flex-col rounded-2xl border border-[#DCE5FF] bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#AFC2F0] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#173A8A]"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF3FF] text-[#3459A6]"><Icon className="h-5 w-5"/></span><span className="mt-4 font-semibold text-[#173A8A]">{title}</span><span className="mt-1 text-sm text-[#66748F]">{description}</span><span className="mt-auto flex items-center gap-1 pt-4 text-sm font-semibold text-[#3459A6]">{action}<ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5"/></span></button>;
+function EmptyQueue({ icon: Icon, message }: { icon: typeof ClipboardCheck; message: string }) {
+  return <div className="flex flex-col items-center px-6 py-12 text-center"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF3FF] text-[#3459A6]"><Icon className="h-5 w-5" /></span><p className="mt-3 text-sm text-[#66748F]">{message}</p></div>;
 }
 
-function StatusPill({ issued }: { issued: boolean }) {
-  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${issued ? "bg-[#EAF6EF] text-[#287344]" : "bg-[#FFF4DB] text-[#805A00]"}`}>{issued ? "Issued" : "Awaiting issue"}</span>;
+function priorityDate(order: StitchingJobOrder) {
+  return order.completionDate || order.createdAt || "9999-12-31";
 }
 
-function formatDate(value: string) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+function formatDate(value?: string) {
+  if (!value) return "Date not set";
+  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  return Number.isNaN(date.getTime()) ? "Date not set" : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
