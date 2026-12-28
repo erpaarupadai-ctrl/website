@@ -12,6 +12,7 @@ export type StitchingJobOrder = {
   referredPersonName: string;
   piNumber: string;
   piTotalPieces?: number | null;
+  consumptionValue?: number | null;
   purchaseOrderNumber: string;
   articleNumber: string;
   size: string;
@@ -49,6 +50,7 @@ export const STITCHING_ORDER_FIELDS: Record<keyof StitchingJobOrder, string> = {
   referredPersonName: "referred_person_name",
   piNumber: "pi_number",
   piTotalPieces: "pi_total_pieces",
+  consumptionValue: "consumption_value",
   purchaseOrderNumber: "purchase_order_number",
   articleNumber: "article_number",
   articleName: "article_name",

@@ -13,6 +13,7 @@ const SECTIONS: { key: ArticleTableKey; label: string; path: string }[] = [
   { key: "requirements", label: "Requirements", path: "/articles/requirements" },
   { key: "stock", label: "Stocks", path: "/articles/stock" },
 ];
+const CONTRACTORS_SECTION = { label: "Contractors", path: "/contractors" };
 
 export function ArticlesPanel({ table = "articles" }: { table?: ArticleTableKey }) {
   const [data, setData] = useState<ArticleData>(EMPTY_DATA);
@@ -59,6 +60,7 @@ export function ArticlesPanel({ table = "articles" }: { table?: ArticleTableKey 
       <div className="mb-6 flex h-14 items-center gap-3 px-2"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#173A8A] text-sm font-bold text-white">AE</span><span className="text-sm font-semibold">Aarupadai Exports</span></div>
       <nav className="flex gap-2 overflow-x-auto md:flex-col" aria-label="Article sections">
         {SECTIONS.map((item) => <Link key={item.key} to={item.path} aria-current={item.key === table ? "page" : undefined} className={`rounded-lg px-4 py-3 text-sm font-medium ${item.key === table ? "bg-[#173A8A] text-white" : "text-[#405579] hover:bg-[#F1F5FF]"}`}>{item.label}</Link>)}
+        <Link to={CONTRACTORS_SECTION.path} aria-current={pathname === CONTRACTORS_SECTION.path ? "page" : undefined} className={`rounded-lg px-4 py-3 text-sm font-medium ${pathname === CONTRACTORS_SECTION.path ? "bg-[#173A8A] text-white" : "text-[#405579] hover:bg-[#F1F5FF]"}`}>{CONTRACTORS_SECTION.label}</Link>
       </nav>
     </aside>
     <section className="min-w-0 p-4 sm:p-6 lg:p-8">

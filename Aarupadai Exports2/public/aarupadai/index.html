@@ -60,7 +60,9 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 <main>
 <!-- CHECKING -->
 <div id="pg_chk">
+<div id="checking_modes" class="tabs"><button id="checking_default_mode" class="on" type="button">Default</button><button id="checking_contractors_mode" type="button">Contractors</button></div>
 <section id="setup" class="card">
+  <div id="default_setup">
   <h2 class="sec">Shift details</h2>
   <div class="grid">
     <div class="field-wide"><label>Contractor name</label><input id="s_con" list="ae_con_list"></div>
@@ -71,8 +73,22 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
   </div>
   <div class="err" id="s_err"></div>
   <button class="pri form-actions" id="start">Start shift</button>
+  </div>
+  <div id="contractor_setup" class="hide">
+    <h2 class="sec">Contractor details</h2>
+    <div class="grid"><div><label>Contractor name</label><input id="c_con" autocomplete="name"></div><div><label>Team lead</label><input id="c_lead"></div></div>
+    <div class="err" id="c_err"></div>
+    <button class="pri form-actions" id="start_contractors">Start checking</button>
+  </div>
 </section>
 <section id="work" class="hide">
+  <div id="contractor_work" class="hide">
+    <div class="card row"><div class="info" id="contractor_info"></div><button class="sm" id="contractor_reset">Start new checking</button></div>
+    <div class="card"><button class="pri" id="contractor_add" style="width:100%;padding:14px">+ Add pieces</button><div class="err" id="contractor_err"></div></div>
+    <div class="card tw"><table><thead><tr><th>Date &amp; time</th><th>PI number</th><th>Article number</th><th class="num">No. of pieces</th></tr></thead><tbody id="contractor_tbody"></tbody><tfoot><tr><td colspan="3">Total pieces checked</td><td class="num" id="contractor_grand">0</td></tr></tfoot></table></div>
+    <div class="card"><div class="grid"><button class="pri" id="contractor_save_report">Save to history</button><button id="contractor_export_report">Export PDF</button></div><div class="err" id="contractor_report_msg"></div></div>
+  </div>
+  <div id="default_work">
   <div class="card row"><div class="info" id="info"></div><button class="sm" id="reset">Start new shift</button></div>
   <div class="card tw">
     <table>
@@ -82,6 +98,7 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
     </table>
   </div>
   <div class="card"><button class="pri" id="report" style="width:100%;padding:14px">Export report</button><div class="err" id="r_err"></div></div>
+  </div>
 </section>
 </div>
 
@@ -163,7 +180,7 @@ document.addEventListener("click",function(e){
 /* Keep checking, packing, and selected-tab data synced with D1 and cached in this browser. */
 function ld(k){try{var r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){return null}}
 var syncTimers={};
-function apiEndpointForKey(k){if(k==="qc-shift-v1")return "/api/checking/shift";if(k==="pack-day-v1")return "/api/packing/day";return null}
+function apiEndpointForKey(k){if(k==="qc-shift-v1")return "/api/checking/shift";if(k==="qc-contractors-v1")return "/api/checking/shift/contractors";if(k==="pack-day-v1")return "/api/packing/day";return null}
 function setSyncMsg(k,text,isErr){var el=$(k==="pack-day-v1"?"p_err":"r_err");if(!el)return;el.className=isErr?"err":"err ok";el.textContent=text}
 function scheduleRemoteSave(k,v){var ep=apiEndpointForKey(k);if(!ep||!window.fetch)return;clearTimeout(syncTimers[k]);syncTimers[k]=setTimeout(function(){fetch(ep,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(v)}).then(function(res){if(!res.ok){return res.json().catch(function(){return{}}).then(function(err){setSyncMsg(k,err.error||"Could not save changes to database.",true)})}else{var el=$(k==="pack-day-v1"?"p_err":"r_err");if(el&&el.textContent.indexOf("Could not save")===0)el.textContent="";void loadFlowData()}}).catch(function(err){console.warn("Could not sync "+k+" to backend.",err);setSyncMsg(k,"Offline: saved in browser only until reconnected.",true)})},250)}
 function remoteDelete(k){var ep=apiEndpointForKey(k);if(!ep||!window.fetch)return;clearTimeout(syncTimers[k]);fetch(ep,{method:"DELETE"}).then(function(){void loadFlowData()}).catch(function(err){console.warn("Could not clear "+k+" on backend.",err)})}
@@ -190,18 +207,19 @@ function updateFlowHint(){var hint=$("m_flow_hint");if(!hint)return;var pi=(mode
 function loadFlowData(){if(!window.fetch)return;return fetch("/api/department-exports/flow",{cache:"no-store"}).then(function(r){return r.ok?r.json():[]}).then(function(rows){if(Array.isArray(rows)){flowRows=rows;updateFlowHint()}}).catch(function(){})}
 function loadSuggestions(){if(!window.fetch)return;var ep=pageMode==="packing"?"/api/packing/suggestions":"/api/checking/suggestions";return fetch(ep,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(s){if(!s)return;fillDatalist("ae_pi_list",s.piNos);fillDatalist("ae_art_list",s.articleNos);fillDatalist("ae_con_list",s.contractors);fillDatalist("ae_lead_list",s.teamLeads)}).catch(function(){})}
 ["m_po","m_pi","m_art"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",updateFlowHint)});
-function openM(m,i,title){mode=m;mi=i;$("m_title").textContent=title;$("m_price_w").classList.toggle("hide",m!=="pck");$("m_pi_w").classList.toggle("hide",m!=="pck");$("m_po_w").classList.toggle("hide",m!=="chk");$("m_po").value="";$("m_n_l").textContent=m==="pck"?"No. of packs":"No. of pieces";$("m_pi").value="";$("m_n").value="";$("m_price").value="";$("m_err").textContent="";
-  var L=m==="pck"?P.people[i].entries:S.people[i].entries,last=L[L.length-1];$("m_art").value=last?last.art:"";if(m==="pck"&&last)$("m_pi").value=last.pi;if(m==="chk"&&last)$("m_po").value=last.pi||last.po||"";
+function openM(m,i,title){mode=m;mi=i;$("m_title").textContent=title;$("m_price_w").classList.toggle("hide",m!=="pck");$("m_pi_w").classList.toggle("hide",m!=="pck");$("m_po_w").classList.toggle("hide",m!=="chk"&&m!=="contractor");$("m_po").value="";$("m_n_l").textContent=m==="pck"?"No. of packs":"No. of pieces";$("m_pi").value="";$("m_n").value="";$("m_price").value="";$("m_err").textContent="";
+  var L=m==="pck"?P.people[i].entries:m==="contractor"?C.people[0].entries:S.people[i].entries,last=L[L.length-1];$("m_art").value=last?last.art:"";if(m==="pck"&&last)$("m_pi").value=last.pi;if((m==="chk"||m==="contractor")&&last)$("m_po").value=last.po||last.pi||"";
   updateFlowHint();$("modal").classList.remove("hide");(m==="pck"?$("m_pi"):$("m_po")).focus()}
 function closeM(){$("modal").classList.add("hide");mode=null}
 $("m_cancel").onclick=closeM;
 $("m_save").onclick=function(){
   var n=parseInt($("m_n").value,10),art=$("m_art").value.trim(),pi=$("m_pi").value.trim(),po=$("m_po").value.trim(),price=parseFloat($("m_price").value);
   if(mode==="pck"&&!pi){$("m_err").textContent="Enter the PI number.";return}
-  if(mode==="chk"&&!po){$("m_err").textContent="Enter the PI number.";return}
+  if((mode==="chk"||mode==="contractor")&&!po){$("m_err").textContent="Enter the PI number.";return}
   if(!art){$("m_err").textContent="Enter the article number.";return}
   if(!(n>=1)){$("m_err").textContent=mode==="pck"?"Enter the number of packs.":"Enter the number of pieces.";return}
   if(mode==="pck"){if(isNaN(price)||price<0){$("m_err").textContent="Enter a valid price.";return}P.people[mi].entries.push({pi:pi,art:art,n:n,price:price,ts:Date.now()});sv(PK,P);closeM();pRender()}
+  else if(mode==="contractor"){C.people[0].entries.push({pcs:n,po:po,art:art,ts:Date.now()});sv(CKEY,C);closeM();renderContractor()}
   else{S.people[mi].entries.push({pcs:n,po:po,pi:po,art:art,ts:Date.now()});sv(KEY,S);closeM();render()}
 };
 $("modal").addEventListener("keydown",function(e){if(e.key==="Enter")$("m_save").click();if(e.key==="Escape")closeM()});
@@ -220,12 +238,20 @@ function mk(msgId){var m=$(msgId);m.className="err";m.textContent="";
 function out(doc,name,msgId,record){var m=$(msgId);var savedLocally=false;var savedRemote=false;try{var history=ld("ae-department-exports-v1")||[];history=history.filter(function(item){return item.id!==record.id});history.unshift(record);localStorage.setItem("ae-department-exports-v1",JSON.stringify(history));savedLocally=true}catch(e){}fetch("/api/department-exports",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(record)}).then(function(res){savedRemote=res.ok;if(!res.ok)console.warn("Backend export save failed:",res.status)}).catch(function(err){console.warn("Export history will use this browser's saved copy.",err)}).finally(function(){try{doc.save(name+"-"+today()+".pdf");m.className="err ok";m.textContent=savedRemote?"Report exported and saved to database & history.":(savedLocally?"Report exported and saved in browser history only.":"Report exported; history storage unavailable.")}catch(e){m.textContent="Could\u2019t save the report ("+((e&&e.code)||"error")+")."}})}
 
 /* CHECKING */
-var KEY="qc-shift-v1",S=ld(KEY);
+var KEY="qc-shift-v1",S=ld(KEY),CKEY="qc-contractors-v1",C=ld(CKEY),checkingMode=ld("qc-checking-mode-v1")==="contractors"?"contractors":"default";
 function tot(p){return p.entries.reduce(function(a,e){return a+e.pcs},0)}
 function overtimeHours(p){return Number(p.overtimeHours)||0}
 function overtimePay(p){return Number(p.overtimePay)||0}
 function totalOvertimePay(){return S.people.reduce(function(sum,p){return sum+overtimePay(p)},0)}
-function show(){$("setup").classList.toggle("hide",!!S);$("work").classList.toggle("hide",!S);if(S)render()}
+function show(){var active=checkingMode==="contractors"?C:S;$("setup").classList.toggle("hide",!!active);$("work").classList.toggle("hide",!active);$("default_setup").classList.toggle("hide",checkingMode!=="default");$("contractor_setup").classList.toggle("hide",checkingMode!=="contractors");$("default_work").classList.toggle("hide",checkingMode!=="default");$("contractor_work").classList.toggle("hide",checkingMode!=="contractors");$("checking_default_mode").classList.toggle("on",checkingMode==="default");$("checking_contractors_mode").classList.toggle("on",checkingMode==="contractors");if(active){if(checkingMode==="contractors")renderContractor();else render()}}
+function renderContractor(){if(!C)return;var c=C.setup,entries=C.people[0].entries||[];$("contractor_info").innerHTML="<span>Contractor: <b>"+esc(c.con)+"</b></span><span>Team lead: <b>"+esc(c.lead||"-")+"</b></span>";$("contractor_tbody").innerHTML=entries.map(function(e){return"<tr><td>"+fmtFull(e.ts)+"</td><td>"+esc(e.po||"-")+"</td><td>"+esc(e.art)+"</td><td class=\"num\"><b>"+Number(e.pcs||0).toLocaleString("en-IN")+"</b></td></tr>"}).join("")||'<tr><td colspan="4" class="empty">No pieces added yet.</td></tr>';$("contractor_grand").textContent=entries.reduce(function(sum,e){return sum+(Number(e.pcs)||0)},0).toLocaleString("en-IN")}
+function chooseCheckingMode(next){checkingMode=next;try{localStorage.setItem("qc-checking-mode-v1",JSON.stringify(next))}catch(e){}show()}
+$("checking_default_mode").onclick=function(){chooseCheckingMode("default")};$("checking_contractors_mode").onclick=function(){chooseCheckingMode("contractors")};
+$("contractor_add").onclick=function(){openM("contractor",0,"Add pieces")};
+$("start_contractors").onclick=function(){var con=$("c_con").value.trim(),lead=$("c_lead").value.trim();if(!con){$("c_err").textContent="Please enter the contractor name.";return}$("c_err").textContent="";C={mode:"contractors",setup:{con:con,lead:lead,shift:"",amt:0,count:1,rate:1},people:[{name:con,entries:[]}],startedAt:Date.now()};sv(CKEY,C);chooseCheckingMode("contractors")};
+arm($("contractor_reset"),0,"Start new checking",function(){C=null;rm(CKEY);show()});
+$("contractor_save_report").onclick=async function(){var message=$("contractor_report_msg"),entries=C&&C.people[0].entries||[];message.className="err";if(!entries.length){message.textContent="Add at least one piece entry before saving the report.";return}var record={id:docId(),department:"checking",createdAt:new Date().toISOString(),payload:JSON.parse(JSON.stringify(C))};try{var history=ld("ae-department-exports-v1")||[];history.unshift(record);localStorage.setItem("ae-department-exports-v1",JSON.stringify(history));message.className="err ok";message.textContent="Saved to this device's checking history."}catch(e){message.textContent="Could not save checking history on this device.";return}try{var response=await fetch("/api/department-exports",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(record)});if(!response.ok)throw new Error("save failed");message.textContent="Saved to checking history."}catch(e){message.textContent="Saved on this device. Server history is unavailable right now."}};
+$("contractor_export_report").onclick=function(){var entries=C&&C.people[0].entries||[],doc=mk("contractor_report_msg");if(!doc)return;if(!entries.length){$("contractor_report_msg").textContent="Add at least one piece entry before exporting.";return}var reportId=docId(),total=entries.reduce(function(sum,e){return sum+(Number(e.pcs)||0)},0);head(doc,"Contractor Checking",reportId);var y=doc.T({startY:52,head:[["Checking details",""]],body:[["Contractor",C.setup.con],["Team lead",C.setup.lead||"-"],["Total entries",String(entries.length)],["Total pieces checked",String(total)]],columnStyles:{0:{cellWidth:65,fontStyle:"bold"}}});doc.T({startY:y+8,head:[["Date & time","PI number","Article number","Pieces"]],body:entries.map(function(e){return[fmtFull(e.ts),e.po||"-",e.art,String(e.pcs)]}),columnStyles:{3:{halign:"right"}}});try{doc.save("Aarupadai-Contractor-Checking-"+today()+".pdf");$("contractor_report_msg").className="err ok";$("contractor_report_msg").textContent="PDF exported."}catch(e){$("contractor_report_msg").textContent="Could not export the PDF."}};
 function render(){
   var c=S.setup;
   $("info").innerHTML="<span>Contractor: <b>"+esc(c.con)+"</b></span><span>Team lead: <b>"+esc(c.lead||"-")+"</b></span><span>Shift: <b>"+esc(c.shift)+" hrs</b></span><span>Pay/person: <b>"+inr(c.amt)+"</b></span>";
@@ -252,7 +278,7 @@ $("start").onclick=function(){
   if(!(n>=1&&n<=100)||isNaN(a)||a<0){$("s_err").textContent="Please check the numbers entered.";return}
   $("s_err").textContent="";
   var ps=[];for(var i=0;i<n;i++)ps.push({name:"",entries:[]});
-  S={setup:{con:con,lead:lead,shift:$("s_shift").value,amt:a,count:n,rate:1},people:ps};sv(KEY,S);show();
+  checkingMode="default";try{localStorage.setItem("qc-checking-mode-v1",JSON.stringify(checkingMode))}catch(e){}S={setup:{con:con,lead:lead,shift:$("s_shift").value,amt:a,count:n,rate:1},people:ps};sv(KEY,S);show();
 };
 $("tbody").addEventListener("input",function(e){var i=e.target.getAttribute("data-name");if(i!==null){S.people[+i].name=e.target.value;sv(KEY,S)}});
 $("tbody").addEventListener("click",function(e){var q=e.target.getAttribute("data-cquit");if(q!==null){S.people[+q].quitAt=Date.now();sv(KEY,S);render();return}var o=e.target.getAttribute("data-overtime");if(o!==null){openOvertime(+o);return}var a=e.target.getAttribute("data-add");if(a!==null){var p=S.people[+a];openM("chk",+a,"Add pieces: "+(p.name||"Person "+(+a+1)))}});
@@ -325,6 +351,7 @@ show();pRender();if(pageMode==="checking"||pageMode==="packing"){$("pg_chk").cla
   try{
     var res=await Promise.all([
       fetch("/api/checking/shift",{cache:"no-store"}),
+      fetch("/api/checking/shift/contractors",{cache:"no-store"}),
       fetch("/api/packing/day",{cache:"no-store"})
     ]);
     if(res[0].ok){
@@ -333,9 +360,14 @@ show();pRender();if(pageMode==="checking"||pageMode==="packing"){$("pg_chk").cla
       else if(S&&S.setup){scheduleRemoteSave(KEY,S)}
     }
     if(res[1].ok){
-      var remoteDay=await res[1].json();
-      var hasRemote=remoteDay&&(remoteDay.contractor||remoteDay.lead||(Array.isArray(remoteDay.people)&&remoteDay.people.length>0));
-      var hasLocal=P&&(P.contractor||P.lead||(Array.isArray(P.people)&&P.people.length>0));
+      var remoteContractors=await res[1].json();
+      if(remoteContractors&&remoteContractors.setup&&Array.isArray(remoteContractors.people)){C=remoteContractors;try{localStorage.setItem(CKEY,JSON.stringify(C))}catch(e){}if(checkingMode==="contractors")show()}
+      else if(C&&C.setup){scheduleRemoteSave(CKEY,C)}
+    }
+    if(res[2].ok){
+      var remoteDay=await res[2].json();
+      var hasRemote=remoteDay&&(remoteDay.lead||(Array.isArray(remoteDay.people)&&remoteDay.people.length>0));
+      var hasLocal=P&&(P.lead||(Array.isArray(P.people)&&P.people.length>0));
       if(hasRemote){P=remoteDay;try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}pRender()}
       else if(hasLocal){scheduleRemoteSave(PK,P)}
     }

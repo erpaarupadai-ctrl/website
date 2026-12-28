@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArticleRouteImport } from './routes/article'
 import { Route as ArticlesRouteImport } from './routes/articles'
 import { Route as CheckingRouteImport } from './routes/checking'
+import { Route as ContractorsRouteImport } from './routes/contractors'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as PackingRouteImport } from './routes/packing'
 import { Route as PurchaseOrderRouteImport } from './routes/purchaseOrder'
@@ -60,6 +61,11 @@ const ArticlesRoute = ArticlesRouteImport.update({
 const CheckingRoute = CheckingRouteImport.update({
   id: '/checking',
   path: '/checking',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContractorsRoute = ContractorsRouteImport.update({
+  id: '/contractors',
+  path: '/contractors',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoryRoute = HistoryRouteImport.update({
@@ -211,6 +217,7 @@ export interface FileRoutesByFullPath {
   '/article': typeof ArticleRoute
   '/articles': typeof ArticlesRouteWithChildren
   '/checking': typeof CheckingRouteWithChildren
+  '/contractors': typeof ContractorsRoute
   '/history': typeof HistoryRoute
   '/packing': typeof PackingRouteWithChildren
   '/purchaseOrder': typeof PurchaseOrderRoute
@@ -245,6 +252,7 @@ export interface FileRoutesByTo {
   '/article': typeof ArticleRoute
   '/articles': typeof ArticlesRouteWithChildren
   '/checking': typeof CheckingRouteWithChildren
+  '/contractors': typeof ContractorsRoute
   '/history': typeof HistoryRoute
   '/packing': typeof PackingRouteWithChildren
   '/purchaseOrder': typeof PurchaseOrderRoute
@@ -279,6 +287,7 @@ export interface FileRoutesById {
   '/article': typeof ArticleRoute
   '/articles': typeof ArticlesRouteWithChildren
   '/checking': typeof CheckingRouteWithChildren
+  '/contractors': typeof ContractorsRoute
   '/history': typeof HistoryRoute
   '/packing': typeof PackingRouteWithChildren
   '/purchaseOrder': typeof PurchaseOrderRoute
@@ -315,6 +324,7 @@ export interface FileRouteTypes {
     | '/article'
     | '/articles'
     | '/checking'
+    | '/contractors'
     | '/history'
     | '/packing'
     | '/purchaseOrder'
@@ -349,6 +359,7 @@ export interface FileRouteTypes {
     | '/article'
     | '/articles'
     | '/checking'
+    | '/contractors'
     | '/history'
     | '/packing'
     | '/purchaseOrder'
@@ -382,6 +393,7 @@ export interface FileRouteTypes {
     | '/article'
     | '/articles'
     | '/checking'
+    | '/contractors'
     | '/history'
     | '/packing'
     | '/purchaseOrder'
@@ -417,6 +429,7 @@ export interface RootRouteChildren {
   ArticleRoute: typeof ArticleRoute
   ArticlesRoute: typeof ArticlesRouteWithChildren
   CheckingRoute: typeof CheckingRouteWithChildren
+  ContractorsRoute: typeof ContractorsRoute
   HistoryRoute: typeof HistoryRoute
   PackingRoute: typeof PackingRouteWithChildren
   PurchaseOrderRoute: typeof PurchaseOrderRoute
@@ -465,6 +478,13 @@ declare module '@tanstack/react-router' {
       path: '/checking'
       fullPath: '/checking'
       preLoaderRoute: typeof CheckingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contractors': {
+      id: '/contractors'
+      path: '/contractors'
+      fullPath: '/contractors'
+      preLoaderRoute: typeof ContractorsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/history': {
@@ -749,6 +769,7 @@ const rootRouteChildren: RootRouteChildren = {
   ArticleRoute: ArticleRoute,
   ArticlesRoute: ArticlesRouteWithChildren,
   CheckingRoute: CheckingRouteWithChildren,
+  ContractorsRoute: ContractorsRoute,
   HistoryRoute: HistoryRoute,
   PackingRoute: PackingRouteWithChildren,
   PurchaseOrderRoute: PurchaseOrderRoute,

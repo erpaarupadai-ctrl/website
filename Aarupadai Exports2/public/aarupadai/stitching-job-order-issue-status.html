@@ -28,7 +28,7 @@ input:focus,select:focus,button:focus-visible{outline-color:#173a8a}.btn:hover{b
     <h2>All job orders</h2>
     <p id="error" class="error" role="alert"></p>
     <div class="table-wrap"><table>
-      <thead><tr><th>Job order number</th><th>PI number</th><th>Article</th><th>Color</th><th class="num">Quantity (pieces)</th><th class="num">Remaining pieces</th><th class="status">Delivery status</th></tr></thead>
+      <thead><tr><th>Job order number</th><th>PI number</th><th>Article</th><th>Color</th><th class="num">Quantity (pieces)</th><th class="num" id="progress_heading">Issued / yet to be issued</th><th class="status">Delivery status</th></tr></thead>
       <tbody id="results"></tbody>
     </table></div>
     <div id="empty" class="empty">No job orders have been created yet.</div>
@@ -42,20 +42,27 @@ input:focus,select:focus,button:focus-visible{outline-color:#173a8a}.btn:hover{b
   var receivedMode=new URLSearchParams(location.search).get("mode")==="received";
   var $=function(id){return document.getElementById(id)};
   var results=$("results"),empty=$("empty"),error=$("error");
-  if(!receivedMode){document.querySelector("thead tr").lastElementChild.textContent="Issue status"}
+  if(!receivedMode){document.querySelector("thead tr").lastElementChild.textContent="Issue status"}else{$("progress_heading").textContent="Received / yet to receive"}
   function readOrders(){return allOrders}
   function normalized(value){return String(value||"").trim().toLocaleLowerCase()}
   function uniqueOrders(list){var byNumber=new Map();list.forEach(function(order){var key=String(order.jobOrderNumber||"");if(!key)return;var prior=byNumber.get(key);if(!prior){byNumber.set(key,order);return}var merged=Object.assign({},prior,order);if(prior.issueStatus==="issued"&&order.issueStatus!=="issued"){merged.issueStatus=prior.issueStatus;merged.issuedAt=prior.issuedAt}byNumber.set(key,merged)});return Array.from(byNumber.values())}
   function cell(row,value,className){var td=document.createElement("td");td.textContent=String(value==null?"":value);if(className)td.className=className;row.appendChild(td);return td}
   function orderQuantities(order){
-    var quantity=Number(order.itemCount)||0;
-    if(order.quantityUnit!=="meters"){var pieceVoucher=allVouchers.find(function(item){return String(item.jobOrderNumber)===String(order.jobOrderNumber)}),issued=pieceVoucher?Number(pieceVoucher.quantityTotal)||0:order.issueStatus==="issued"?quantity:0;if(pieceVoucher&&!issued&&Array.isArray(pieceVoucher.quantityEntries))issued=pieceVoucher.quantityEntries.reduce(function(total,entry){return total+(Number(entry.quantity)||0)},0);var consumption=Number(order.consumptionValue)||0;return {pieces:quantity,meters:consumption>0?quantity/consumption:null,issued:issued,remaining:Math.max(0,quantity-issued)}}
-    var voucher=allVouchers.find(function(item){return String(item.jobOrderNumber)===String(order.jobOrderNumber)});
+    var quantity=Number(order.itemCount)||0,voucher=allVouchers.find(function(item){return String(item.jobOrderNumber)===String(order.jobOrderNumber)});
+    if(order.quantityUnit!=="meters"){
+      var issued=0;
+      if(voucher){issued=Number(voucher.quantityTotal)||Number(voucher.quantity)||0;if(!issued&&Array.isArray(voucher.quantityEntries))issued=voucher.quantityEntries.reduce(function(total,entry){return total+(Number(entry.quantity)||0)},0)}
+      else if(order.issueStatus==="issued")issued=quantity;
+      return {pieces:quantity,meters:null,issued:issued,remaining:Math.max(0,quantity-issued)};
+    }
     var consumption=Number((voucher&&voucher.consumptionValue)||order.consumptionValue)||0;
-    if(!(consumption>0))return {pieces:null,meters:quantity,issued:null,remaining:null};
-    var pieces=quantity*consumption,issuedMeters=voucher?Number(voucher.meterTotal)||0:0;
+    var piPieces=Number(order.piTotalPieces)||0;
+    var pieces=piPieces>0?piPieces:consumption>0?quantity*consumption:0;
+    var issuedMeters=voucher?Number(voucher.meterTotal)||0:0;
     if(voucher&&!issuedMeters&&Array.isArray(voucher.meterEntries))issuedMeters=voucher.meterEntries.reduce(function(total,entry){return total+(Number(entry.meters)||0)},0);
-    var issuedPieces=issuedMeters*consumption;
+    var issuedPieces=voucher?Number(voucher.estimatedPieces)||Number(voucher.quantityTotal)||Number(voucher.quantity)||0:0;
+    if(!issuedPieces&&issuedMeters>0&&quantity>0&&pieces>0)issuedPieces=pieces*Math.min(1,issuedMeters/quantity);
+    if(!voucher&&order.issueStatus==="issued")issuedPieces=pieces;
     return {pieces:pieces,meters:quantity,issued:issuedPieces,remaining:Math.max(0,pieces-issuedPieces)};
   }
   function readDeliveries(){return allReceived}
@@ -84,7 +91,7 @@ input:focus,select:focus,button:focus-visible{outline-color:#173a8a}.btn:hover{b
       var jobCell=cell(row,"");var jobLink=document.createElement("button");jobLink.type="button";jobLink.className="job-link";jobLink.textContent=order.jobOrderNumber;jobCell.appendChild(jobLink);if(order.createdAt){var created=document.createElement("small");created.className="cell-sub";created.textContent=formatShortDate(order.createdAt);jobCell.appendChild(created)}
       cell(row,order.piNumber||"");var articleCell=cell(row,"");addMainSub(articleCell,order.articleName||order.articleNumber||"â€”",order.articleName?order.articleNumber||"":"");var color= colorInfo(order.color),colorCell=cell(row,"");var colorWrap=document.createElement("span");colorWrap.className="color-value";var colorName=document.createElement("span");colorName.textContent=color.name||"â€”";colorWrap.appendChild(colorName);colorCell.appendChild(colorWrap);
       var amounts=orderQuantities(order),quantityCell=cell(row,"");quantityCell.className="qty-cell";addMainSub(quantityCell,amounts.pieces===null?"\u2014 pcs":amounts.pieces.toLocaleString("en-IN",{maximumFractionDigits:2})+" pcs",amounts.meters===null?"":amounts.meters.toLocaleString("en-IN",{maximumFractionDigits:2})+" meters");
-      var delivery=deliverySummary(order),remainingCell=cell(row,"");remainingCell.className="remaining-cell";var total=receivedMode?delivery.total:amounts.pieces,remaining=receivedMode?delivery.remaining:amounts.remaining,progressValue=receivedMode?delivery.delivered:amounts.issued;if(total===null||remaining===null){addMainSub(remainingCell,"Not calculated","")}else{var completed=Math.min(progressValue||0,total),ratio=total>0?Math.min(100,completed/total*100):0;addMainSub(remainingCell,remaining.toLocaleString("en-IN",{maximumFractionDigits:2})+" pcs","");var progress=document.createElement("div"),fill=document.createElement("span");progress.className="progress";progress.setAttribute("role","progressbar");progress.setAttribute("aria-valuemin","0");progress.setAttribute("aria-valuemax",String(total));progress.setAttribute("aria-valuenow",String(completed));fill.style.width=ratio+"%";progress.appendChild(fill);remainingCell.appendChild(progress)}
+      var delivery=deliverySummary(order),remainingCell=cell(row,"");remainingCell.className="remaining-cell";var total=receivedMode?delivery.total:amounts.pieces,remaining=receivedMode?delivery.remaining:amounts.remaining,progressValue=receivedMode?delivery.delivered:amounts.issued;if(receivedMode){addMainSub(remainingCell,(progressValue||0).toLocaleString("en-IN",{maximumFractionDigits:2})+" received",remaining.toLocaleString("en-IN",{maximumFractionDigits:2})+" yet to receive")}else{addMainSub(remainingCell,(progressValue||0).toLocaleString("en-IN",{maximumFractionDigits:2})+" issued",remaining.toLocaleString("en-IN",{maximumFractionDigits:2})+" yet to be issued")}var completed=Math.min(progressValue||0,total||0),ratio=total>0?Math.min(100,completed/total*100):0;var progress=document.createElement("div"),fill=document.createElement("span");progress.className="progress";progress.setAttribute("role","progressbar");progress.setAttribute("aria-valuemin","0");progress.setAttribute("aria-valuemax",String(total||0));progress.setAttribute("aria-valuenow",String(completed));fill.style.width=ratio+"%";progress.appendChild(fill);remainingCell.appendChild(progress)
       var status=receivedMode?deliveryStatus(order,delivery):{key:order.issueStatus==="issued"?"issued":"awaiting",label:order.issueStatus==="issued"?"Issued":"Awaiting issue"},statusCell=cell(row,"");statusCell.className="status";var badge=document.createElement("span");badge.className="badge "+status.key;badge.textContent=status.label;statusCell.appendChild(badge);if((receivedMode?delivery.delivered:order.issueStatus==="issued"?amounts.issued:0)>0&&total>0){var statusPercent=document.createElement("small");statusPercent.className="status-progress";statusPercent.textContent=percent(progressValue,total)+"% "+(receivedMode?"received":"issued");statusCell.appendChild(statusPercent)}
       results.appendChild(row);
     });

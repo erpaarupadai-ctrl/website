@@ -5,6 +5,7 @@ import { handleHealthApi } from "./routes/health.api";
 import { handleDepartmentExportsApi } from "./routes/department-exports.api";
 import { handlePackingApi } from "./routes/packing.api";
 import { handleStitchingApi } from "./routes/stitching.api";
+import { handleContractorsApi } from "./routes/contractors.api";
 
 export async function handleBackendApi(request: Request, env: unknown): Promise<Response | null> {
   const healthResponse = await handleHealthApi(request, env);
@@ -18,6 +19,9 @@ export async function handleBackendApi(request: Request, env: unknown): Promise<
 
   const articlesResponse = await handleArticlesApi(request, env);
   if (articlesResponse) return articlesResponse;
+
+  const contractorsResponse = await handleContractorsApi(request, env);
+  if (contractorsResponse) return contractorsResponse;
 
   const stitchingResponse = await handleStitchingApi(request, env);
   if (stitchingResponse) return stitchingResponse;
