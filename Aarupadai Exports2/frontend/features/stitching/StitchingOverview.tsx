@@ -85,7 +85,7 @@ export function StitchingOverview({
               {waitingForIssue.slice(0, 8).map((order) => <li key={order.jobOrderNumber}>
                 <button type="button" onClick={() => onOpen("delivery")} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-[#F8FAFF] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#173A8A] sm:px-6">
                   <span className="min-w-0"><span className="block truncate font-semibold text-[#173A8A]">{order.jobOrderNumber}</span><span className="mt-1 block truncate text-sm text-[#405579]">{order.unitName || "Unit not entered"} · {order.piNumber || "No PI"}</span><span className="mt-1 block truncate text-xs text-[#71809D]">{order.articleNumber}{order.articleName ? ` · ${order.articleName}` : ""}</span></span>
-                  <span className="shrink-0 text-right"><span className="block whitespace-nowrap font-semibold text-[#17243B]">{Number(order.itemCount).toLocaleString("en-IN")} {order.quantityUnit}</span><span className="mt-1 flex items-center justify-end gap-1 text-xs text-[#71809D]"><CalendarClock className="h-3.5 w-3.5" />Due {formatDate(order.completionDate)}</span></span>
+                  <span className="shrink-0 text-right"><span className="block whitespace-nowrap font-semibold text-[#17243B]">{orderQuantityPieces(order).toLocaleString("en-IN")} pcs</span><span className="mt-1 flex items-center justify-end gap-1 text-xs text-[#71809D]"><CalendarClock className="h-3.5 w-3.5" />Due {formatDate(order.completionDate)}</span></span>
                 </button>
               </li>)}
             </ul>
@@ -124,6 +124,14 @@ function EmptyQueue({ icon: Icon, message }: { icon: typeof ClipboardCheck; mess
 
 function priorityDate(order: StitchingJobOrder) {
   return order.completionDate || order.createdAt || "9999-12-31";
+}
+
+function orderQuantityPieces(order: StitchingJobOrder) {
+  const quantity = Number(order.itemCount) || 0;
+  if (order.quantityUnit !== "meters") return quantity;
+  const piPieces = Number(order.piTotalPieces) || 0;
+  const consumption = Number(order.consumptionValue) || 0;
+  return piPieces > 0 ? piPieces : consumption > 0 ? quantity * consumption : quantity;
 }
 
 function formatDate(value?: string) {
