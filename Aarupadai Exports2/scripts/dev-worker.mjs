@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { readdirSync } from "node:fs";
 
 const node = process.execPath;
 const vite = "node_modules/vite/bin/vite.js";
@@ -41,6 +42,36 @@ function applyLocalMigrations() {
   });
 }
 
+function repairLocalSchema() {
+  return import("node:sqlite").then(({ DatabaseSync }) => {
+    const databaseDirectory = ".wrangler/state/v3/d1/miniflare-D1DatabaseObject";
+    const databasePath = readdirSync(databaseDirectory)
+      .filter((file) => file.endsWith(".sqlite"))
+      .map((file) => `${databaseDirectory}/${file}`)
+      .find((file) => {
+        const candidate = new DatabaseSync(file, { readOnly: true });
+        try {
+          return candidate.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'stitching_job_orders'").get() !== undefined;
+        } finally {
+          candidate.close();
+        }
+      });
+    if (!databasePath) throw new Error("Could not locate local D1 database with stitching_job_orders table.");
+    const database = new DatabaseSync(databasePath);
+    try {
+      const addMissingColumns = (table, columns) => {
+        const existing = new Set(database.prepare(`PRAGMA table_info(${table})`).all().map((column) => column.name));
+        for (const [name, definition] of columns) {
+          if (!existing.has(name)) database.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
+        }
+      };
+      addMissingColumns("stitching_job_orders", [["pi_total_pieces", "REAL"]]);
+    } finally {
+      database.close();
+    }
+  });
+}
+
 function stop() {
   for (const child of children) child.kill("SIGTERM");
 }
@@ -67,7 +98,10 @@ process.once("SIGTERM", stop);
 try {
   await build();
   const remote = process.env.WRANGLER_REMOTE === "true";
-  if (!remote) await applyLocalMigrations();
+  if (!remote) {
+    await applyLocalMigrations();
+    await repairLocalSchema();
+  }
   const modeArgs = remote ? ["--remote"] : ["--persist-to", ".wrangler/state"];
   const worker = start(node, [wrangler, "dev", ".output/server/index.mjs", "--config", ".output/server/wrangler.json", ...modeArgs, "--port", port, "--show-interactive-dev-session", "false"]);
   await waitForWorker(worker);

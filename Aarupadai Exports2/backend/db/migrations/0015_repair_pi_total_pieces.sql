@@ -1,0 +1,2 @@
+-- This migration is applied by scripts/dev-worker.mjs with a schema-aware
+-- repair because D1 SQLite does not support ADD COLUMN IF NOT EXISTS.
