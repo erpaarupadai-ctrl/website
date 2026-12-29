@@ -70,28 +70,39 @@ export async function upsertJobOrder(
           : ""),
   );
 
-  const updates = columns
-    .slice(1)
-    .map((column) => {
-      if (column === "issue_status") {
-        return "issue_status = CASE WHEN stitching_job_orders.issue_status = 'issued' THEN 'issued' ELSE excluded.issue_status END";
-      }
-      if (column === "issued_at") {
-        return "issued_at = COALESCE(excluded.issued_at, stitching_job_orders.issued_at)";
-      }
-      if (column === "voucher_number") {
-        return "voucher_number = COALESCE(excluded.voucher_number, stitching_job_orders.voucher_number)";
-      }
-      return `${column} = excluded.${column}`;
-    })
-    .join(", ");
+  const save = (saveColumns: string[], saveValues: unknown[]) => {
+    const saveUpdates = saveColumns
+      .slice(1)
+      .map((column) => {
+        if (column === "issue_status") {
+          return "issue_status = CASE WHEN stitching_job_orders.issue_status = 'issued' THEN 'issued' ELSE excluded.issue_status END";
+        }
+        if (column === "issued_at") {
+          return "issued_at = COALESCE(excluded.issued_at, stitching_job_orders.issued_at)";
+        }
+        if (column === "voucher_number") {
+          return "voucher_number = COALESCE(excluded.voucher_number, stitching_job_orders.voucher_number)";
+        }
+        return `${column} = excluded.${column}`;
+      })
+      .join(", ");
 
-  await db
-    .prepare(
-      `INSERT INTO stitching_job_orders (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")}) ON CONFLICT(job_order_number) DO UPDATE SET ${updates}`,
-    )
-    .bind(...values)
-    .run();
+    return db
+      .prepare(
+        `INSERT INTO stitching_job_orders (${saveColumns.join(", ")}) VALUES (${saveColumns.map(() => "?").join(", ")}) ON CONFLICT(job_order_number) DO UPDATE SET ${saveUpdates}`,
+      )
+      .bind(...saveValues)
+      .run();
+  };
+
+  try {
+    await save(columns, values);
+  } catch (error) {
+    if (!(error instanceof Error) || !/no column named pi_total_pieces/i.test(error.message)) throw error;
+    const piColumnIndex = columns.indexOf("pi_total_pieces");
+    if (piColumnIndex < 0) throw error;
+    await save(columns.filter((_, index) => index !== piColumnIndex), values.filter((_, index) => index !== piColumnIndex));
+  }
 }
 
 export async function listStitchingRecords(

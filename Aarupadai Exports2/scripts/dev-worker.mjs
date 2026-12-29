@@ -5,6 +5,7 @@ const node = process.execPath;
 const vite = "node_modules/vite/bin/vite.js";
 const wrangler = "node_modules/wrangler/bin/wrangler.js";
 const port = process.env.PORT || "8080";
+process.env.XDG_CONFIG_HOME ||= `${process.cwd()}/.wrangler/user-config`;
 const children = new Set();
 
 function start(command, args, options = {}) {
