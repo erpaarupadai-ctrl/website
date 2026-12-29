@@ -129,6 +129,9 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
 .job-order-modal .card{max-width:480px}
 .job-order-modal .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(max-width:767px){.job-orders th,.job-orders td{font-size:11px;padding:7px 4px}.job-order-modal .grid{grid-template-columns:1fr}}
+#checking_job_orders,#pg_pck>.job-orders{display:none}
+body.job-orders-only #pg_chk>:not(#checking_job_orders),body.job-orders-only #pg_pck>:not(.job-orders){display:none!important}
+body.job-orders-only #checking_job_orders,body.job-orders-only #pg_pck>.job-orders{display:block!important}
 </style>
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/jspdf-autotable-3.8.2.min.js"></script>
@@ -304,7 +307,7 @@ function dd(s){var p=s.split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:s}
 function arm(b,key,label,fn){var on=false;b.onclick=function(){if(!on){on=true;b.textContent="Tap again to clear everything";setTimeout(function(){on=false;b.textContent=label},4000);return}on=false;b.textContent=label;fn()}}
 
 /* tabs */
-var pageMode=new URLSearchParams(location.search).get("mode");
+var pageParams=new URLSearchParams(location.search),pageMode=pageParams.get("mode"),pageSection=pageParams.get("section");
 function tab(p){$("pg_chk").classList.toggle("hide",p!=="chk");$("pg_pck").classList.toggle("hide",p!=="pck");if($("t_chk"))$("t_chk").classList.toggle("on",p==="chk");if($("t_pck"))$("t_pck").classList.toggle("on",p==="pck");sv("aa-tab",p)}
 if($("t_chk"))$("t_chk").onclick=function(){tab("chk")};if($("t_pck"))$("t_pck").onclick=function(){tab("pck")};
 
@@ -442,7 +445,7 @@ arm($("reset"),0,"Start new shift",function(){S=null;rm(KEY);show()});$("report"
 /* PACKING */
 var PK="pack-day-v1",P=ld(PK)||{contractor:"",lead:"",people:[],jobOrders:[]};
 function orderRows(rows){return rows.length?rows.slice().reverse().map(function(o){return"<tr><td>"+esc(o.pi)+"</td><td>"+esc(o.article)+"</td><td>"+esc(o.color)+"</td><td class=\"num\">"+Number(o.quantity).toLocaleString("en-IN")+"</td><td>"+esc(o.contractor)+"</td></tr>"}).join(""):'<tr><td colspan="5" class="job-order-empty">No job orders yet.</td></tr>'}
-function renderJobOrders(){var checkingPayload=checkingMode==="contractors"?C:S,checkingRows=checkingPayload&&Array.isArray(checkingPayload.jobOrders)?checkingPayload.jobOrders:[],packingRows=Array.isArray(P.jobOrders)?P.jobOrders:[];$("checking_job_orders_body").innerHTML=orderRows(checkingRows);$("packing_job_orders_body").innerHTML=orderRows(packingRows)}
+function renderJobOrders(){var checkingPayload=checkingMode==="contractors"?C:S,checkingRows=checkingPayload&&Array.isArray(checkingPayload.jobOrders)?checkingPayload.jobOrders:[],packingRows=Array.isArray(P.jobOrders)?P.jobOrders:[];if(pageSection==="job-orders"){var defaultOrders=S&&Array.isArray(S.jobOrders)?S.jobOrders:[],contractorOrders=contractorSheets.reduce(function(all,sheet){return all.concat(Array.isArray(sheet.jobOrders)?sheet.jobOrders:[])},[]);checkingRows=defaultOrders.concat(contractorOrders)}$("checking_job_orders_body").innerHTML=orderRows(checkingRows);$("packing_job_orders_body").innerHTML=orderRows(packingRows)}
 var jobOrderTarget="checking";
 function currentJobOrderPayload(){return jobOrderTarget==="packing"?P:(checkingMode==="contractors"?C:S)}
 function currentJobOrderContractor(){var target=currentJobOrderPayload();return jobOrderTarget==="packing"?(target.contractor||""):(target&&target.setup&&target.setup.con||"")}
@@ -488,7 +491,7 @@ $("p_report").onclick=function(){
   out(doc,"Aarupadai-Packing-Report","p_err",{id:reportId,department:"packing",createdAt:new Date().toISOString(),payload:JSON.parse(JSON.stringify(P))});
 };
 
-show();pRender();if(pageMode==="checking"||pageMode==="packing"){$("pg_chk").classList.toggle("hide",pageMode!=="checking");$("pg_pck").classList.toggle("hide",pageMode!=="packing");var pageSub=$("page_sub");if(pageSub)pageSub.textContent=pageMode==="checking"?"Checking sheets":"Packing";}else tab(ld("aa-tab")==="pck"?"pck":"chk");
+show();pRender();if(pageMode==="checking"||pageMode==="packing"){$("pg_chk").classList.toggle("hide",pageMode!=="checking");$("pg_pck").classList.toggle("hide",pageMode!=="packing");var pageSub=$("page_sub");if(pageSub)pageSub.textContent=pageSection==="job-orders"?(pageMode==="checking"?"Checking job orders":"Packing job orders"):(pageMode==="checking"?"Checking sheets":"Packing");}else tab(ld("aa-tab")==="pck"?"pck":"chk");document.body.classList.toggle("job-orders-only",pageSection==="job-orders");
 (async function hydrateFromBackend(){
   if(!window.fetch)return;
   try{
