@@ -3,6 +3,11 @@ import type { D1Database } from "./d1";
 
 export type StitchingRecordKind = "vouchers" | "received";
 
+const MISSING_ORDER_COLUMN_DEFINITIONS: Record<string, string> = {
+  pi_total_pieces: "REAL",
+  consumption_value: "REAL",
+};
+
 const RECORD_TABLES: Record<StitchingRecordKind, string> = {
   vouchers: "stitching_issued_vouchers",
   received: "stitching_received_records",
@@ -95,13 +100,23 @@ export async function upsertJobOrder(
       .run();
   };
 
-  try {
-    await save(columns, values);
-  } catch (error) {
-    if (!(error instanceof Error) || !/no column named pi_total_pieces/i.test(error.message)) throw error;
-    const piColumnIndex = columns.indexOf("pi_total_pieces");
-    if (piColumnIndex < 0) throw error;
-    await save(columns.filter((_, index) => index !== piColumnIndex), values.filter((_, index) => index !== piColumnIndex));
+  const maxSchemaRepairs = Object.keys(MISSING_ORDER_COLUMN_DEFINITIONS).length;
+  for (let attempt = 0; attempt <= maxSchemaRepairs; attempt++) {
+    try {
+      await save(columns, values);
+      return;
+    } catch (error) {
+      const missingColumn = error instanceof Error
+        ? error.message.match(/no column named ([a-z0-9_]+)/i)?.[1]?.toLowerCase()
+        : undefined;
+      const definition = missingColumn ? MISSING_ORDER_COLUMN_DEFINITIONS[missingColumn] : undefined;
+      if (!missingColumn || !definition || attempt === maxSchemaRepairs) throw error;
+      try {
+        await db.prepare(`ALTER TABLE stitching_job_orders ADD COLUMN ${missingColumn} ${definition}`).run();
+      } catch (alterError) {
+        if (!(alterError instanceof Error) || !/duplicate column name/i.test(alterError.message)) throw alterError;
+      }
+    }
   }
 }
 
