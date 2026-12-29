@@ -23,8 +23,8 @@ export function StandaloneDepartmentPanel({
   const activePath = pathname.startsWith(historyPath) ? historyPath : pathname === jobOrdersPath ? jobOrdersPath : sheetPath;
   const sections = [
     { label: department === "packing" ? "Packing sheet" : "Checking sheet", to: sheetPath, icon: department === "packing" ? PackageCheck : ClipboardCheck },
-    { label: "Job orders", to: jobOrdersPath, icon: ClipboardCheck },
     { label: department === "packing" ? "Packing history" : "Checking history", to: historyPath, icon: History },
+    { label: "Job orders", to: jobOrdersPath, icon: ClipboardCheck },
   ] as const;
   const isHistory = pathname.startsWith(historyPath);
   const iframeSrc = pathname === jobOrdersPath ? `${src}&section=job-orders` : src;

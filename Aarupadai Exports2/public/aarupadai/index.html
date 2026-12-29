@@ -513,15 +513,17 @@ show();pRender();if(pageMode==="checking"||pageMode==="packing"){$("pg_chk").cla
       contractorSheets.forEach(function(sheet){if(!remoteSheetIds.has(sheet.id))sv(contractorSheetKey(sheet.id),sheet)});
       if(!contractorSheets.some(function(sheet){return sheet.id===selectedContractorId}))selectedContractorId=contractorSheets.length?contractorSheets[0].id:"";
       C=contractorSheets.find(function(sheet){return sheet.id===selectedContractorId})||null;persistContractorSheets();if(C&&checkingMode==="contractors")show();
+      renderJobOrders();
     }else if(res[1].ok){
       var remoteContractors=await res[1].json();
       if(remoteContractors&&remoteContractors.setup&&Array.isArray(remoteContractors.people)){remoteContractors.id="legacy";remoteContractors.mode="contractors";var existingLegacy=contractorSheets.findIndex(function(sheet){return sheet.id==="legacy"});if(existingLegacy<0)contractorSheets.push(remoteContractors);else contractorSheets[existingLegacy]=remoteContractors;C=contractorSheets.find(function(sheet){return sheet.id===selectedContractorId})||remoteContractors;selectedContractorId=C.id;persistContractorSheets();if(checkingMode==="contractors")show()}
       else if(C&&C.setup){saveCurrentContractor()}
     }
+    renderJobOrders();
     if(res[2].ok){
       var remoteDay=await res[2].json();
-      var hasRemote=remoteDay&&(remoteDay.lead||(Array.isArray(remoteDay.people)&&remoteDay.people.length>0));
-      var hasLocal=P&&(P.lead||(Array.isArray(P.people)&&P.people.length>0));
+      var hasRemote=remoteDay&&(remoteDay.lead||(Array.isArray(remoteDay.people)&&remoteDay.people.length>0)||(Array.isArray(remoteDay.jobOrders)&&remoteDay.jobOrders.length>0));
+      var hasLocal=P&&(P.lead||(Array.isArray(P.people)&&P.people.length>0)||(Array.isArray(P.jobOrders)&&P.jobOrders.length>0));
       if(hasRemote){P=remoteDay;try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}pRender()}
       else if(hasLocal){scheduleRemoteSave(PK,P)}
     }
