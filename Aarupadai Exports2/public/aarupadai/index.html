@@ -68,6 +68,13 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
 #contractor_switcher button{min-height:44px;padding:7px 10px;border-radius:8px;text-align:left;font-size:13px}
 #contractor_switcher button.active{background:#EDF1FF;border-color:var(--acc);font-weight:700}
 #contractor_switcher button span{display:block;color:var(--mute);font-size:11px;font-weight:400}
+#packing_switcher{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:0 0 14px}
+#packing_switcher button{min-height:44px;padding:7px 10px;border-radius:8px;text-align:left;font-size:13px}
+#packing_switcher button.active{background:#EDF1FF;border-color:var(--acc);font-weight:700}
+#packing_switcher button span{display:block;color:var(--mute);font-size:11px;font-weight:400}
+#packing_contractor_add{min-height:44px;border-radius:8px;font-size:13px;font-weight:650}
+#packing_contractor_modal .card{width:100%;max-width:400px;margin:0}
+#packing_contractor_modal .grid{grid-template-columns:1fr;gap:12px}
 #contractor_create_modal .card{width:100%;max-width:400px;margin:0}
 #contractor_create_modal .grid{grid-template-columns:1fr;gap:12px}
 #contractor_create_modal .contractor-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
@@ -189,10 +196,11 @@ body.job-orders-only #checking_job_orders,body.job-orders-only #pg_pck>.job-orde
 <!-- PACKING -->
 <div id="pg_pck" class="hide">
   <div class="card">
-    <h2 class="sec">Packing details</h2>
+    <div class="row"><h2 class="sec" style="margin:0">Packing details</h2><button id="packing_contractor_add" type="button">+ Add contractor</button></div>
     <label>Contractor name</label><input id="p_contractor" list="ae_con_list" placeholder="Contractor">
     <label style="margin-top:12px">Team lead name</label><input id="p_lead" list="ae_lead_list" placeholder="Team lead">
   </div>
+  <div id="packing_switcher" aria-label="Switch packing contractor"></div>
   <section class="job-orders" aria-labelledby="packing_job_orders_title">
     <div class="job-orders-head"><h2 id="packing_job_orders_title">Job orders</h2><button class="pri" id="packing_job_order_create" type="button">+ Create job order</button></div>
     <div class="tw"><table><thead><tr><th>PI number</th><th>Article number</th><th>Color</th><th class="num">Quantity</th><th>Contractor</th></tr></thead><tbody id="packing_job_orders_body"></tbody></table></div>
@@ -266,6 +274,15 @@ body.job-orders-only #checking_job_orders,body.job-orders-only #pg_pck>.job-orde
   </div>
 </div>
 
+<div id="packing_contractor_modal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="packing_contractor_title">
+  <div class="card">
+    <h2 class="sec" id="packing_contractor_title">Add packing contractor</h2>
+    <div class="grid"><div><label for="packing_contractor_name">Contractor name</label><input id="packing_contractor_name" autocomplete="name" maxlength="150"></div><div><label for="packing_contractor_lead">Team lead name</label><input id="packing_contractor_lead" maxlength="150"></div></div>
+    <div class="err" id="packing_contractor_error"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button id="packing_contractor_cancel" type="button">Cancel</button><button id="packing_contractor_save" class="pri" type="button">Add contractor</button></div>
+  </div>
+</div>
+
 <datalist id="ae_pi_list"></datalist>
 <datalist id="ae_art_list"></datalist>
 <datalist id="ae_con_list"></datalist>
@@ -290,10 +307,11 @@ document.addEventListener("click",function(e){
 });
 /* Keep checking, packing, and selected-tab data synced with D1 and cached in this browser. */
 function ld(k){try{var r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){return null}}
-var syncTimers={},CONTRACTOR_SHEET_PREFIX="qc-contractor-sheet-v1:",CONTRACTOR_SHEETS_KEY="qc-contractor-sheets-v1",CONTRACTOR_SELECTED_KEY="qc-contractor-selected-v1";
-function apiEndpointForKey(k){if(k==="qc-shift-v1")return "/api/checking/shift";if(k==="qc-contractors-v1")return "/api/checking/shift/contractors";if(k.indexOf(CONTRACTOR_SHEET_PREFIX)===0)return "/api/checking/shift/contractor-"+encodeURIComponent(k.slice(CONTRACTOR_SHEET_PREFIX.length));if(k==="pack-day-v1")return "/api/packing/day";return null}
-function setSyncMsg(k,text,isErr){var el=k.indexOf(CONTRACTOR_SHEET_PREFIX)===0?$("contractor_err"):$(k==="pack-day-v1"?"p_err":"r_err");if(!el)return;el.className=isErr?"err":"err ok";el.textContent=text}
-function scheduleRemoteSave(k,v){var ep=apiEndpointForKey(k);if(!ep||!window.fetch)return;clearTimeout(syncTimers[k]);syncTimers[k]=setTimeout(function(){fetch(ep,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(v)}).then(function(res){if(!res.ok){return res.json().catch(function(){return{}}).then(function(err){setSyncMsg(k,err.error||"Could not save changes to database.",true)})}else{var el=$(k==="pack-day-v1"?"p_err":"r_err");if(el&&el.textContent.indexOf("Could not save")===0)el.textContent="";void loadFlowData()}}).catch(function(err){console.warn("Could not sync "+k+" to backend.",err);setSyncMsg(k,"Offline: saved in browser only until reconnected.",true)})},250)}
+var syncTimers={},CONTRACTOR_SHEET_PREFIX="qc-contractor-sheet-v1:",CONTRACTOR_SHEETS_KEY="qc-contractor-sheets-v1",CONTRACTOR_SELECTED_KEY="qc-contractor-selected-v1",PACKING_SHEET_PREFIX="pack-contractor-sheet-v1:",PACKING_SHEETS_KEY="pack-contractor-sheets-v1",PACKING_SELECTED_KEY="pack-contractor-selected-v1";
+function isPackingSheetKey(k){return k==="pack-day-v1"||k.indexOf(PACKING_SHEET_PREFIX)===0}
+function apiEndpointForKey(k){if(k==="qc-shift-v1")return "/api/checking/shift";if(k==="qc-contractors-v1")return "/api/checking/shift/contractors";if(k.indexOf(CONTRACTOR_SHEET_PREFIX)===0)return "/api/checking/shift/contractor-"+encodeURIComponent(k.slice(CONTRACTOR_SHEET_PREFIX.length));if(k==="pack-day-v1")return "/api/packing/day";if(k.indexOf(PACKING_SHEET_PREFIX)===0)return "/api/packing/day/packing-contractor-"+encodeURIComponent(k.slice(PACKING_SHEET_PREFIX.length));return null}
+function setSyncMsg(k,text,isErr){var el=k.indexOf(CONTRACTOR_SHEET_PREFIX)===0?$("contractor_err"):isPackingSheetKey(k)?$("p_err"):$("r_err");if(!el)return;el.className=isErr?"err":"err ok";el.textContent=text}
+function scheduleRemoteSave(k,v){var ep=apiEndpointForKey(k);if(!ep||!window.fetch)return;clearTimeout(syncTimers[k]);syncTimers[k]=setTimeout(function(){fetch(ep,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(v)}).then(function(res){if(!res.ok){return res.json().catch(function(){return{}}).then(function(err){setSyncMsg(k,err.error||"Could not save changes to database.",true)})}else{var el=$(isPackingSheetKey(k)?"p_err":"r_err");if(el&&el.textContent.indexOf("Could not save")===0)el.textContent="";void loadFlowData()}}).catch(function(err){console.warn("Could not sync "+k+" to backend.",err);setSyncMsg(k,"Offline: saved in browser only until reconnected.",true)})},250)}
 function remoteDelete(k){var ep=apiEndpointForKey(k);if(!ep||!window.fetch)return;clearTimeout(syncTimers[k]);fetch(ep,{method:"DELETE"}).then(function(){void loadFlowData()}).catch(function(err){console.warn("Could not clear "+k+" on backend.",err)})}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}scheduleRemoteSave(k,v)}
 function rm(k){try{localStorage.removeItem(k)}catch(e){}remoteDelete(k)}
@@ -443,20 +461,29 @@ arm($("reset"),0,"Start new shift",function(){S=null;rm(KEY);show()});$("report"
 };
 
 /* PACKING */
-var PK="pack-day-v1",P=ld(PK)||{contractor:"",lead:"",people:[],jobOrders:[]};
+var PK="pack-day-v1",P=ld(PK)||{contractor:"",lead:"",people:[],jobOrders:[]},packingSheets=ld(PACKING_SHEETS_KEY),selectedPackingId=ld(PACKING_SELECTED_KEY)||"current";
+if(!Array.isArray(packingSheets)||!packingSheets.length){P.id="current";packingSheets=[P]}else{packingSheets.forEach(function(sheet,index){if(!sheet.id)sheet.id=index===0?"current":"legacy-"+index})}
+P=packingSheets.find(function(sheet){return sheet.id===selectedPackingId})||packingSheets.find(function(sheet){return sheet.id==="current"})||packingSheets[0];selectedPackingId=P.id;
+function packingSheetKey(id){return PACKING_SHEET_PREFIX+id}
+function persistPackingSheets(){try{localStorage.setItem(PACKING_SHEETS_KEY,JSON.stringify(packingSheets));localStorage.setItem(PACKING_SELECTED_KEY,JSON.stringify(selectedPackingId))}catch(e){}}
+function saveCurrentPacking(){if(!P)return;var index=packingSheets.findIndex(function(sheet){return sheet.id===P.id});if(index<0)packingSheets.push(P);else packingSheets[index]=P;selectedPackingId=P.id;persistPackingSheets();sv(P.id==="current"?PK:packingSheetKey(P.id),P)}
+function createPackingContractor(name,lead){var id="pc-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);P={id:id,contractor:name,lead:lead,people:[{name:name,entries:[]}],jobOrders:[],startedAt:Date.now()};packingSheets.push(P);selectedPackingId=id;persistPackingSheets();saveCurrentPacking();pRender()}
+function selectPackingContractor(id){var selected=packingSheets.find(function(sheet){return sheet.id===id});if(!selected)return;P=selected;selectedPackingId=id;persistPackingSheets();pRender()}
+function renderPackingSwitcher(){$("packing_switcher").innerHTML=packingSheets.map(function(sheet){return'<button type="button" data-packing-sheet="'+esc(sheet.id)+'" class="'+(sheet.id===selectedPackingId?"active":"")+'">'+esc(sheet.contractor||(sheet.id==="current"?"Current packing sheet":"Unnamed contractor"))+'<span>Team lead: '+esc(sheet.lead||"-")+'</span></button>'}).join("")}
 function orderRows(rows){return rows.length?rows.slice().reverse().map(function(o){return"<tr><td>"+esc(o.pi)+"</td><td>"+esc(o.article)+"</td><td>"+esc(o.color)+"</td><td class=\"num\">"+Number(o.quantity).toLocaleString("en-IN")+"</td><td>"+esc(o.contractor)+"</td></tr>"}).join(""):'<tr><td colspan="5" class="job-order-empty">No job orders yet.</td></tr>'}
 function renderJobOrders(){var checkingPayload=checkingMode==="contractors"?C:S,checkingRows=checkingPayload&&Array.isArray(checkingPayload.jobOrders)?checkingPayload.jobOrders:[],packingRows=Array.isArray(P.jobOrders)?P.jobOrders:[];if(pageSection==="job-orders"){var defaultOrders=S&&Array.isArray(S.jobOrders)?S.jobOrders:[],contractorOrders=contractorSheets.reduce(function(all,sheet){return all.concat(Array.isArray(sheet.jobOrders)?sheet.jobOrders:[])},[]);checkingRows=defaultOrders.concat(contractorOrders)}$("checking_job_orders_body").innerHTML=orderRows(checkingRows);$("packing_job_orders_body").innerHTML=orderRows(packingRows)}
 var jobOrderTarget="checking";
 function currentJobOrderPayload(){return jobOrderTarget==="packing"?P:(checkingMode==="contractors"?C:S)}
 function currentJobOrderContractor(){var target=currentJobOrderPayload();return jobOrderTarget==="packing"?(target.contractor||""):(target&&target.setup&&target.setup.con||"")}
 function openJobOrder(target){jobOrderTarget=target;$("job_order_pi").value="";$("job_order_article").value="";$("job_order_color").value="";$("job_order_quantity").value="";$("job_order_contractor").value=currentJobOrderContractor();$("job_order_error").textContent="";$("job_order_modal").classList.remove("hide");$("job_order_pi").focus()}
-function saveJobOrder(){var pi=$("job_order_pi").value.trim(),article=$("job_order_article").value.trim(),color=$("job_order_color").value.trim(),quantity=Number($("job_order_quantity").value),contractor=$("job_order_contractor").value.trim();if(!pi||!article||!color||!contractor||!Number.isInteger(quantity)||quantity<1){$("job_order_error").textContent="Enter PI number, article number, color, a valid quantity, and contractor name.";return}if(jobOrderTarget==="checking"&&checkingMode==="contractors"&&!C)createContractorSheet(contractor,"");if(jobOrderTarget==="checking"&&checkingMode==="default"&&!S){S={setup:{con:contractor,lead:"",shift:"8",amt:0,count:1,rate:1},people:[],jobOrders:[]};sv(KEY,S)}var payload=currentJobOrderPayload();if(!payload){$("job_order_error").textContent="Select a contractor sheet before creating this job order.";return}if(!Array.isArray(payload.jobOrders))payload.jobOrders=[];payload.jobOrders.push({id:docId(),pi:pi,article:article,color:color,quantity:quantity,contractor:contractor,createdAt:Date.now()});if(jobOrderTarget==="packing"){sv(PK,P);pRender()}else if(checkingMode==="contractors"){saveCurrentContractor();renderContractor()}else{sv(KEY,S);render()}$("job_order_modal").classList.add("hide");renderJobOrders()}
+function saveJobOrder(){var pi=$("job_order_pi").value.trim(),article=$("job_order_article").value.trim(),color=$("job_order_color").value.trim(),quantity=Number($("job_order_quantity").value),contractor=$("job_order_contractor").value.trim();if(!pi||!article||!color||!contractor||!Number.isInteger(quantity)||quantity<1){$("job_order_error").textContent="Enter PI number, article number, color, a valid quantity, and contractor name.";return}if(jobOrderTarget==="checking"&&checkingMode==="contractors"&&!C)createContractorSheet(contractor,"");if(jobOrderTarget==="checking"&&checkingMode==="default"&&!S){S={setup:{con:contractor,lead:"",shift:"8",amt:0,count:1,rate:1},people:[],jobOrders:[]};sv(KEY,S)}var payload=currentJobOrderPayload();if(!payload){$("job_order_error").textContent="Select a contractor sheet before creating this job order.";return}if(!Array.isArray(payload.jobOrders))payload.jobOrders=[];payload.jobOrders.push({id:docId(),pi:pi,article:article,color:color,quantity:quantity,contractor:contractor,createdAt:Date.now()});if(jobOrderTarget==="packing"){saveCurrentPacking();pRender()}else if(checkingMode==="contractors"){saveCurrentContractor();renderContractor()}else{sv(KEY,S);render()}$("job_order_modal").classList.add("hide");renderJobOrders()}
 $("checking_job_order_create").onclick=function(){openJobOrder("checking")};$("packing_job_order_create").onclick=function(){openJobOrder("packing")};$("job_order_cancel").onclick=function(){$("job_order_modal").classList.add("hide")};$("job_order_save").onclick=saveJobOrder;$("job_order_modal").addEventListener("click",function(e){if(e.target===$("job_order_modal"))$("job_order_modal").classList.add("hide")});$("job_order_modal").addEventListener("keydown",function(e){if(e.key==="Escape")$("job_order_modal").classList.add("hide");if(e.key==="Enter")saveJobOrder()});
 function ptot(p){return p.entries.reduce(function(a,e){return a+e.n},0)}
 function ppay(p){return p.entries.reduce(function(a,e){return a+e.n*(e.price||0)},0)}
 function pRender(){
   $("p_contractor").value=P.contractor||"";
   $("p_lead").value=P.lead;
+  renderPackingSwitcher();
   $("p_empty").classList.toggle("hide",P.people.length>0);
   var h="";
   P.people.forEach(function(p,i){
@@ -470,12 +497,18 @@ function pRender(){
   $("p_body").querySelectorAll("button[data-padd]").forEach(function(button){button.onclick=function(){var index=Number(button.getAttribute("data-padd")),person=P.people[index];if(person)openM("pck",index,"Add entry: "+(person.name||"Person "+(index+1)))}});
   renderJobOrders();
 }
-$("p_lead").addEventListener("input",function(e){P.lead=e.target.value;sv(PK,P)});
-$("p_contractor").addEventListener("input",function(e){P.contractor=e.target.value;sv(PK,P)});
-$("p_add").onclick=function(){P.people.push({name:"",entries:[]});sv(PK,P);pRender();var n=document.querySelector('[data-pn="'+(P.people.length-1)+'"]');if(n)n.focus()};
+$("p_lead").addEventListener("input",function(e){P.lead=e.target.value;saveCurrentPacking();renderPackingSwitcher()});
+$("p_contractor").addEventListener("input",function(e){P.contractor=e.target.value;saveCurrentPacking();renderPackingSwitcher()});
+$("packing_contractor_add").onclick=function(){$("packing_contractor_name").value="";$("packing_contractor_lead").value="";$("packing_contractor_error").textContent="";$("packing_contractor_modal").classList.remove("hide");$("packing_contractor_name").focus()};
+$("packing_contractor_cancel").onclick=function(){$("packing_contractor_modal").classList.add("hide")};
+$("packing_contractor_save").onclick=function(){var name=$("packing_contractor_name").value.trim(),lead=$("packing_contractor_lead").value.trim();if(!name){$("packing_contractor_error").textContent="Please enter the contractor name.";return}$("packing_contractor_modal").classList.add("hide");createPackingContractor(name,lead)};
+$("packing_contractor_modal").addEventListener("click",function(e){if(e.target===$("packing_contractor_modal"))$("packing_contractor_modal").classList.add("hide")});
+$("packing_contractor_modal").addEventListener("keydown",function(e){if(e.key==="Escape")$("packing_contractor_modal").classList.add("hide");if(e.key==="Enter")$("packing_contractor_save").click()});
+$("packing_switcher").addEventListener("click",function(e){var button=e.target.closest("button[data-packing-sheet]");if(button)selectPackingContractor(button.getAttribute("data-packing-sheet"))});
+$("p_add").onclick=function(){P.people.push({name:"",entries:[]});saveCurrentPacking();pRender();var n=document.querySelector('[data-pn="'+(P.people.length-1)+'"]');if(n)n.focus()};
 $("p_body").addEventListener("input",function(e){var t=e.target,a=t.getAttribute("data-pn"),b=t.getAttribute("data-pd");
-  if(a!==null)P.people[+a].name=t.value;else return;sv(PK,P)});
-arm($("p_reset"),0,"Start new sheet",function(){P={contractor:"",lead:"",people:[]};rm(PK);pRender()});
+  if(a!==null)P.people[+a].name=t.value;else return;saveCurrentPacking()});
+arm($("p_reset"),0,"Start new sheet",function(){P={id:P.id,contractor:"",lead:"",people:[],jobOrders:[]};saveCurrentPacking();pRender()});
 $("p_report").onclick=function(){
   var doc=mk("p_err");if(!doc)return;
   if(!P.people.length){$("p_err").textContent="Add at least one person before exporting.";return}
@@ -499,7 +532,8 @@ show();pRender();if(pageMode==="checking"||pageMode==="packing"){$("pg_chk").cla
       fetch("/api/checking/shift",{cache:"no-store"}),
       fetch("/api/checking/shift/contractors",{cache:"no-store"}),
       fetch("/api/packing/day",{cache:"no-store"}),
-      fetch("/api/checking/shifts",{cache:"no-store"})
+      fetch("/api/checking/shifts",{cache:"no-store"}),
+      fetch("/api/packing/days",{cache:"no-store"})
     ]);
     if(res[0].ok){
       var remoteShift=await res[0].json();
@@ -520,12 +554,20 @@ show();pRender();if(pageMode==="checking"||pageMode==="packing"){$("pg_chk").cla
       else if(C&&C.setup){saveCurrentContractor()}
     }
     renderJobOrders();
-    if(res[2].ok){
+    if(res[2].ok&&selectedPackingId==="current"){
       var remoteDay=await res[2].json();
       var hasRemote=remoteDay&&(remoteDay.lead||(Array.isArray(remoteDay.people)&&remoteDay.people.length>0)||(Array.isArray(remoteDay.jobOrders)&&remoteDay.jobOrders.length>0));
       var hasLocal=P&&(P.lead||(Array.isArray(P.people)&&P.people.length>0)||(Array.isArray(P.jobOrders)&&P.jobOrders.length>0));
-      if(hasRemote){P=remoteDay;try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}pRender()}
+      if(hasRemote){P=Object.assign({},remoteDay,{id:"current"});try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}pRender()}
       else if(hasLocal){scheduleRemoteSave(PK,P)}
+    }
+    if(res[4].ok){
+      var remotePackingDays=await res[4].json(),packingMap=new Map(packingSheets.map(function(sheet){return[sheet.id,sheet]})),remotePackingIds=new Set();
+      remotePackingDays.forEach(function(row){if(!row||!row.day)return;var id=row.id==="current"?"current":String(row.id).indexOf("packing-contractor-")===0?String(row.id).slice("packing-contractor-".length):"";if(!id)return;remotePackingIds.add(id);packingMap.set(id,Object.assign({},row.day,{id:id}))});
+      packingSheets=Array.from(packingMap.values());
+      packingSheets.forEach(function(sheet){if(!remotePackingIds.has(sheet.id))sv(sheet.id==="current"?PK:packingSheetKey(sheet.id),sheet)});
+      if(!packingSheets.some(function(sheet){return sheet.id===selectedPackingId}))selectedPackingId=packingSheets.some(function(sheet){return sheet.id==="current"})?"current":packingSheets.length?packingSheets[0].id:"current";
+      P=packingSheets.find(function(sheet){return sheet.id===selectedPackingId})||{id:"current",contractor:"",lead:"",people:[],jobOrders:[]};persistPackingSheets();pRender();
     }
     void loadSuggestions();
     void loadFlowData();

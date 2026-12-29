@@ -17,6 +17,7 @@ function safeParseDay(json: string): PackingDay | null {
       contractor: typeof parsed.contractor === "string" ? parsed.contractor : "",
       lead: typeof parsed.lead === "string" ? parsed.lead : "",
       people: parsed.people,
+      jobOrders: Array.isArray(parsed.jobOrders) ? parsed.jobOrders : [],
     };
   } catch {
     return null;
@@ -73,6 +74,7 @@ export async function savePackingDay(
     contractor: day.contractor?.trim() ?? "",
     lead: day.lead.trim(),
     people: day.people,
+    jobOrders: day.jobOrders ?? [],
   };
   const summary = computePackingSummary(normalized, id);
 
