@@ -52,6 +52,55 @@ tfoot td{font-weight:700;border-bottom:none}
 button:hover{border-color:#102a70}button.pri:hover,.tabs button.on:hover{background:#102a70;border-color:#102a70}
 input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 @media(max-width:767px){main{width:100%;max-width:none;margin:0;padding:12px 12px 32px}.card{padding:16px;margin-bottom:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field-wide{grid-column:1/-1}input,select{height:44px;min-width:0;padding:9px 10px;font-size:16px}.form-actions{width:100%;height:48px;margin-top:2px}.tw{overflow-x:hidden}table{min-width:0;width:100%;table-layout:fixed}th,td{padding:7px 4px;font-size:10px;overflow-wrap:anywhere}th{font-size:10px}.quit-status{white-space:normal}.row{gap:8px}.row button{min-width:0}.row #p_report{flex:1 1 100%!important}.row #p_add{flex:1 1 100%}.info{gap:6px 10px;font-size:12px}.modal{padding:12px}}
+/* Contractors checking is a flat, responsive sheet. */
+main:has(#contractor_work:not(.hide)){max-width:832px}
+#checking_modes{display:flex;gap:0;padding:3px;border:1px solid var(--line);border-radius:8px;background:#F4F6FA;margin-bottom:16px}
+#checking_modes button{flex:1;min-height:44px;padding:8px 14px;border:0;border-radius:6px;background:transparent;color:var(--acc);font-weight:650}
+#checking_modes button.on{background:var(--acc);color:#fff}
+#contractor_work .contractor-info-row,#contractor_work .contractor-add-row,#contractor_work .contractor-entries,#contractor_work .contractor-actions{background:transparent;border:0;border-top:0;border-radius:0;box-shadow:none;padding:0;margin:0}
+#contractor_work .contractor-info-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+#contractor_info{flex:1 1 auto;gap:4px 8px;font-size:14px;line-height:1.4}
+#contractor_info span+span::before{content:"·";margin-right:8px;color:var(--mute)}
+#contractor_work .err:empty{min-height:0;margin:0}
+#contractor_work #contractor_reset{flex:0 0 auto;min-height:44px;padding:8px 4px;border:0;background:transparent;color:var(--acc);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+#contractor_work .contractor-add-row{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+#contractor_add{width:100%;min-height:48px;padding:12px 16px;border-radius:8px;font-weight:700}
+#contractor_err{margin:4px 0 0}
+#contractor_work .contractor-entries{margin-bottom:14px}
+#contractor_entries{overflow:visible}
+#contractor_entries table{width:100%;min-width:0;table-layout:fixed}
+#contractor_entries th,#contractor_entries td{padding:10px 8px;font-size:13px}
+#contractor_entries th:first-child{width:25%}#contractor_entries th:nth-child(2){width:22%}#contractor_entries th:nth-child(3){width:33%}#contractor_entries th:nth-child(4){width:20%}
+#contractor_entries .empty{padding:20px 8px;font-size:0}
+#contractor_entries .empty::after{content:"No pieces yet. Tap + Add pieces to start.";font-size:14px}
+#contractor_work .contractor-total{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:12px 16px;border-radius:8px;background:#EDF1FF;color:var(--acc);font-weight:650}
+#contractor_grand{font-size:24px;font-weight:800}
+#contractor_work .contractor-actions{padding:0 0 4px}
+#contractor_work .contractor-actions .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#contractor_work .contractor-actions button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--acc);font-weight:600}
+#contractor_work .contractor-actions button:disabled{opacity:.48;cursor:not-allowed}
+#contractor_work #contractor_report_msg{grid-column:1/-1}
+@media(max-width:767px){
+  main:has(#contractor_work:not(.hide)){padding:12px 16px calc(150px + env(safe-area-inset-bottom,0px))}
+  #checking_modes{margin-bottom:16px}
+  #contractor_work .contractor-info-row{align-items:flex-start;gap:8px}
+  #contractor_info{flex-wrap:wrap;min-width:0;font-size:13px}
+  #contractor_work #contractor_reset{max-width:128px;text-align:right;white-space:normal}
+  #contractor_entries table{display:table}
+  #contractor_entries thead{display:none}
+  #contractor_entries tbody{display:block}
+  #contractor_entries tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:2px 8px;padding:12px 0;border-bottom:1px solid var(--line)}
+  #contractor_entries tbody td{display:block;min-width:0;padding:0;border:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+  #contractor_entries tbody td:nth-child(1){grid-column:1/3;grid-row:2;color:var(--mute);font-size:12px}
+  #contractor_entries tbody td:nth-child(2){grid-column:1;grid-row:1}
+  #contractor_entries tbody td:nth-child(3){grid-column:2;grid-row:1}
+  #contractor_entries tbody td:nth-child(4){grid-column:3;grid-row:1/3;align-self:center;text-align:right}
+  #contractor_entries tbody tr:has(td[colspan]){display:block;padding:8px 0;border:0}
+  #contractor_entries .empty{display:block;padding:18px 4px;text-align:center}
+  #contractor_work .contractor-actions{position:fixed;z-index:10;right:0;bottom:0;left:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:rgba(255,255,255,.98)}
+  #contractor_work .contractor-actions .grid{gap:8px}
+  #contractor_work .contractor-actions button{padding:9px 8px}
+}
 </style>
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/jspdf-autotable-3.8.2.min.js"></script>
@@ -83,10 +132,10 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
 </section>
 <section id="work" class="hide">
   <div id="contractor_work" class="hide">
-    <div class="card row"><div class="info" id="contractor_info"></div><button class="sm" id="contractor_reset">Start new checking</button></div>
-    <div class="card"><button class="pri" id="contractor_add" style="width:100%;padding:14px">+ Add pieces</button><div class="err" id="contractor_err"></div></div>
-    <div class="card tw"><table><thead><tr><th>Date &amp; time</th><th>PI number</th><th>Article number</th><th class="num">No. of pieces</th></tr></thead><tbody id="contractor_tbody"></tbody><tfoot><tr><td colspan="3">Total pieces checked</td><td class="num" id="contractor_grand">0</td></tr></tfoot></table></div>
-    <div class="card"><div class="grid"><button class="pri" id="contractor_save_report">Save to history</button><button id="contractor_export_report">Export PDF</button></div><div class="err" id="contractor_report_msg"></div></div>
+    <div class="contractor-info-row"><div class="info" id="contractor_info"></div><button class="sm" id="contractor_reset">Start new checking</button></div>
+    <div class="contractor-total"><span>Total pieces checked</span><strong class="num" id="contractor_grand">0</strong></div>
+    <div class="contractor-entries" id="contractor_entries"><table><thead><tr><th>Date &amp; time</th><th>PI number</th><th>Article number</th><th class="num">No. of pieces</th></tr></thead><tbody id="contractor_tbody"></tbody></table></div>
+    <div class="contractor-actions"><div class="contractor-add-row"><button class="pri" id="contractor_add" style="width:100%;padding:14px">+ Add pieces</button><div class="err" id="contractor_err"></div></div><div class="grid"><button id="contractor_save_report">Save to history</button><button id="contractor_export_report">Export PDF</button></div><div class="err" id="contractor_report_msg"></div></div>
   </div>
   <div id="default_work">
   <div class="card row"><div class="info" id="info"></div><button class="sm" id="reset">Start new shift</button></div>
@@ -244,7 +293,7 @@ function overtimeHours(p){return Number(p.overtimeHours)||0}
 function overtimePay(p){return Number(p.overtimePay)||0}
 function totalOvertimePay(){return S.people.reduce(function(sum,p){return sum+overtimePay(p)},0)}
 function show(){var active=checkingMode==="contractors"?C:S;$("setup").classList.toggle("hide",!!active);$("work").classList.toggle("hide",!active);$("default_setup").classList.toggle("hide",checkingMode!=="default");$("contractor_setup").classList.toggle("hide",checkingMode!=="contractors");$("default_work").classList.toggle("hide",checkingMode!=="default");$("contractor_work").classList.toggle("hide",checkingMode!=="contractors");$("checking_default_mode").classList.toggle("on",checkingMode==="default");$("checking_contractors_mode").classList.toggle("on",checkingMode==="contractors");if(active){if(checkingMode==="contractors")renderContractor();else render()}}
-function renderContractor(){if(!C)return;var c=C.setup,entries=C.people[0].entries||[];$("contractor_info").innerHTML="<span>Contractor: <b>"+esc(c.con)+"</b></span><span>Team lead: <b>"+esc(c.lead||"-")+"</b></span>";$("contractor_tbody").innerHTML=entries.map(function(e){return"<tr><td>"+fmtFull(e.ts)+"</td><td>"+esc(e.po||"-")+"</td><td>"+esc(e.art)+"</td><td class=\"num\"><b>"+Number(e.pcs||0).toLocaleString("en-IN")+"</b></td></tr>"}).join("")||'<tr><td colspan="4" class="empty">No pieces added yet.</td></tr>';$("contractor_grand").textContent=entries.reduce(function(sum,e){return sum+(Number(e.pcs)||0)},0).toLocaleString("en-IN")}
+function renderContractor(){if(!C)return;var c=C.setup,entries=C.people[0].entries||[],newestFirst=entries.slice().sort(function(a,b){return(Number(b.ts)||0)-(Number(a.ts)||0)}),total=entries.reduce(function(sum,e){return sum+(Number(e.pcs)||0)},0);$("contractor_info").innerHTML="<span>Contractor: <b>"+esc(c.con)+"</b></span><span>Team lead: <b>"+esc(c.lead||"-")+"</b></span>";$("contractor_tbody").innerHTML=newestFirst.map(function(e){return"<tr><td>"+fmtFull(e.ts)+"</td><td>"+esc(e.po||"-")+"</td><td>"+esc(e.art)+"</td><td class=\"num\"><b>"+Number(e.pcs||0).toLocaleString("en-IN")+"</b></td></tr>"}).join("")||'<tr><td colspan="4" class="empty">No pieces added yet.</td></tr>';$("contractor_grand").textContent=total.toLocaleString("en-IN");$("contractor_save_report").disabled=total===0;$("contractor_export_report").disabled=total===0}
 function chooseCheckingMode(next){checkingMode=next;try{localStorage.setItem("qc-checking-mode-v1",JSON.stringify(next))}catch(e){}show()}
 $("checking_default_mode").onclick=function(){chooseCheckingMode("default")};$("checking_contractors_mode").onclick=function(){chooseCheckingMode("contractors")};
 $("contractor_add").onclick=function(){openM("contractor",0,"Add pieces")};
