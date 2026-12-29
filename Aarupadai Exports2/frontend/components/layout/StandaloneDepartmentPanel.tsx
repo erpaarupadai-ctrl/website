@@ -18,7 +18,7 @@ export function StandaloneDepartmentPanel({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const department = src.includes("mode=packing") ? "packing" : "checking";
   const sheetPath = department === "packing" ? "/packing" : "/checking";
-  const jobOrdersPath = `${sheetPath}/job-orders`;
+  const jobOrdersPath = department === "packing" ? "/packing-job-orders" : "/checking-job-orders";
   const historyPath = department === "packing" ? "/packing/history" : "/checking/history";
   const activePath = pathname.startsWith(historyPath) ? historyPath : pathname === jobOrdersPath ? jobOrdersPath : sheetPath;
   const sections = [

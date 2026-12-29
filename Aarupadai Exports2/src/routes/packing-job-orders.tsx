@@ -14,7 +14,7 @@ function PackingJobOrdersPage() {
   );
 }
 
-export const Route = createFileRoute("/packing/job-orders")({
+export const Route = createFileRoute("/packing-job-orders")({
   head: () => ({ meta: [{ title: "Aarupadai Exports | Packing Job Orders" }] }),
   component: PackingJobOrdersPage,
 });
