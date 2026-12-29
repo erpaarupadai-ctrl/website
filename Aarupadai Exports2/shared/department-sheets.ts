@@ -10,6 +10,7 @@ export const checkingEntrySchema = z
     po: z.string().trim().max(120).optional(),
     pi: z.string().trim().max(120).optional(),
     art: z.string().trim().min(1, "Article number is required.").max(120),
+    color: z.string().trim().max(120).optional().default(""),
     ts: z.coerce.number().finite().optional(),
   })
   .transform((entry) => {
@@ -17,6 +18,7 @@ export const checkingEntrySchema = z
     const out: CheckingEntry = {
       pcs: entry.pcs,
       art: entry.art,
+      color: entry.color,
       ts: entry.ts && entry.ts > 0 ? entry.ts : Date.now(),
     };
     if (piValue) {
@@ -79,6 +81,7 @@ export const checkingShiftSchema = z.object({
 export const packingEntrySchema = z.object({
   pi: z.string().trim().min(1, "PI number is required.").max(120),
   art: z.string().trim().min(1, "Article number is required.").max(120),
+  color: z.string().trim().max(120).optional().default(""),
   n: z.coerce
     .number()
     .int("Packs must be a whole number.")
@@ -127,6 +130,7 @@ export type CheckingEntry = {
   po?: string;
   pi?: string;
   art: string;
+  color: string;
   ts: number;
 };
 
@@ -156,6 +160,7 @@ export type CheckingShift = {
 export type PackingEntry = {
   pi: string;
   art: string;
+  color: string;
   n: number;
   price: number;
   ts: number;

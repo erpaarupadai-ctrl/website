@@ -80,7 +80,7 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
 #contractor_entries{overflow:visible}
 #contractor_entries table{width:100%;min-width:0;table-layout:fixed}
 #contractor_entries th,#contractor_entries td{padding:10px 8px;font-size:13px}
-#contractor_entries th:first-child{width:25%}#contractor_entries th:nth-child(2){width:22%}#contractor_entries th:nth-child(3){width:33%}#contractor_entries th:nth-child(4){width:20%}
+#contractor_entries th:first-child{width:23%}#contractor_entries th:nth-child(2){width:19%}#contractor_entries th:nth-child(3){width:23%}#contractor_entries th:nth-child(4){width:17%}#contractor_entries th:nth-child(5){width:18%}
 #contractor_entries .empty{padding:20px 8px;font-size:0}
 #contractor_entries .empty::after{content:"No pieces yet. Tap + Add pieces to start.";font-size:14px}
 #contractor_work .contractor-total{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:60px;margin:0 0 14px;padding:12px 16px;border-radius:8px;background:#EDF1FF;color:var(--acc);font-weight:650}
@@ -108,10 +108,11 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
   #contractor_entries tbody{display:block}
   #contractor_entries tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:2px 8px;padding:12px 0;border-bottom:1px solid var(--line)}
   #contractor_entries tbody td{display:block;min-width:0;padding:0;border:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
-  #contractor_entries tbody td:nth-child(1){grid-column:1/3;grid-row:2;color:var(--mute);font-size:12px}
+  #contractor_entries tbody td:nth-child(1){grid-column:1;grid-row:2;color:var(--mute);font-size:12px}
   #contractor_entries tbody td:nth-child(2){grid-column:1;grid-row:1}
   #contractor_entries tbody td:nth-child(3){grid-column:2;grid-row:1}
-  #contractor_entries tbody td:nth-child(4){grid-column:3;grid-row:1/3;align-self:center;text-align:right}
+  #contractor_entries tbody td:nth-child(4){grid-column:2;grid-row:2;color:var(--mute);font-size:12px}
+  #contractor_entries tbody td:nth-child(5){grid-column:3;grid-row:1/3;align-self:center;text-align:right}
   #contractor_entries tbody tr:has(td[colspan]){display:block;padding:8px 0;border:0}
   #contractor_entries .empty{display:block;padding:18px 4px;text-align:center}
   #contractor_work .contractor-actions{position:fixed;z-index:10;right:0;bottom:0;left:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:rgba(255,255,255,.98)}
@@ -165,7 +166,7 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
   <div id="contractor_work" class="hide">
     <div class="contractor-info-row"><div class="info" id="contractor_info"></div><div class="contractor-info-actions"><button id="contractor_new" type="button">+ Add contractor</button><button class="sm" id="contractor_reset">Start new checking</button></div></div>
     <div id="contractor_switcher" aria-label="Switch contractor checking sheet"></div>
-    <div class="contractor-data-layout"><div class="contractor-entries" id="contractor_entries"><table><thead><tr><th>Date &amp; time</th><th>PI number</th><th>Article number</th><th class="num">No. of pieces</th></tr></thead><tbody id="contractor_tbody"></tbody></table></div><div class="contractor-total"><span>Total pieces checked</span><strong class="num" id="contractor_grand">0</strong></div></div>
+    <div class="contractor-data-layout"><div class="contractor-entries" id="contractor_entries"><table><thead><tr><th>Date &amp; time</th><th>PI number</th><th>Article number</th><th>Color</th><th class="num">No. of pieces</th></tr></thead><tbody id="contractor_tbody"></tbody></table></div><div class="contractor-total"><span>Total pieces checked</span><strong class="num" id="contractor_grand">0</strong></div></div>
     <div class="contractor-actions"><div class="contractor-add-row"><button class="pri" id="contractor_add" style="width:100%;padding:14px">+ Add pieces</button><div class="err" id="contractor_err"></div></div><div class="grid"><button id="contractor_save_report">Save to history</button><button id="contractor_export_report">Export PDF</button></div><div class="err" id="contractor_report_msg"></div></div>
   </div>
   <div id="default_work">
@@ -230,7 +231,8 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
     <h2 style="margin:0 0 10px;font-size:18px" id="m_title">Add entry</h2>
     <div id="m_po_w"><label>PI number</label><input id="m_po" list="ae_pi_list"><div style="height:10px"></div></div>
     <div id="m_pi_w"><label>PI number</label><input id="m_pi" list="ae_pi_list"><div style="height:10px"></div></div>
-    <label>Article number</label><input id="m_art" list="ae_art_list"><div id="m_flow_hint" class="log" style="margin:4px 0 8px"></div>
+    <label>Article number</label><input id="m_art" list="ae_art_list">
+    <label for="m_color" style="margin-top:8px">Color</label><input id="m_color" maxlength="120"><div id="m_flow_hint" class="log" style="margin:4px 0 8px"></div>
     <label id="m_n_l">No. of packs</label><input id="m_n" type="number" min="1" inputmode="numeric">
     <div id="m_price_w"><label>Price per pack</label><input id="m_price" type="number" min="0" step="0.01" inputmode="decimal"></div>
     <div class="err" id="m_err"></div>
@@ -314,19 +316,20 @@ function loadFlowData(){if(!window.fetch)return;return fetch("/api/department-ex
 function loadSuggestions(){if(!window.fetch)return;var ep=pageMode==="packing"?"/api/packing/suggestions":"/api/checking/suggestions";return fetch(ep,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(s){if(!s)return;fillDatalist("ae_pi_list",s.piNos);fillDatalist("ae_art_list",s.articleNos);fillDatalist("ae_con_list",s.contractors);fillDatalist("ae_lead_list",s.teamLeads)}).catch(function(){})}
 ["m_po","m_pi","m_art"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",updateFlowHint)});
 function openM(m,i,title){mode=m;mi=i;$("m_title").textContent=title;$("m_price_w").classList.toggle("hide",m!=="pck");$("m_pi_w").classList.toggle("hide",m!=="pck");$("m_po_w").classList.toggle("hide",m!=="chk"&&m!=="contractor");$("m_po").value="";$("m_n_l").textContent=m==="pck"?"No. of packs":"No. of pieces";$("m_pi").value="";$("m_n").value="";$("m_price").value="";$("m_err").textContent="";
-  var L=m==="pck"?P.people[i].entries:m==="contractor"?C.people[0].entries:S.people[i].entries,last=L[L.length-1];$("m_art").value=last?last.art:"";if(m==="pck"&&last)$("m_pi").value=last.pi;if((m==="chk"||m==="contractor")&&last)$("m_po").value=last.po||last.pi||"";
+  var L=m==="pck"?P.people[i].entries:m==="contractor"?C.people[0].entries:S.people[i].entries,last=L[L.length-1];$("m_art").value=last?last.art:"";$("m_color").value=last?last.color||"":"";if(m==="pck"&&last)$("m_pi").value=last.pi;if((m==="chk"||m==="contractor")&&last)$("m_po").value=last.po||last.pi||"";
   updateFlowHint();$("modal").classList.remove("hide");(m==="pck"?$("m_pi"):$("m_po")).focus()}
 function closeM(){$("modal").classList.add("hide");mode=null}
 $("m_cancel").onclick=closeM;
 $("m_save").onclick=function(){
-  var n=parseInt($("m_n").value,10),art=$("m_art").value.trim(),pi=$("m_pi").value.trim(),po=$("m_po").value.trim(),price=parseFloat($("m_price").value);
+  var n=parseInt($("m_n").value,10),art=$("m_art").value.trim(),color=$("m_color").value.trim(),pi=$("m_pi").value.trim(),po=$("m_po").value.trim(),price=parseFloat($("m_price").value);
   if(mode==="pck"&&!pi){$("m_err").textContent="Enter the PI number.";return}
   if((mode==="chk"||mode==="contractor")&&!po){$("m_err").textContent="Enter the PI number.";return}
   if(!art){$("m_err").textContent="Enter the article number.";return}
+  if(!color){$("m_err").textContent="Enter the color.";return}
   if(!(n>=1)){$("m_err").textContent=mode==="pck"?"Enter the number of packs.":"Enter the number of pieces.";return}
-  if(mode==="pck"){if(isNaN(price)||price<0){$("m_err").textContent="Enter a valid price.";return}P.people[mi].entries.push({pi:pi,art:art,n:n,price:price,ts:Date.now()});sv(PK,P);closeM();pRender()}
-  else if(mode==="contractor"){C.people[0].entries.push({pcs:n,po:po,art:art,ts:Date.now()});saveCurrentContractor();closeM();renderContractor()}
-  else{S.people[mi].entries.push({pcs:n,po:po,pi:po,art:art,ts:Date.now()});sv(KEY,S);closeM();render()}
+  if(mode==="pck"){if(isNaN(price)||price<0){$("m_err").textContent="Enter a valid price.";return}P.people[mi].entries.push({pi:pi,art:art,color:color,n:n,price:price,ts:Date.now()});sv(PK,P);closeM();pRender()}
+  else if(mode==="contractor"){C.people[0].entries.push({pcs:n,po:po,art:art,color:color,ts:Date.now()});saveCurrentContractor();closeM();renderContractor()}
+  else{S.people[mi].entries.push({pcs:n,po:po,pi:po,art:art,color:color,ts:Date.now()});sv(KEY,S);closeM();render()}
 };
 $("modal").addEventListener("keydown",function(e){if(e.key==="Enter")$("m_save").click();if(e.key==="Escape")closeM()});
 
@@ -367,7 +370,7 @@ function renderContractor(){
   if(!contractorSheets.some(function(sheet){return sheet.id===C.id}))contractorSheets.push(C);
   $("contractor_info").innerHTML="<span>Contractor: <b>"+esc(c.con)+"</b></span><span>Team lead: <b>"+esc(c.lead||"-")+"</b></span>";
   $("contractor_switcher").innerHTML=contractorSheets.map(function(sheet){return'<button type="button" data-contractor-sheet="'+esc(sheet.id)+'" class="'+(sheet.id===C.id?"active":"")+'">'+esc(sheet.setup.con)+'<span>Team lead: '+esc(sheet.setup.lead||"-")+'</span></button>'}).join("");
-  $("contractor_tbody").innerHTML=newestFirst.map(function(e){return"<tr><td>"+fmtFull(e.ts)+"</td><td>"+esc(e.po||"-")+"</td><td>"+esc(e.art)+"</td><td class=\"num\"><b>"+Number(e.pcs||0).toLocaleString("en-IN")+"</b></td></tr>"}).join("")||'<tr><td colspan="4" class="empty">No pieces added yet.</td></tr>';
+  $("contractor_tbody").innerHTML=newestFirst.map(function(e){return"<tr><td>"+fmtFull(e.ts)+"</td><td>"+esc(e.po||"-")+"</td><td>"+esc(e.art)+"</td><td>"+esc(e.color||"-")+"</td><td class=\"num\"><b>"+Number(e.pcs||0).toLocaleString("en-IN")+"</b></td></tr>"}).join("")||'<tr><td colspan="5" class="empty">No pieces added yet.</td></tr>';
   $("contractor_grand").textContent=total.toLocaleString("en-IN");$("contractor_save_report").disabled=total===0;$("contractor_export_report").disabled=total===0;
 }
 function chooseCheckingMode(next){checkingMode=next;try{localStorage.setItem("qc-checking-mode-v1",JSON.stringify(next))}catch(e){}show()}
@@ -382,13 +385,13 @@ $("contractor_switcher").addEventListener("click",function(event){var button=eve
 $("start_contractors").onclick=function(){var con=$("c_con").value.trim(),lead=$("c_lead").value.trim();if(!con){$("c_err").textContent="Please enter the contractor name.";return}$("c_err").textContent="";createContractorSheet(con,lead)};
 arm($("contractor_reset"),0,"Start new checking",removeCurrentContractorSheet);
 $("contractor_save_report").onclick=async function(){var message=$("contractor_report_msg"),entries=C&&C.people[0].entries||[];message.className="err";if(!entries.length){message.textContent="Add at least one piece entry before saving the report.";return}var record={id:docId(),department:"checking",createdAt:new Date().toISOString(),payload:JSON.parse(JSON.stringify(C))};try{var history=ld("ae-department-exports-v1")||[];history.unshift(record);localStorage.setItem("ae-department-exports-v1",JSON.stringify(history));message.className="err ok";message.textContent="Saved to this device's checking history."}catch(e){message.textContent="Could not save checking history on this device.";return}try{var response=await fetch("/api/department-exports",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(record)});if(!response.ok)throw new Error("save failed");message.textContent="Saved to checking history."}catch(e){message.textContent="Saved on this device. Server history is unavailable right now."}};
-$("contractor_export_report").onclick=function(){var entries=C&&C.people[0].entries||[],doc=mk("contractor_report_msg");if(!doc)return;if(!entries.length){$("contractor_report_msg").textContent="Add at least one piece entry before exporting.";return}var reportId=docId(),total=entries.reduce(function(sum,e){return sum+(Number(e.pcs)||0)},0);head(doc,"Contractor Checking",reportId);var y=doc.T({startY:52,head:[["Checking details",""]],body:[["Contractor",C.setup.con],["Team lead",C.setup.lead||"-"],["Total entries",String(entries.length)],["Total pieces checked",String(total)]],columnStyles:{0:{cellWidth:65,fontStyle:"bold"}}});doc.T({startY:y+8,head:[["Date & time","PI number","Article number","Pieces"]],body:entries.map(function(e){return[fmtFull(e.ts),e.po||"-",e.art,String(e.pcs)]}),columnStyles:{3:{halign:"right"}}});try{doc.save("Aarupadai-Contractor-Checking-"+today()+".pdf");$("contractor_report_msg").className="err ok";$("contractor_report_msg").textContent="PDF exported."}catch(e){$("contractor_report_msg").textContent="Could not export the PDF."}};
+$("contractor_export_report").onclick=function(){var entries=C&&C.people[0].entries||[],doc=mk("contractor_report_msg");if(!doc)return;if(!entries.length){$("contractor_report_msg").textContent="Add at least one piece entry before exporting.";return}var reportId=docId(),total=entries.reduce(function(sum,e){return sum+(Number(e.pcs)||0)},0);head(doc,"Contractor Checking",reportId);var y=doc.T({startY:52,head:[["Checking details",""]],body:[["Contractor",C.setup.con],["Team lead",C.setup.lead||"-"],["Total entries",String(entries.length)],["Total pieces checked",String(total)]],columnStyles:{0:{cellWidth:65,fontStyle:"bold"}}});doc.T({startY:y+8,head:[["Date & time","PI number","Article number","Color","Pieces"]],body:entries.map(function(e){return[fmtFull(e.ts),e.po||"-",e.art,e.color||"-",String(e.pcs)]}),columnStyles:{4:{halign:"right"}}});try{doc.save("Aarupadai-Contractor-Checking-"+today()+".pdf");$("contractor_report_msg").className="err ok";$("contractor_report_msg").textContent="PDF exported."}catch(e){$("contractor_report_msg").textContent="Could not export the PDF."}};
 function render(){
   var c=S.setup;
   $("info").innerHTML="<span>Contractor: <b>"+esc(c.con)+"</b></span><span>Team lead: <b>"+esc(c.lead||"-")+"</b></span><span>Shift: <b>"+esc(c.shift)+" hrs</b></span><span>Pay/person: <b>"+inr(c.amt)+"</b></span>";
   var h="";
   S.people.forEach(function(p,i){
-    var log=p.entries.map(function(e){return"<div>PI "+esc(e.po||"-")+" · Art. "+esc(e.art)+" · "+e.pcs+" pcs · "+fmt(e.ts)+"</div>"}).join("");
+    var log=p.entries.map(function(e){return"<div>PI "+esc(e.po||"-")+" · Art. "+esc(e.art)+" · Color "+esc(e.color||"-")+" · "+e.pcs+" pcs · "+fmt(e.ts)+"</div>"}).join("");
     var workStatus=(p.quitAt?'<span class="quit-status">Quit at<br>'+fmtFull(p.quitAt)+'</span>':'<button class="sm" data-cquit="'+i+'">Mark as quit</button>')+'<button class="sm" data-overtime="'+i+'">Overtime</button>'+(overtimeHours(p)||overtimePay(p)?'<div class="log">'+overtimeHours(p)+' hrs · '+rs(overtimePay(p))+' extra</div>':'');
     var addPieces=p.quitAt?'<button class="sm pri" disabled title="This person has been marked as quit">+ Add pieces</button>':'<button class="sm pri" data-add="'+i+'">+ Add pieces</button>';
     h+='<tr><td>'+(i+1)+'</td><td><input data-name="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td><td>'+addPieces+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td class="num"><b>'+tot(p)+'</b></td><td>'+workStatus+'</td></tr>';
@@ -422,8 +425,8 @@ arm($("reset"),0,"Start new shift",function(){S=null;rm(KEY);show()});$("report"
   var rows=S.people.map(function(p,i){return[String(i+1),p.name||"Person "+(i+1),String(p.entries.length),String(tot(p)),String(overtimeHours(p)),rs(overtimePay(p))]});
   rows.push(["","Total",String(nEnt),String(g),String(S.people.reduce(function(sum,p){return sum+overtimeHours(p)},0)),rs(overtimeTotal)]);
   y=doc.T({startY:y+8,head:[["#","Name","Entries","Total pieces","OT hours","OT pay"]],body:rows,columnStyles:{2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"}}});
-  var all=[];S.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.art,e.pcs,e.po||"-"])})});all.sort(function(a,b){return a[0]-b[0]});
-  if(all.length)y=doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Pieces"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[4]),String(r[2]),String(r[3])]}),columnStyles:{4:{halign:"right"}}});
+  var all=[];S.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.art,e.pcs,e.po||"-",e.color||"-"])})});all.sort(function(a,b){return a[0]-b[0]});
+  if(all.length)y=doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Color","Pieces"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[4]),String(r[2]),String(r[5]),String(r[3])]}),columnStyles:{5:{halign:"right"}}});
   if(all.length){var articleCounts={};all.forEach(function(r){articleCounts[r[2]]=(articleCounts[r[2]]||0)+r[3]});var batch=Object.keys(articleCounts).sort().map(function(a){return[a,String(articleCounts[a])]});y=doc.T({startY:y+8,head:[["Article no.","No. of pieces"]],body:batch,columnStyles:{1:{halign:"right"}}});}
   y+=10;if(y>225){doc.addPage();y=20}
   doc.setTextColor(0);doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text("Profit / Loss Summary",14,y);
@@ -454,7 +457,7 @@ function pRender(){
   $("p_empty").classList.toggle("hide",P.people.length>0);
   var h="";
   P.people.forEach(function(p,i){
-    var log=p.entries.map(function(e){return"<div>PI "+esc(e.pi)+" · Art. "+esc(e.art)+" · "+e.n+" packs · "+fmt(e.ts)+"</div>"}).join("");
+    var log=p.entries.map(function(e){return"<div>PI "+esc(e.pi)+" · Art. "+esc(e.art)+" · Color "+esc(e.color||"-")+" · "+e.n+" packs · "+fmt(e.ts)+"</div>"}).join("");
     var addEntry=p.quitAt?'<button class="sm pri" disabled title="This person has been marked as quit">+ Add entry</button>':'<button class="sm pri" data-padd="'+i+'">+ Add entry</button>';
     h+='<tr><td>'+(i+1)+'</td><td><input data-pn="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td>'
      +'<td>'+addEntry+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td>'+rs(ppay(p))+'</td><td class="num"><b>'+ptot(p)+'</b></td></tr>';
@@ -479,8 +482,8 @@ $("p_report").onclick=function(){
   var rows=P.people.map(function(p,i){return[p.name||"Person "+(i+1),rs(ppay(p))]});
   rows.push(["Total payout",rs(P.people.reduce(function(a,p){return a+ppay(p)},0))]);
   y=doc.T({startY:y+8,head:[["Name of person","Amount to pay"]],body:rows,columnStyles:{1:{halign:"right"}}});
-  var all=[];P.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.pi,e.art,e.n,e.price||0,e.n*(e.price||0)])})});all.sort(function(a,b){return a[0]-b[0]});
-  if(all.length)doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Packs","Price / pack","Amount"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[2]),String(r[3]),String(r[4]),rs(r[5]),rs(r[6])]}),columnStyles:{4:{halign:"right"},5:{halign:"right"},6:{halign:"right"}}});
+  var all=[];P.people.forEach(function(p,i){p.entries.forEach(function(e){all.push([e.ts,p.name||"Person "+(i+1),e.pi,e.art,e.n,e.price||0,e.n*(e.price||0),e.color||"-"])})});all.sort(function(a,b){return a[0]-b[0]});
+  if(all.length)doc.T({startY:y+8,head:[["Date & time","Person","PI no.","Article no.","Color","Packs","Price / pack","Amount"]],body:all.map(function(r){return[fmt(r[0]),r[1],String(r[2]),String(r[3]),String(r[7]),String(r[4]),rs(r[5]),rs(r[6])]}),columnStyles:{5:{halign:"right"},6:{halign:"right"},7:{halign:"right"}}});
   var artCounts={};all.forEach(function(r){artCounts[r[3]]=(artCounts[r[3]]||0)+r[4]});var batch=Object.keys(artCounts).sort().map(function(a){return[a,String(artCounts[a])]});if(batch.length)doc.T({startY:doc.lastAutoTable.finalY+8,head:[["Article no.","No. of packs"]],body:batch,columnStyles:{1:{halign:"right"}}});
   out(doc,"Aarupadai-Packing-Report","p_err",{id:reportId,department:"packing",createdAt:new Date().toISOString(),payload:JSON.parse(JSON.stringify(P))});
 };

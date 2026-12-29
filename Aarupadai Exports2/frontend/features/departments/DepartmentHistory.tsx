@@ -404,6 +404,7 @@ function ExportDetail({ record }: { record: DepartmentExport }) {
         person.name || `Person ${index + 1}`,
         entry.pi || entry.po || "—",
         entry.art,
+        entry.color || "—",
         String(entry.pcs),
       ]),
     );
@@ -447,7 +448,7 @@ function ExportDetail({ record }: { record: DepartmentExport }) {
         />
         <h3 className="font-semibold">Checked piece entries</h3>
         <HistoryTable
-          headers={["Date", "Person", "PI number", "Article", "Pieces"]}
+          headers={["Date", "Person", "PI number", "Article", "Color", "Pieces"]}
           rows={entryRows}
         />
       </section>
@@ -462,6 +463,7 @@ function ExportDetail({ record }: { record: DepartmentExport }) {
       person.name || `Person ${index + 1}`,
       entry.pi,
       entry.art,
+      entry.color || "—",
       String(entry.n),
       `₹${entry.price.toLocaleString("en-IN")}`,
       `₹${(entry.n * entry.price).toLocaleString("en-IN")}`,
@@ -499,7 +501,7 @@ function ExportDetail({ record }: { record: DepartmentExport }) {
       />
       <h3 className="font-semibold">Packed item entries</h3>
       <HistoryTable
-        headers={["Date", "Person", "PI number", "Article", "Packs", "Price / pack", "Amount"]}
+        headers={["Date", "Person", "PI number", "Article", "Color", "Packs", "Price / pack", "Amount"]}
         rows={entryRows}
       />
     </section>
