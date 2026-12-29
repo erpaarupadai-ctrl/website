@@ -12,18 +12,11 @@
     try { var value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value : []; }
     catch (error) { return []; }
   }
-  function writeLocal(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) { console.warn("Could not save Stitching data locally.", error); } }
   function mergeByJobNumber(primary, extra) {
     var rows = new Map();
     (primary || []).concat(extra || []).forEach(function (item) { if (item && item.jobOrderNumber) rows.set(String(item.jobOrderNumber), item); });
     return Array.from(rows.values());
   }
-  function isDatabaseUnavailable(error) {
-    if (!error) return false;
-    var status = error.status;
-    return status === undefined || status === 502 || status === 503 || status === 504;
-  }
-
   async function request(path, options) {
     var response = await fetch(path, Object.assign({ cache: "no-store" }, options || {}));
     var payload = await response.json().catch(function () { return {}; });
@@ -68,11 +61,11 @@
   var ready = migrateLegacy();
   window.StitchingDB = {
     ready: ready,
-    listOrders: async function () { await ready; var remote = []; try { remote = await request("/api/stitching/job-orders"); } catch (error) { console.warn("Using browser-local Stitching orders because D1 could not be reached.", error); } return mergeByJobNumber(mergeByJobNumber(remote, readLocal(legacyKeys[0])), readLocal(localOrderKey)); },
+    listOrders: async function () { await ready; var remote = await request("/api/stitching/job-orders"); return mergeByJobNumber(mergeByJobNumber(readLocal(legacyKeys[0]), readLocal(localOrderKey)), remote); },
     saveOrder: async function (order) { await ready; return post("/api/stitching/job-orders", order); },
-    listVouchers: async function () { await ready; try { return mergeByJobNumber(mergeByJobNumber(await request("/api/stitching/vouchers"), readLocal(legacyKeys[1])), readLocal(localVoucherKey)); } catch (error) { return mergeByJobNumber(readLocal(legacyKeys[1]), readLocal(localVoucherKey)); } },
-    saveVoucher: async function (voucher) { await ready; try { return await post("/api/stitching/vouchers", voucher); } catch (error) { if (!isDatabaseUnavailable(error)) throw error; writeLocal(localVoucherKey, mergeByJobNumber(readLocal(localVoucherKey), [voucher])); return { ok: true, localOnly: true, message: error.message }; } },
-    listReceived: async function () { await ready; try { return mergeByJobNumber(mergeByJobNumber(await request("/api/stitching/received"), readLocal(legacyKeys[2])), readLocal(localReceivedKey)); } catch (error) { return mergeByJobNumber(readLocal(legacyKeys[2]), readLocal(localReceivedKey)); } },
-    saveReceived: async function (record) { await ready; try { return await post("/api/stitching/received", record); } catch (error) { if (!isDatabaseUnavailable(error)) throw error; writeLocal(localReceivedKey, mergeByJobNumber(readLocal(localReceivedKey), [record])); return { ok: true, localOnly: true, message: error.message }; } },
+    listVouchers: async function () { await ready; var remote = await request("/api/stitching/vouchers"); return mergeByJobNumber(mergeByJobNumber(readLocal(legacyKeys[1]), readLocal(localVoucherKey)), remote); },
+    saveVoucher: async function (voucher) { await ready; return post("/api/stitching/vouchers", voucher); },
+    listReceived: async function () { await ready; var remote = await request("/api/stitching/received"); return mergeByJobNumber(mergeByJobNumber(readLocal(legacyKeys[2]), readLocal(localReceivedKey)), remote); },
+    saveReceived: async function (record) { await ready; return post("/api/stitching/received", record); },
   };
 })();

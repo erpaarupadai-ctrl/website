@@ -7,6 +7,31 @@ const LEGACY_KEYS = {
   vouchers: "ae_stitching_piece_issued_vouchers_v1",
   received: "ae_stitching_job_order_deliveries_v1",
 } as const;
+const LOCAL_KEYS = {
+  orders: "ae_stitching_local_job_orders_v1",
+  vouchers: "ae_stitching_local_vouchers_v1",
+  received: "ae_stitching_local_received_v1",
+} as const;
+
+function readLocalRecords<T>(key: string): T[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
+    return Array.isArray(value) ? value as T[] : [];
+  } catch {
+    return [];
+  }
+}
+
+function mergeByJobOrder<T extends { jobOrderNumber: string }>(
+  local: T[],
+  database: T[],
+): T[] {
+  const records = new Map<string, T>();
+  for (const record of local) records.set(String(record.jobOrderNumber), record);
+  for (const record of database) records.set(String(record.jobOrderNumber), record);
+  return [...records.values()];
+}
 
 async function migrateLegacyStitchingData(): Promise<void> {
   if (typeof window === "undefined") return;
@@ -44,7 +69,12 @@ async function migrateLegacyStitchingData(): Promise<void> {
 
 export async function readStitchingJobOrders(): Promise<StitchingJobOrder[]> {
   await migrateLegacyStitchingData();
-  return apiFetch<StitchingJobOrder[]>(API_PATHS.stitchingJobOrders);
+  const [database, legacy, local] = await Promise.all([
+    apiFetch<StitchingJobOrder[]>(API_PATHS.stitchingJobOrders),
+    Promise.resolve(readLocalRecords<StitchingJobOrder>(LEGACY_KEYS.orders)),
+    Promise.resolve(readLocalRecords<StitchingJobOrder>(LOCAL_KEYS.orders)),
+  ]);
+  return mergeByJobOrder([...legacy, ...local], database);
 }
 
 export type StitchingQuantityEntry = { date?: string; quantity?: number; weightKg?: number };
@@ -71,11 +101,21 @@ export type StitchingReceivedRecord = {
 };
 
 export async function readStitchingVouchers(): Promise<StitchingVoucher[]> {
-  return apiFetch<StitchingVoucher[]>(API_PATHS.stitchingVouchers);
+  const [database, legacy, local] = await Promise.all([
+    apiFetch<StitchingVoucher[]>(API_PATHS.stitchingVouchers),
+    Promise.resolve(readLocalRecords<StitchingVoucher>(LEGACY_KEYS.vouchers)),
+    Promise.resolve(readLocalRecords<StitchingVoucher>(LOCAL_KEYS.vouchers)),
+  ]);
+  return mergeByJobOrder([...legacy, ...local], database);
 }
 
 export async function readStitchingReceived(): Promise<StitchingReceivedRecord[]> {
-  return apiFetch<StitchingReceivedRecord[]>(API_PATHS.stitchingReceived);
+  const [database, legacy, local] = await Promise.all([
+    apiFetch<StitchingReceivedRecord[]>(API_PATHS.stitchingReceived),
+    Promise.resolve(readLocalRecords<StitchingReceivedRecord>(LEGACY_KEYS.received)),
+    Promise.resolve(readLocalRecords<StitchingReceivedRecord>(LOCAL_KEYS.received)),
+  ]);
+  return mergeByJobOrder([...legacy, ...local], database);
 }
 
 export async function readStitchingInventoryRecords() {
