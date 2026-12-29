@@ -118,6 +118,16 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
   #contractor_work .contractor-actions .grid{gap:8px}
   #contractor_work .contractor-actions button{padding:9px 8px}
 }
+.job-orders{margin:14px 0 16px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.job-orders-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.job-orders-head h2{margin:0;font-size:16px;color:var(--acc)}
+.job-orders button{min-height:44px;border-radius:8px}
+.job-orders table{min-width:0;table-layout:fixed}
+.job-orders th,.job-orders td{font-size:13px;padding:9px 7px;overflow-wrap:anywhere}
+.job-order-empty{color:var(--mute);text-align:center;padding:16px 8px}
+.job-order-modal .card{max-width:480px}
+.job-order-modal .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:767px){.job-orders th,.job-orders td{font-size:11px;padding:7px 4px}.job-order-modal .grid{grid-template-columns:1fr}}
 </style>
 <script src="vendor/jspdf-2.5.1.umd.min.js"></script>
 <script src="vendor/jspdf-autotable-3.8.2.min.js"></script>
@@ -147,6 +157,10 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
     <button class="pri form-actions" id="start_contractors">Start checking</button>
   </div>
 </section>
+<section id="checking_job_orders" class="job-orders" aria-labelledby="checking_job_orders_title">
+    <div class="job-orders-head"><h2 id="checking_job_orders_title">Job orders</h2><button class="pri" id="checking_job_order_create" type="button">+ Create job order</button></div>
+    <div class="tw"><table><thead><tr><th>PI number</th><th>Article number</th><th>Color</th><th class="num">Quantity</th><th>Contractor</th></tr></thead><tbody id="checking_job_orders_body"></tbody></table></div>
+  </section>
 <section id="work" class="hide">
   <div id="contractor_work" class="hide">
     <div class="contractor-info-row"><div class="info" id="contractor_info"></div><div class="contractor-info-actions"><button id="contractor_new" type="button">+ Add contractor</button><button class="sm" id="contractor_reset">Start new checking</button></div></div>
@@ -175,6 +189,10 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
     <label>Contractor name</label><input id="p_contractor" list="ae_con_list" placeholder="Contractor">
     <label style="margin-top:12px">Team lead name</label><input id="p_lead" list="ae_lead_list" placeholder="Team lead">
   </div>
+  <section class="job-orders" aria-labelledby="packing_job_orders_title">
+    <div class="job-orders-head"><h2 id="packing_job_orders_title">Job orders</h2><button class="pri" id="packing_job_order_create" type="button">+ Create job order</button></div>
+    <div class="tw"><table><thead><tr><th>PI number</th><th>Article number</th><th>Color</th><th class="num">Quantity</th><th>Contractor</th></tr></thead><tbody id="packing_job_orders_body"></tbody></table></div>
+  </section>
   <div class="card tw">
     <table>
       <thead><tr><th style="width:36px">#</th><th>Person name</th><th>Packets</th><th>Amount to pay</th><th class="num">Total packets</th></tr></thead>
@@ -193,6 +211,19 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
   </div>
 </div>
 </main>
+
+<div id="job_order_modal" class="modal hide job-order-modal" role="dialog" aria-modal="true" aria-labelledby="job_order_title">
+  <div class="card"><h2 class="sec" id="job_order_title">Create job order</h2>
+    <div class="grid">
+      <div><label for="job_order_pi">PI number</label><input id="job_order_pi" list="ae_pi_list" required></div>
+      <div><label for="job_order_article">Article number</label><input id="job_order_article" list="ae_art_list" required></div>
+      <div><label for="job_order_color">Color</label><input id="job_order_color" required></div>
+      <div><label for="job_order_quantity">Quantity (pieces)</label><input id="job_order_quantity" type="number" min="1" step="1" inputmode="numeric" required></div>
+      <div class="field-wide"><label for="job_order_contractor">Contractor name</label><input id="job_order_contractor" list="ae_con_list" required></div>
+    </div>
+    <div class="err" id="job_order_error"></div><div class="row" style="justify-content:flex-end"><button id="job_order_cancel" type="button">Cancel</button><button id="job_order_save" class="pri" type="button">Create job order</button></div>
+  </div>
+</div>
 
 <div id="modal" class="modal hide">
   <div class="card">
@@ -322,14 +353,14 @@ if(C)selectedContractorId=C.id;
 function contractorSheetKey(id){return CONTRACTOR_SHEET_PREFIX+id}
 function persistContractorSheets(){try{localStorage.setItem(CONTRACTOR_SHEETS_KEY,JSON.stringify(contractorSheets));localStorage.setItem(CONTRACTOR_SELECTED_KEY,JSON.stringify(selectedContractorId))}catch(e){}}
 function saveCurrentContractor(){if(!C)return;var index=contractorSheets.findIndex(function(sheet){return sheet.id===C.id});if(index<0)contractorSheets.push(C);else contractorSheets[index]=C;selectedContractorId=C.id;persistContractorSheets();sv(contractorSheetKey(C.id),C)}
-function createContractorSheet(name,lead){var id="c-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);C={id:id,mode:"contractors",setup:{con:name,lead:lead,shift:"",amt:0,count:1,rate:1},people:[{name:name,entries:[]}],startedAt:Date.now()};contractorSheets.push(C);selectedContractorId=id;persistContractorSheets();sv(contractorSheetKey(id),C);chooseCheckingMode("contractors")}
+function createContractorSheet(name,lead){var id="c-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);C={id:id,mode:"contractors",setup:{con:name,lead:lead,shift:"",amt:0,count:1,rate:1},people:[{name:name,entries:[]}],jobOrders:[],startedAt:Date.now()};contractorSheets.push(C);selectedContractorId=id;persistContractorSheets();sv(contractorSheetKey(id),C);chooseCheckingMode("contractors")}
 function selectContractorSheet(id){var selected=contractorSheets.find(function(sheet){return sheet.id===id});if(!selected)return;C=selected;selectedContractorId=id;persistContractorSheets();show()}
 function removeCurrentContractorSheet(){if(!C)return;var removedId=C.id;contractorSheets=contractorSheets.filter(function(sheet){return sheet.id!==removedId});rm(contractorSheetKey(removedId));if(removedId==="legacy")rm(CKEY);C=contractorSheets[0]||null;selectedContractorId=C?C.id:"";persistContractorSheets();show()}
 function tot(p){return p.entries.reduce(function(a,e){return a+e.pcs},0)}
 function overtimeHours(p){return Number(p.overtimeHours)||0}
 function overtimePay(p){return Number(p.overtimePay)||0}
 function totalOvertimePay(){return S.people.reduce(function(sum,p){return sum+overtimePay(p)},0)}
-function show(){var active=checkingMode==="contractors"?C:S;$("setup").classList.toggle("hide",!!active);$("work").classList.toggle("hide",!active);$("default_setup").classList.toggle("hide",checkingMode!=="default");$("contractor_setup").classList.toggle("hide",checkingMode!=="contractors");$("default_work").classList.toggle("hide",checkingMode!=="default");$("contractor_work").classList.toggle("hide",checkingMode!=="contractors");$("checking_default_mode").classList.toggle("on",checkingMode==="default");$("checking_contractors_mode").classList.toggle("on",checkingMode==="contractors");if(active){if(checkingMode==="contractors")renderContractor();else render()}}
+function show(){var active=checkingMode==="contractors"?C:S;$("setup").classList.toggle("hide",!!active);$("work").classList.toggle("hide",!active);$("default_setup").classList.toggle("hide",checkingMode!=="default");$("contractor_setup").classList.toggle("hide",checkingMode!=="contractors");$("default_work").classList.toggle("hide",checkingMode!=="default");$("contractor_work").classList.toggle("hide",checkingMode!=="contractors");$("checking_default_mode").classList.toggle("on",checkingMode==="default");$("checking_contractors_mode").classList.toggle("on",checkingMode==="contractors");if(active){if(checkingMode==="contractors")renderContractor();else render();renderJobOrders()}}
 function renderContractor(){
   if(!C)return;
   var c=C.setup,entries=C.people[0].entries||[],newestFirst=entries.slice().sort(function(a,b){return(Number(b.ts)||0)-(Number(a.ts)||0)}),total=entries.reduce(function(sum,e){return sum+(Number(e.pcs)||0)},0);
@@ -378,7 +409,7 @@ $("start").onclick=function(){
   if(!(n>=1&&n<=100)||isNaN(a)||a<0){$("s_err").textContent="Please check the numbers entered.";return}
   $("s_err").textContent="";
   var ps=[];for(var i=0;i<n;i++)ps.push({name:"",entries:[]});
-  checkingMode="default";try{localStorage.setItem("qc-checking-mode-v1",JSON.stringify(checkingMode))}catch(e){}S={setup:{con:con,lead:lead,shift:$("s_shift").value,amt:a,count:n,rate:1},people:ps};sv(KEY,S);show();
+  var pendingJobOrders=S&&Array.isArray(S.jobOrders)?S.jobOrders:[];checkingMode="default";try{localStorage.setItem("qc-checking-mode-v1",JSON.stringify(checkingMode))}catch(e){}S={setup:{con:con,lead:lead,shift:$("s_shift").value,amt:a,count:n,rate:1},people:ps,jobOrders:pendingJobOrders};sv(KEY,S);show();
 };
 $("tbody").addEventListener("input",function(e){var i=e.target.getAttribute("data-name");if(i!==null){S.people[+i].name=e.target.value;sv(KEY,S)}});
 $("tbody").addEventListener("click",function(e){var q=e.target.getAttribute("data-cquit");if(q!==null){S.people[+q].quitAt=Date.now();sv(KEY,S);render();return}var o=e.target.getAttribute("data-overtime");if(o!==null){openOvertime(+o);return}var a=e.target.getAttribute("data-add");if(a!==null){var p=S.people[+a];openM("chk",+a,"Add pieces: "+(p.name||"Person "+(+a+1)))}});
@@ -406,7 +437,15 @@ arm($("reset"),0,"Start new shift",function(){S=null;rm(KEY);show()});$("report"
 };
 
 /* PACKING */
-var PK="pack-day-v1",P=ld(PK)||{contractor:"",lead:"",people:[]};
+var PK="pack-day-v1",P=ld(PK)||{contractor:"",lead:"",people:[],jobOrders:[]};
+function orderRows(rows){return rows.length?rows.slice().reverse().map(function(o){return"<tr><td>"+esc(o.pi)+"</td><td>"+esc(o.article)+"</td><td>"+esc(o.color)+"</td><td class=\"num\">"+Number(o.quantity).toLocaleString("en-IN")+"</td><td>"+esc(o.contractor)+"</td></tr>"}).join(""):'<tr><td colspan="5" class="job-order-empty">No job orders yet.</td></tr>'}
+function renderJobOrders(){var checkingPayload=checkingMode==="contractors"?C:S,checkingRows=checkingPayload&&Array.isArray(checkingPayload.jobOrders)?checkingPayload.jobOrders:[],packingRows=Array.isArray(P.jobOrders)?P.jobOrders:[];$("checking_job_orders_body").innerHTML=orderRows(checkingRows);$("packing_job_orders_body").innerHTML=orderRows(packingRows)}
+var jobOrderTarget="checking";
+function currentJobOrderPayload(){return jobOrderTarget==="packing"?P:(checkingMode==="contractors"?C:S)}
+function currentJobOrderContractor(){var target=currentJobOrderPayload();return jobOrderTarget==="packing"?(target.contractor||""):(target&&target.setup&&target.setup.con||"")}
+function openJobOrder(target){jobOrderTarget=target;$("job_order_pi").value="";$("job_order_article").value="";$("job_order_color").value="";$("job_order_quantity").value="";$("job_order_contractor").value=currentJobOrderContractor();$("job_order_error").textContent="";$("job_order_modal").classList.remove("hide");$("job_order_pi").focus()}
+function saveJobOrder(){var pi=$("job_order_pi").value.trim(),article=$("job_order_article").value.trim(),color=$("job_order_color").value.trim(),quantity=Number($("job_order_quantity").value),contractor=$("job_order_contractor").value.trim();if(!pi||!article||!color||!contractor||!Number.isInteger(quantity)||quantity<1){$("job_order_error").textContent="Enter PI number, article number, color, a valid quantity, and contractor name.";return}if(jobOrderTarget==="checking"&&checkingMode==="contractors"&&!C)createContractorSheet(contractor,"");if(jobOrderTarget==="checking"&&checkingMode==="default"&&!S){S={setup:{con:contractor,lead:"",shift:"8",amt:0,count:1,rate:1},people:[],jobOrders:[]};sv(KEY,S)}var payload=currentJobOrderPayload();if(!payload){$("job_order_error").textContent="Select a contractor sheet before creating this job order.";return}if(!Array.isArray(payload.jobOrders))payload.jobOrders=[];payload.jobOrders.push({id:docId(),pi:pi,article:article,color:color,quantity:quantity,contractor:contractor,createdAt:Date.now()});if(jobOrderTarget==="packing"){sv(PK,P);pRender()}else if(checkingMode==="contractors"){saveCurrentContractor();renderContractor()}else{sv(KEY,S);render()}$("job_order_modal").classList.add("hide");renderJobOrders()}
+$("checking_job_order_create").onclick=function(){openJobOrder("checking")};$("packing_job_order_create").onclick=function(){openJobOrder("packing")};$("job_order_cancel").onclick=function(){$("job_order_modal").classList.add("hide")};$("job_order_save").onclick=saveJobOrder;$("job_order_modal").addEventListener("click",function(e){if(e.target===$("job_order_modal"))$("job_order_modal").classList.add("hide")});$("job_order_modal").addEventListener("keydown",function(e){if(e.key==="Escape")$("job_order_modal").classList.add("hide");if(e.key==="Enter")saveJobOrder()});
 function ptot(p){return p.entries.reduce(function(a,e){return a+e.n},0)}
 function ppay(p){return p.entries.reduce(function(a,e){return a+e.n*(e.price||0)},0)}
 function pRender(){
@@ -422,6 +461,7 @@ function pRender(){
   });
   $("p_body").innerHTML=h;
   $("p_grand").textContent=P.people.reduce(function(a,p){return a+ptot(p)},0);
+  renderJobOrders();
 }
 $("p_lead").addEventListener("input",function(e){P.lead=e.target.value;sv(PK,P)});
 $("p_contractor").addEventListener("input",function(e){P.contractor=e.target.value;sv(PK,P)});

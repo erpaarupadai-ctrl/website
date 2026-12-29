@@ -65,6 +65,15 @@ export const checkingShiftSetupSchema = z.object({
 export const checkingShiftSchema = z.object({
   setup: checkingShiftSetupSchema,
   people: z.array(checkingPersonSchema).max(100),
+  jobOrders: z.array(z.object({
+    id: z.string().trim().min(1).max(100),
+    pi: z.string().trim().min(1, "PI number is required.").max(120),
+    article: z.string().trim().min(1, "Article number is required.").max(120),
+    color: z.string().trim().min(1, "Color is required.").max(120),
+    quantity: z.coerce.number().int().min(1).max(10_000_000),
+    contractor: z.string().trim().min(1).max(150),
+    createdAt: z.coerce.number().finite(),
+  })).max(500).optional().default([]),
 });
 
 export const packingEntrySchema = z.object({
@@ -102,6 +111,15 @@ export const packingDaySchema = z.object({
   contractor: z.string().trim().max(150).optional().default(""),
   lead: z.string().trim().max(150).optional().default(""),
   people: z.array(packingPersonSchema).max(200),
+  jobOrders: z.array(z.object({
+    id: z.string().trim().min(1).max(100),
+    pi: z.string().trim().min(1, "PI number is required.").max(120),
+    article: z.string().trim().min(1, "Article number is required.").max(120),
+    color: z.string().trim().min(1, "Color is required.").max(120),
+    quantity: z.coerce.number().int().min(1).max(10_000_000),
+    contractor: z.string().trim().min(1).max(150),
+    createdAt: z.coerce.number().finite(),
+  })).max(500).optional().default([]),
 });
 
 export type CheckingEntry = {
@@ -132,6 +150,7 @@ export type CheckingShiftSetup = {
 export type CheckingShift = {
   setup: CheckingShiftSetup;
   people: CheckingPerson[];
+  jobOrders?: JobOrder[];
 };
 
 export type PackingEntry = {
@@ -152,6 +171,17 @@ export type PackingDay = {
   contractor?: string;
   lead: string;
   people: PackingPerson[];
+  jobOrders?: JobOrder[];
+};
+
+export type JobOrder = {
+  id: string;
+  pi: string;
+  article: string;
+  color: string;
+  quantity: number;
+  contractor: string;
+  createdAt: number;
 };
 
 export type DepartmentExport = {

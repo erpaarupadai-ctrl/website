@@ -18,12 +18,16 @@ export function StandaloneDepartmentPanel({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const department = src.includes("mode=packing") ? "packing" : "checking";
   const sheetPath = department === "packing" ? "/packing" : "/checking";
+  const jobOrdersPath = `${sheetPath}/job-orders`;
   const historyPath = department === "packing" ? "/packing/history" : "/checking/history";
-  const activePath = pathname.startsWith(historyPath) ? historyPath : sheetPath;
+  const activePath = pathname.startsWith(historyPath) ? historyPath : pathname === jobOrdersPath ? jobOrdersPath : sheetPath;
   const sections = [
     { label: department === "packing" ? "Packing sheet" : "Checking sheet", to: sheetPath, icon: department === "packing" ? PackageCheck : ClipboardCheck },
+    { label: "Job orders", to: jobOrdersPath, icon: ClipboardCheck },
     { label: department === "packing" ? "Packing history" : "Checking history", to: historyPath, icon: History },
   ] as const;
+  const isHistory = pathname.startsWith(historyPath);
+  const iframeSrc = pathname === jobOrdersPath ? `${src}&section=job-orders` : src;
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -103,9 +107,9 @@ export function StandaloneDepartmentPanel({
         </aside>
 
         <section className="min-w-0 overflow-x-hidden pt-14 md:pt-0">
-          {pathname.startsWith(historyPath) ? <Outlet /> : <iframe
+          {isHistory ? <Outlet /> : <iframe
             title={iframeTitle}
-            src={src}
+            src={iframeSrc}
             className="block h-[calc(100dvh_-_56px)] min-h-[calc(100dvh_-_56px)] w-full border-0 bg-white md:h-screen md:min-h-screen"
           />}
         </section>
