@@ -461,12 +461,13 @@ function pRender(){
   var h="";
   P.people.forEach(function(p,i){
     var log=p.entries.map(function(e){return"<div>PI "+esc(e.pi)+" · Art. "+esc(e.art)+" · Color "+esc(e.color||"-")+" · "+e.n+" packs · "+fmt(e.ts)+"</div>"}).join("");
-    var addEntry=p.quitAt?'<button class="sm pri" disabled title="This person has been marked as quit">+ Add entry</button>':'<button class="sm pri" data-padd="'+i+'">+ Add entry</button>';
+    var addEntry=p.quitAt?'<button class="sm pri" type="button" disabled title="This person has been marked as quit">+ Add entry</button>':'<button class="sm pri" type="button" data-padd="'+i+'">+ Add entry</button>';
     h+='<tr><td>'+(i+1)+'</td><td><input data-pn="'+i+'" value="'+esc(p.name)+'" placeholder="Person name"></td>'
      +'<td>'+addEntry+(p.entries.length?'<div class="log">'+log+'</div>':'')+'</td><td>'+rs(ppay(p))+'</td><td class="num"><b>'+ptot(p)+'</b></td></tr>';
   });
   $("p_body").innerHTML=h;
   $("p_grand").textContent=P.people.reduce(function(a,p){return a+ptot(p)},0);
+  $("p_body").querySelectorAll("button[data-padd]").forEach(function(button){button.onclick=function(){var index=Number(button.getAttribute("data-padd")),person=P.people[index];if(person)openM("pck",index,"Add entry: "+(person.name||"Person "+(index+1)))}});
   renderJobOrders();
 }
 $("p_lead").addEventListener("input",function(e){P.lead=e.target.value;sv(PK,P)});
@@ -474,7 +475,6 @@ $("p_contractor").addEventListener("input",function(e){P.contractor=e.target.val
 $("p_add").onclick=function(){P.people.push({name:"",entries:[]});sv(PK,P);pRender();var n=document.querySelector('[data-pn="'+(P.people.length-1)+'"]');if(n)n.focus()};
 $("p_body").addEventListener("input",function(e){var t=e.target,a=t.getAttribute("data-pn"),b=t.getAttribute("data-pd");
   if(a!==null)P.people[+a].name=t.value;else return;sv(PK,P)});
-$("p_body").addEventListener("click",function(e){var a=e.target.getAttribute("data-padd");if(a!==null){var p=P.people[+a];openM("pck",+a,"Add entry: "+(p.name||"Person "+(+a+1)))}});
 arm($("p_reset"),0,"Start new sheet",function(){P={contractor:"",lead:"",people:[]};rm(PK);pRender()});
 $("p_report").onclick=function(){
   var doc=mk("p_err");if(!doc)return;
