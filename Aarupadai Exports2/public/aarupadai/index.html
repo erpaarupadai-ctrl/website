@@ -67,13 +67,14 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
 #contractor_add{width:100%;min-height:48px;padding:12px 16px;border-radius:8px;font-weight:700}
 #contractor_err{margin:4px 0 0}
 #contractor_work .contractor-entries{margin-bottom:14px}
+#contractor_work .contractor-data-layout{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px;align-items:start;margin-bottom:14px}
 #contractor_entries{overflow:visible}
 #contractor_entries table{width:100%;min-width:0;table-layout:fixed}
 #contractor_entries th,#contractor_entries td{padding:10px 8px;font-size:13px}
 #contractor_entries th:first-child{width:25%}#contractor_entries th:nth-child(2){width:22%}#contractor_entries th:nth-child(3){width:33%}#contractor_entries th:nth-child(4){width:20%}
 #contractor_entries .empty{padding:20px 8px;font-size:0}
 #contractor_entries .empty::after{content:"No pieces yet. Tap + Add pieces to start.";font-size:14px}
-#contractor_work .contractor-total{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:12px 16px;border-radius:8px;background:#EDF1FF;color:var(--acc);font-weight:650}
+#contractor_work .contractor-total{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;min-height:104px;padding:14px 16px;border-radius:8px;background:#EDF1FF;color:var(--acc);font-weight:650}
 #contractor_grand{font-size:24px;font-weight:800}
 #contractor_work .contractor-actions{padding:0 0 4px}
 #contractor_work .contractor-actions .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -86,6 +87,9 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
   #contractor_work .contractor-info-row{align-items:flex-start;gap:8px}
   #contractor_info{flex-wrap:wrap;min-width:0;font-size:13px}
   #contractor_work #contractor_reset{max-width:128px;text-align:right;white-space:normal}
+  #contractor_work .contractor-data-layout{grid-template-columns:minmax(0,1fr);gap:0}
+  #contractor_work .contractor-entries{order:0;margin-bottom:0}
+  #contractor_work .contractor-total{order:1;flex-direction:row;align-items:center;min-height:60px;margin:0 0 14px}
   #contractor_entries table{display:table}
   #contractor_entries thead{display:none}
   #contractor_entries tbody{display:block}
@@ -133,8 +137,7 @@ main:has(#contractor_work:not(.hide)){max-width:832px}
 <section id="work" class="hide">
   <div id="contractor_work" class="hide">
     <div class="contractor-info-row"><div class="info" id="contractor_info"></div><button class="sm" id="contractor_reset">Start new checking</button></div>
-    <div class="contractor-total"><span>Total pieces checked</span><strong class="num" id="contractor_grand">0</strong></div>
-    <div class="contractor-entries" id="contractor_entries"><table><thead><tr><th>Date &amp; time</th><th>PI number</th><th>Article number</th><th class="num">No. of pieces</th></tr></thead><tbody id="contractor_tbody"></tbody></table></div>
+    <div class="contractor-data-layout"><div class="contractor-entries" id="contractor_entries"><table><thead><tr><th>Date &amp; time</th><th>PI number</th><th>Article number</th><th class="num">No. of pieces</th></tr></thead><tbody id="contractor_tbody"></tbody></table></div><div class="contractor-total"><span>Total pieces checked</span><strong class="num" id="contractor_grand">0</strong></div></div>
     <div class="contractor-actions"><div class="contractor-add-row"><button class="pri" id="contractor_add" style="width:100%;padding:14px">+ Add pieces</button><div class="err" id="contractor_err"></div></div><div class="grid"><button id="contractor_save_report">Save to history</button><button id="contractor_export_report">Export PDF</button></div><div class="err" id="contractor_report_msg"></div></div>
   </div>
   <div id="default_work">
