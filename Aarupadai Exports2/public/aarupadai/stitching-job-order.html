@@ -15,6 +15,7 @@
 .hero{background:#173a8a;box-shadow:none}.hero p{color:#e5edff}
 .num{background:#edf1ff;color:#102a70}input:focus,select:focus,textarea:focus,button:focus-visible{outline-color:#173a8a}.amount{border-color:#cbd7ff;background:#f5f7ff}
 button:hover{border-color:#102a70}button.pri{background:#173a8a;border-color:#173a8a}button.pri:hover{background:#102a70}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.section-head .sec{margin:0}.sample-btn{white-space:nowrap}
 input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 </style>
 </head>
@@ -23,7 +24,7 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
   <p id="prefill_note" class="prefill-note hide" role="status"></p>
   <form id="job_form" autocomplete="off">
     <section class="card">
-      <h2 class="sec">Vendor details</h2>
+      <div class="section-head"><h2 class="sec">Vendor details</h2><button id="fill_sample" class="sample-btn" type="button">Fill sample</button></div>
       <div class="grid">
         <div><label for="unit_name">Unit name</label><input id="unit_name" name="unitName" required></div>
         <div><label for="gst">GST number (optional)</label><input id="gst" name="gst"></div>
@@ -71,7 +72,7 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
   </form>
   <p class="footer">Job orders are saved to the Stitching database and can be reviewed from any device.</p>
 </main>
-<script src="/aarupadai/stitching-db.js?v=20261229-db-required"></script>
+<script src="/aarupadai/stitching-db.js?v=20261229-sample-fill"></script>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
@@ -88,6 +89,21 @@ input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-ou
   function money(value){return "₹"+Number(value||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
   function updateQuantityLabels(){$("item_count_label").textContent="No. of pieces";$("rate_label").textContent="Rate per piece (₹)";$("cutting_unit_hint").textContent="pieces"}
   function updateAmount(){var base=(Number($("item_count").value)||0)*(Number($("rate").value)||0),withGst=$("bill").value==="with_gst";$("gst_percent_wrap").classList.toggle("hide",!withGst);$("gst_percent").required=withGst;var gst=withGst?base*(Number($("gst_percent").value)||0)/100:0;$("total_amount").textContent=money(base+gst);}
+  $("fill_sample").addEventListener("click",function(){
+    var due=new Date();due.setDate(due.getDate()+7);
+    var dateValue=due.getFullYear()+"-"+String(due.getMonth()+1).padStart(2,"0")+"-"+String(due.getDate()).padStart(2,"0");
+    var sample={unit_name:"Sample Stitching Unit",address:"12 Sample Street, Chennai, Tamil Nadu",phone:"0000000000",referred_person:"Sample Contact",pi_number:"PI-SAMPLE-001",article_number:"ART-SAMPLE-001",article_name:"Sample Cotton T-Shirt",size:"M",color:"Navy Blue",cutting:"with_cutting",item_count:String(maxPrefill>0?Math.min(100,maxPrefill):100),consumption_value:"0.12",rate:"23",bill:"with_gst",gst_percent:"5",thread:"stitching_side",transportation:"company_both_sides",completion_date:dateValue,payment:"Payment within 30 days"};
+    Object.keys(sample).forEach(function(id){$(id).value=sample[id]});
+    $("cutting").dispatchEvent(new Event("change",{bubbles:true}));
+    $("bill").dispatchEvent(new Event("change",{bubbles:true}));
+    $("item_count").dispatchEvent(new Event("input",{bubbles:true}));
+    $("rate").dispatchEvent(new Event("input",{bubbles:true}));
+    demoPrefill=false;
+    $("prefill_note").textContent="Sample values filled. Save to create a regular test job order.";
+    $("prefill_note").classList.remove("hide","demo");
+    $("error").style.display="none";$("success").style.display="none";
+    document.querySelector('button[type="submit"]').disabled=false;
+  });
   function exportPdf(order,printNow){
     if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("PDF library unavailable");
     var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),blue=[23,58,138],navy=[22,43,108],ink=[23,18,15],muted=[95,101,115],left=14,right=196,y=15;
