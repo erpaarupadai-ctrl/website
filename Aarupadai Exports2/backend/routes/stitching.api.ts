@@ -1,10 +1,17 @@
 import { API_PATHS } from "@shared/api";
+import { stitchingJobOrderSchema } from "@shared/stitching";
+import { getCuttingJobOrderByNo } from "../db/cutting.repository";
 import { getStitchingDb } from "../db/d1";
 import {
   deleteJobOrder,
   deleteStitchingRecord,
   getJobOrder,
+  getStitchingInventory,
+  getStitchingOverview,
+  getStitchingPiEnquiry,
   getStitchingRecord,
+  getStitchingReport,
+  getStitchingVendors,
   listJobOrders,
   listStitchingRecords,
   upsertJobOrder,
@@ -12,22 +19,6 @@ import {
   type StitchingRecordKind,
 } from "../db/stitching.repository";
 import { jsonResponse, readJsonBody } from "../utils/http";
-
-function validateJobOrder(order: Record<string, unknown>): string | null {
-  const quantity = Number(order["itemCount"]);
-  const quantityUnit = String(order["quantityUnit"] ?? "").trim().toLowerCase();
-  const missing: string[] = [];
-
-  if (!String(order["jobOrderNumber"] ?? "").trim()) missing.push("job order number");
-  if (!String(order["unitName"] ?? "").trim()) missing.push("vendor name");
-  if (!String(order["articleNumber"] ?? "").trim()) missing.push("article number");
-  if (!Number.isFinite(quantity) || quantity <= 0) {
-    missing.push("quantity (must be greater than zero)");
-  }
-  if (!["pieces", "meters"].includes(quantityUnit)) missing.push("quantity unit");
-
-  return missing.length ? `Please provide ${missing.join(", ")}.` : null;
-}
 
 export async function handleStitchingApi(request: Request, env: unknown): Promise<Response | null> {
   const url = new URL(request.url);
@@ -37,6 +28,61 @@ export async function handleStitchingApi(request: Request, env: unknown): Promis
   if (!db) return jsonResponse({ error: "The Stitching D1 binding is unavailable." }, 503);
 
   try {
+    // Section aggregation endpoints (direct D1, single source of truth)
+    if (url.pathname === API_PATHS.stitchingOverview && request.method === "GET") {
+      return jsonResponse(await getStitchingOverview(db));
+    }
+
+    if (url.pathname === API_PATHS.stitchingInventory && request.method === "GET") {
+      const articleNumber = url.searchParams.get("articleNumber") ?? undefined;
+      return jsonResponse(await getStitchingInventory(db, articleNumber));
+    }
+
+    if (url.pathname === API_PATHS.stitchingVendors && request.method === "GET") {
+      const vendorId = url.searchParams.get("vendorId") ?? undefined;
+      return jsonResponse(await getStitchingVendors(db, vendorId));
+    }
+
+    if (url.pathname === API_PATHS.stitchingPiEnquiry && request.method === "GET") {
+      return jsonResponse(
+        await getStitchingPiEnquiry(db, {
+          pi: url.searchParams.get("pi") ?? undefined,
+          article: url.searchParams.get("article") ?? undefined,
+          color: url.searchParams.get("color") ?? undefined,
+        }),
+      );
+    }
+
+    if (url.pathname === API_PATHS.stitchingReport && request.method === "GET") {
+      return jsonResponse(
+        await getStitchingReport(db, {
+          pi: url.searchParams.get("pi") ?? undefined,
+          article: url.searchParams.get("article") ?? undefined,
+          color: url.searchParams.get("color") ?? undefined,
+        }),
+      );
+    }
+
+    // Cross-module Cutting -> Stitching handoff lookup
+    const handoffMatch = url.pathname.match(/^\/api\/stitching\/cutting-handoff\/([^/]+)$/);
+    if (handoffMatch && request.method === "GET") {
+      const jobOrderNo = decodeURIComponent(handoffMatch[1] ?? "");
+      const cuttingOrder = await getCuttingJobOrderByNo(db, jobOrderNo);
+      if (!cuttingOrder) {
+        return jsonResponse({ error: "Cutting job order not found." }, 404);
+      }
+      return jsonResponse({
+        jobOrderNo: cuttingOrder.jobOrderNo,
+        piNumber: cuttingOrder.piNo,
+        articleNumber: cuttingOrder.articleNo,
+        color: cuttingOrder.colour,
+        totalPcs: cuttingOrder.totalPcs,
+        completionDate: cuttingOrder.completionDate,
+        fabricQuality: cuttingOrder.fabricQuality,
+      });
+    }
+
+    // Job Orders CRUD
     const jobOrderMatch = url.pathname.match(/^\/api\/stitching\/job-orders(?:\/([^/]+))?$/);
     if (jobOrderMatch) {
       const orderId = jobOrderMatch[1] ? decodeURIComponent(jobOrderMatch[1]) : undefined;
@@ -52,17 +98,19 @@ export async function handleStitchingApi(request: Request, env: unknown): Promis
       }
 
       if ((request.method === "POST" && !orderId) || (request.method === "PUT" && orderId)) {
-        const order = await readJsonBody(request);
-        if (orderId) order["jobOrderNumber"] = orderId;
-        const validationError = validateJobOrder(order);
-        if (validationError) return jsonResponse({ error: validationError }, 400);
+        const raw = await readJsonBody(request);
+        if (orderId) raw["jobOrderNumber"] = orderId;
+        const parsed = stitchingJobOrderSchema.safeParse({
+          ...raw,
+          createdAt: raw["createdAt"] || new Date().toISOString(),
+        });
+        if (!parsed.success) {
+          const first = parsed.error.issues[0];
+          return jsonResponse({ error: first?.message ?? "Invalid job order payload." }, 400);
+        }
 
-        order["itemCount"] = Number(order["itemCount"]);
-        order["quantityUnit"] = String(order["quantityUnit"]).trim().toLowerCase();
-        order["createdAt"] = String(order["createdAt"] || new Date().toISOString());
-
-        await upsertJobOrder(db, order);
-        return jsonResponse({ ok: true }, request.method === "POST" ? 201 : 200);
+        await upsertJobOrder(db, parsed.data as Record<string, unknown>);
+        return jsonResponse({ ok: true, jobOrderNumber: parsed.data.jobOrderNumber }, request.method === "POST" ? 201 : 200);
       }
 
       if (request.method === "DELETE" && orderId) {
@@ -74,6 +122,7 @@ export async function handleStitchingApi(request: Request, env: unknown): Promis
       return jsonResponse({ error: "Method not allowed." }, 405);
     }
 
+    // Vouchers & Received records CRUD (with clean 404 parent check & atomic status updates)
     const dataRoute = url.pathname.match(/^\/api\/stitching\/(vouchers|received)(?:\/([^/]+))?$/);
     if (dataRoute) {
       const kind = dataRoute[1] as StitchingRecordKind;
@@ -95,12 +144,20 @@ export async function handleStitchingApi(request: Request, env: unknown): Promis
         if (!jobOrderNumber) {
           return jsonResponse({ error: "A job order number is required." }, 400);
         }
-        if (recordId && payload["jobOrderNumber"] && String(payload["jobOrderNumber"]) !== recordId) {
+        if (
+          recordId &&
+          payload["jobOrderNumber"] &&
+          String(payload["jobOrderNumber"]) !== recordId
+        ) {
           return jsonResponse({ error: "Job order number in body does not match URL." }, 400);
+        }
+        const parent = await getJobOrder(db, jobOrderNumber);
+        if (!parent) {
+          return jsonResponse({ error: `Job order ${jobOrderNumber} not found.` }, 404);
         }
         payload["jobOrderNumber"] = jobOrderNumber;
         await upsertStitchingRecord(db, kind, jobOrderNumber, payload);
-        return jsonResponse({ ok: true });
+        return jsonResponse({ ok: true, jobOrderNumber });
       }
 
       if (request.method === "DELETE" && recordId) {
@@ -121,4 +178,3 @@ export async function handleStitchingApi(request: Request, env: unknown): Promis
     );
   }
 }
-

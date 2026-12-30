@@ -4,19 +4,7 @@
     "ae_stitching_piece_issued_vouchers_v1",
     "ae_stitching_job_order_deliveries_v1",
   ];
-  var localOrderKey = "ae_stitching_local_job_orders_v1";
-  var localVoucherKey = "ae_stitching_local_vouchers_v1";
-  var localReceivedKey = "ae_stitching_local_received_v1";
 
-  function readLocal(key) {
-    try { var value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value : []; }
-    catch (error) { return []; }
-  }
-  function mergeByJobNumber(primary, extra) {
-    var rows = new Map();
-    (primary || []).concat(extra || []).forEach(function (item) { if (item && item.jobOrderNumber) rows.set(String(item.jobOrderNumber), item); });
-    return Array.from(rows.values());
-  }
   async function request(path, options) {
     var response = await fetch(path, Object.assign({ cache: "no-store" }, options || {}));
     var payload = await response.json().catch(function () { return {}; });
@@ -34,6 +22,10 @@
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
+  }
+
+  function del(path) {
+    return request(path, { method: "DELETE" });
   }
 
   async function migrateLegacy() {
@@ -59,13 +51,35 @@
 
   try { localStorage.removeItem("ae_stitching_mock_job_orders_v1"); } catch (e) {}
   var ready = migrateLegacy();
+
+  // Direct D1 API transport (single source of truth — never resurrects deleted rows from localStorage)
   window.StitchingDB = {
     ready: ready,
-    listOrders: async function () { await ready; var remote = await request("/api/stitching/job-orders"); return mergeByJobNumber(mergeByJobNumber(readLocal(legacyKeys[0]), readLocal(localOrderKey)), remote); },
+    getOverview: async function () { await ready; return request("/api/stitching/overview"); },
+    getPiEnquiry: async function (filters) {
+      await ready;
+      var p = new URLSearchParams();
+      if (filters && filters.pi) p.set("pi", filters.pi);
+      if (filters && filters.article) p.set("article", filters.article);
+      if (filters && filters.color) p.set("color", filters.color);
+      var qs = p.toString();
+      return request("/api/stitching/pi-enquiry" + (qs ? "?" + qs : ""));
+    },
+    getCuttingHandoff: async function (jobOrderNo) {
+      await ready;
+      return request("/api/stitching/cutting-handoff/" + encodeURIComponent(jobOrderNo));
+    },
+    listOrders: async function () { await ready; return request("/api/stitching/job-orders"); },
+    getOrder: async function (jobOrderNumber) { await ready; return request("/api/stitching/job-orders/" + encodeURIComponent(jobOrderNumber)); },
     saveOrder: async function (order) { await ready; return post("/api/stitching/job-orders", order); },
-    listVouchers: async function () { await ready; var remote = await request("/api/stitching/vouchers"); return mergeByJobNumber(mergeByJobNumber(readLocal(legacyKeys[1]), readLocal(localVoucherKey)), remote); },
+    deleteOrder: async function (jobOrderNumber) { await ready; return del("/api/stitching/job-orders/" + encodeURIComponent(jobOrderNumber)); },
+    listVouchers: async function () { await ready; return request("/api/stitching/vouchers"); },
+    getVoucher: async function (jobOrderNumber) { await ready; return request("/api/stitching/vouchers/" + encodeURIComponent(jobOrderNumber)); },
     saveVoucher: async function (voucher) { await ready; return post("/api/stitching/vouchers", voucher); },
-    listReceived: async function () { await ready; var remote = await request("/api/stitching/received"); return mergeByJobNumber(mergeByJobNumber(readLocal(legacyKeys[2]), readLocal(localReceivedKey)), remote); },
+    deleteVoucher: async function (jobOrderNumber) { await ready; return del("/api/stitching/vouchers/" + encodeURIComponent(jobOrderNumber)); },
+    listReceived: async function () { await ready; return request("/api/stitching/received"); },
+    getReceived: async function (jobOrderNumber) { await ready; return request("/api/stitching/received/" + encodeURIComponent(jobOrderNumber)); },
     saveReceived: async function (record) { await ready; return post("/api/stitching/received", record); },
+    deleteReceived: async function (jobOrderNumber) { await ready; return del("/api/stitching/received/" + encodeURIComponent(jobOrderNumber)); },
   };
 })();

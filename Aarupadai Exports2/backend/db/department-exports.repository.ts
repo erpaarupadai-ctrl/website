@@ -432,11 +432,14 @@ export async function getProductionFlow(
   for (const r of stitchRecs.results) {
     const payload = safeParsePayload<{
       receivedPieces?: number;
-      deliveries?: Array<{ quantity?: number }>;
+      deliveries?: Array<{ pieces?: number; quantity?: number }>;
     }>(r.payload_json);
     if (!payload) continue;
     const qty = Array.isArray(payload.deliveries)
-      ? payload.deliveries.reduce((sum, d) => sum + (Number(d.quantity) || 0), 0)
+      ? payload.deliveries.reduce(
+          (sum, d) => sum + (Number(d.pieces ?? d.quantity) || 0),
+          0,
+        )
       : Number(payload.receivedPieces) || 0;
     const item = ensure(r.pi_number, r.article_number);
     if (item) item.stitchingReceived += qty;

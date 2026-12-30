@@ -182,40 +182,45 @@ export async function deleteCheckingShift(db: D1Database, id = CURRENT_ID): Prom
 }
 
 export async function getCheckingSuggestions(db: D1Database): Promise<DepartmentSuggestionsDTO> {
-  const [piStitch, piCut, piExp, artCatalog, artStitch, artCut, cons, leads] = await Promise.all([
-    db
-      .prepare("SELECT DISTINCT pi_number AS value FROM stitching_job_orders WHERE length(trim(COALESCE(pi_number,''))) > 0")
-      .all<{ value: string }>()
-      .catch(() => ({ results: [] as Array<{ value: string }> })),
-    db
-      .prepare("SELECT DISTINCT pi_no AS value FROM cutting_job_orders WHERE length(trim(COALESCE(pi_no,''))) > 0")
-      .all<{ value: string }>()
-      .catch(() => ({ results: [] as Array<{ value: string }> })),
-    db
-      .prepare("SELECT DISTINCT pi_no AS value FROM department_export_items WHERE length(trim(COALESCE(pi_no,''))) > 0")
-      .all<{ value: string }>()
-      .catch(() => ({ results: [] as Array<{ value: string }> })),
-    db
-      .prepare("SELECT DISTINCT article_no AS value FROM articles WHERE length(trim(COALESCE(article_no,''))) > 0")
-      .all<{ value: string }>()
-      .catch(() => ({ results: [] as Array<{ value: string }> })),
-    db
-      .prepare("SELECT DISTINCT article_number AS value FROM stitching_job_orders WHERE length(trim(COALESCE(article_number,''))) > 0")
-      .all<{ value: string }>()
-      .catch(() => ({ results: [] as Array<{ value: string }> })),
-    db
-      .prepare("SELECT DISTINCT article_no AS value FROM cutting_job_orders WHERE length(trim(COALESCE(article_no,''))) > 0")
-      .all<{ value: string }>()
-      .catch(() => ({ results: [] as Array<{ value: string }> })),
-    db
-      .prepare("SELECT DISTINCT contractor_name AS value FROM department_export_summaries WHERE length(trim(COALESCE(contractor_name,''))) > 0")
-      .all<{ value: string }>()
-      .catch(() => ({ results: [] as Array<{ value: string }> })),
-    db
-      .prepare("SELECT DISTINCT team_lead AS value FROM department_export_summaries WHERE length(trim(COALESCE(team_lead,''))) > 0")
-      .all<{ value: string }>()
-      .catch(() => ({ results: [] as Array<{ value: string }> })),
-  ]);
+  const [piStitch, piCut, piExp, artCatalog, artStitch, artCut, cons, consMaster, leads] =
+    await Promise.all([
+      db
+        .prepare("SELECT DISTINCT pi_number AS value FROM stitching_job_orders WHERE length(trim(COALESCE(pi_number,''))) > 0")
+        .all<{ value: string }>()
+        .catch(() => ({ results: [] as Array<{ value: string }> })),
+      db
+        .prepare("SELECT DISTINCT pi_no AS value FROM cutting_job_orders WHERE length(trim(COALESCE(pi_no,''))) > 0")
+        .all<{ value: string }>()
+        .catch(() => ({ results: [] as Array<{ value: string }> })),
+      db
+        .prepare("SELECT DISTINCT pi_no AS value FROM department_export_items WHERE length(trim(COALESCE(pi_no,''))) > 0")
+        .all<{ value: string }>()
+        .catch(() => ({ results: [] as Array<{ value: string }> })),
+      db
+        .prepare("SELECT DISTINCT article_no AS value FROM articles WHERE length(trim(COALESCE(article_no,''))) > 0")
+        .all<{ value: string }>()
+        .catch(() => ({ results: [] as Array<{ value: string }> })),
+      db
+        .prepare("SELECT DISTINCT article_number AS value FROM stitching_job_orders WHERE length(trim(COALESCE(article_number,''))) > 0")
+        .all<{ value: string }>()
+        .catch(() => ({ results: [] as Array<{ value: string }> })),
+      db
+        .prepare("SELECT DISTINCT article_no AS value FROM cutting_job_orders WHERE length(trim(COALESCE(article_no,''))) > 0")
+        .all<{ value: string }>()
+        .catch(() => ({ results: [] as Array<{ value: string }> })),
+      db
+        .prepare("SELECT DISTINCT contractor_name AS value FROM department_export_summaries WHERE length(trim(COALESCE(contractor_name,''))) > 0")
+        .all<{ value: string }>()
+        .catch(() => ({ results: [] as Array<{ value: string }> })),
+      db
+        .prepare("SELECT DISTINCT name AS value FROM contractors WHERE category = 'checking' AND length(trim(COALESCE(name,''))) > 0")
+        .all<{ value: string }>()
+        .catch(() => ({ results: [] as Array<{ value: string }> })),
+      db
+        .prepare("SELECT DISTINCT team_lead AS value FROM department_export_summaries WHERE length(trim(COALESCE(team_lead,''))) > 0")
+        .all<{ value: string }>()
+        .catch(() => ({ results: [] as Array<{ value: string }> })),
+    ]);
 
   const sortedUnique = (lists: Array<Array<{ value: string }>>) =>
     [...new Set(lists.flatMap((l) => l.map((r) => r.value.trim()).filter(Boolean)))].sort((a, b) =>
@@ -225,7 +230,7 @@ export async function getCheckingSuggestions(db: D1Database): Promise<Department
   return {
     piNos: sortedUnique([piStitch.results, piCut.results, piExp.results]),
     articleNos: sortedUnique([artCatalog.results, artStitch.results, artCut.results]),
-    contractors: sortedUnique([cons.results]),
+    contractors: sortedUnique([cons.results, consMaster.results]),
     teamLeads: sortedUnique([leads.results]),
   };
 }

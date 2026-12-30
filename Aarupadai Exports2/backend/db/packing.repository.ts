@@ -175,7 +175,7 @@ export async function deletePackingDay(db: D1Database, id = CURRENT_ID): Promise
 }
 
 export async function getPackingSuggestions(db: D1Database): Promise<DepartmentSuggestionsDTO> {
-  const [piChecked, piStitch, piCut, artChecked, artCatalog, artStitch, cons, leads] =
+  const [piChecked, piStitch, piCut, artChecked, artCatalog, artStitch, cons, consMaster, leads] =
     await Promise.all([
       db
         .prepare("SELECT DISTINCT pi_no AS value FROM checking_shift_entries WHERE length(trim(COALESCE(pi_no,''))) > 0")
@@ -206,6 +206,10 @@ export async function getPackingSuggestions(db: D1Database): Promise<DepartmentS
         .all<{ value: string }>()
         .catch(() => ({ results: [] as Array<{ value: string }> })),
       db
+        .prepare("SELECT DISTINCT name AS value FROM contractors WHERE category = 'packing' AND length(trim(COALESCE(name,''))) > 0")
+        .all<{ value: string }>()
+        .catch(() => ({ results: [] as Array<{ value: string }> })),
+      db
         .prepare("SELECT DISTINCT team_lead AS value FROM department_export_summaries WHERE length(trim(COALESCE(team_lead,''))) > 0")
         .all<{ value: string }>()
         .catch(() => ({ results: [] as Array<{ value: string }> })),
@@ -219,7 +223,7 @@ export async function getPackingSuggestions(db: D1Database): Promise<DepartmentS
   return {
     piNos: sortedUnique([piChecked.results, piStitch.results, piCut.results]),
     articleNos: sortedUnique([artChecked.results, artCatalog.results, artStitch.results]),
-    contractors: sortedUnique([cons.results]),
+    contractors: sortedUnique([cons.results, consMaster.results]),
     teamLeads: sortedUnique([leads.results]),
   };
 }

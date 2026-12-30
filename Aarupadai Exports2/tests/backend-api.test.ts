@@ -551,5 +551,58 @@ describe("Backend API dispatcher", () => {
     );
     expect(delExp?.status).toBe(200);
   });
+
+  it("serves all stitching section endpoints and guards missing parent orders", async () => {
+    const { db } = createMockDb({ changes: 0, rows: [] });
+    const env = { STITCHING_JOB_ORDERS_DB: db };
+
+    // Missing parent order on voucher/received returns clean 404
+    const missingParentVoucher = await handleBackendApi(
+      new Request("http://localhost/api/stitching/vouchers/NO-SUCH-JO", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jobOrderNumber: "NO-SUCH-JO", quantityTotal: 10 }),
+      }),
+      env,
+    );
+    expect(missingParentVoucher?.status).toBe(404);
+
+    // Invalid job order (negative rate / bad enum) returns 400
+    const badJo = await handleBackendApi(
+      new Request("http://localhost/api/stitching/job-orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          jobOrderNumber: "JO-BAD",
+          unitName: "Unit",
+          articleNumber: "ART-1",
+          quantityUnit: "pieces",
+          itemCount: 10,
+          ratePerPiece: -5,
+        }),
+      }),
+      env,
+    );
+    expect(badJo?.status).toBe(400);
+
+    // All section endpoints respond 200
+    for (const path of [
+      "/api/stitching/overview",
+      "/api/stitching/inventory",
+      "/api/stitching/vendors",
+      "/api/stitching/pi-enquiry",
+      "/api/stitching/report",
+    ]) {
+      const res = await handleBackendApi(new Request(`http://localhost${path}`), env);
+      expect(res?.status).toBe(200);
+    }
+
+    // Missing cutting handoff returns 404
+    const missingHandoff = await handleBackendApi(
+      new Request("http://localhost/api/stitching/cutting-handoff/CUT-2026-9999"),
+      env,
+    );
+    expect(missingHandoff?.status).toBe(404);
+  });
 });
 

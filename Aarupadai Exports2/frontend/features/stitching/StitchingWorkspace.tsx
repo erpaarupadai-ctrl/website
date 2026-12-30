@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { readStitchingJobOrders } from "@frontend/api/stitching.api";
 import { DEPARTMENT_LINKS } from "@shared/routes";
@@ -30,6 +30,7 @@ export function StitchingWorkspace({
 }) {
   const [orders, setOrders] = useState<StitchingJobOrder[]>([]);
   const [collapsed, setCollapsed] = useState(false);
+  const routerNavigate = useNavigate();
 
   useEffect(() => {
     if (section !== "overview") return;
@@ -87,7 +88,11 @@ export function StitchingWorkspace({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => item.id === "vendors" ? window.location.assign("/stitching/vendors") : onNavigate(item.id)}
+                  onClick={() =>
+                    item.id === "vendors"
+                      ? void routerNavigate({ to: "/stitching/vendors" })
+                      : onNavigate(item.id)
+                  }
                   aria-current={active ? "page" : undefined}
                   title={collapsed ? item.label : undefined}
                   className={`flex min-w-[48px] items-center gap-3 rounded-lg px-3 py-3 text-left transition lg:min-w-0 ${
